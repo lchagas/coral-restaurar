@@ -342,3 +342,39 @@ main { padding: 16px; max-width: 640px; margin: 0 auto; }
 .cv-msg { width: 100%; margin: 0; font-size: 0.85rem; }
 .versiculo-fim { text-align: center; color: var(--suave); font-style: italic; margin: 22px 8px 8px; }
 .confete { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 50; }
+
+/* Tela inicial animada */
+.hero-vivo { position: relative; overflow: hidden; text-align: center; padding: 26px 20px 22px;
+  background: linear-gradient(135deg, var(--marinho), var(--azul), #1f8f7a, var(--verde)); background-size: 300% 300%;
+  animation: fundo-vivo 12s ease infinite; }
+@keyframes fundo-vivo { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+.hero-selo { display: inline-block; margin: 0 0 6px; padding: 4px 12px; border-radius: 99px; background: rgba(255,255,255,.16);
+  font-size: .82rem; font-weight: 700; color: #fff; animation: surgir .6s ease both; }
+.hero-titulo { font-size: 1.9rem; line-height: 1.1; margin: 6px 0 4px; animation: surgir .6s .1s ease both; }
+.hero-titulo .destaque { color: var(--ouro); display: inline-block; animation: brilho 2.4s ease-in-out infinite; }
+@keyframes brilho { 50% { transform: scale(1.08) rotate(-2deg); text-shadow: 0 0 18px rgba(242,181,15,.7); } }
+.hero-vivo .hero-texto { margin: 6px 0 12px; animation: surgir .6s .2s ease both; }
+@keyframes surgir { from { opacity: 0; transform: translateY(10px); } }
+.onda { display: flex; align-items: center; justify-content: center; gap: 4px; height: 46px; margin: 10px auto 4px; max-width: 260px; }
+.onda i { flex: 1; max-width: 7px; border-radius: 4px; background: linear-gradient(var(--ouro), #fff); opacity: .9;
+  animation: onda 1.2s ease-in-out infinite; transform-origin: center; }
+@keyframes onda { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
+.passos-hero { display: flex; justify-content: center; gap: 8px; margin-bottom: 14px; animation: surgir .6s .3s ease both; }
+.passos-hero span { background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.25); border-radius: 99px; padding: 5px 10px; font-size: .82rem; font-weight: 600; }
+.btn-convite { position: relative; width: 100%; font-size: 1.15rem; animation: convite 2s ease-in-out infinite; }
+@keyframes convite { 0%, 100% { box-shadow: 0 4px 14px rgba(242,181,15,.45), 0 0 0 0 rgba(242,181,15,.55); }
+  50% { box-shadow: 0 4px 14px rgba(242,181,15,.45), 0 0 0 12px rgba(242,181,15,0); } }
+.mic-pulso { display: inline-block; animation: mic 1s ease-in-out infinite; }
+@keyframes mic { 50% { transform: scale(1.2) rotate(-8deg); } }
+.hero-tempo { display: block; margin-top: 10px; color: #dbe9fb; font-size: .8rem; }
+.nota-flutua { position: absolute; bottom: -30px; color: rgba(255,255,255,.35); font-size: 1.6rem; pointer-events: none; animation: flutuar 7s linear infinite; }
+.nota-flutua.n1 { left: 8%; animation-delay: 0s; }
+.nota-flutua.n2 { left: 82%; animation-delay: -2s; font-size: 2rem; }
+.nota-flutua.n3 { left: 30%; animation-delay: -4s; font-size: 1.2rem; }
+.nota-flutua.n4 { left: 64%; animation-delay: -5.5s; }
+@keyframes flutuar { 0% { transform: translateY(0) rotate(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-320px) rotate(25deg); opacity: 0; } }
+.hero-vivo > *:not(.nota-flutua) { position: relative; }
+@media (prefers-reduced-motion: reduce) {
+  .hero-vivo, .hero-vivo *, .hero-vivo *::before { animation: none !important; }
+  .nota-flutua { display: none; }
+}

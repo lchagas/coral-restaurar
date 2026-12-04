@@ -17,16 +17,34 @@ export default function Inicio({ membros, ir, aoSalvar }: { membros: Membro[]; i
 
   return (
     <section>
-      <div className="hero">
-        <h2>Bem-vindo ao Coral Restaurar 🎶</h2>
-        <p>
+      <div className="hero hero-vivo">
+        <span className="nota-flutua n1" aria-hidden="true">♪</span>
+        <span className="nota-flutua n2" aria-hidden="true">♫</span>
+        <span className="nota-flutua n3" aria-hidden="true">♩</span>
+        <span className="nota-flutua n4" aria-hidden="true">♬</span>
+        <p className="hero-selo">✨ Bem-vindo ao Coral Restaurar</p>
+        <h2 className="hero-titulo">
+          Descubra a sua <span className="destaque">voz</span>
+        </h2>
+        <div className="onda" aria-hidden="true">
+          {Array.from({ length: 21 }, (_, i) => (
+            <i key={i} style={{ animationDelay: `${(i % 7) * -0.17}s`, height: `${30 + ((i * 37) % 55)}%` }} />
+          ))}
+        </div>
+        <p className="hero-texto">
           {membros.length === 0
-            ? 'Comece cadastrando a primeira pessoa e fazendo o teste de voz.'
-            : `${membros.length} ${membros.length === 1 ? 'pessoa testada' : 'pessoas testadas'}.`}
+            ? 'Em poucos minutos o app ouve sua voz, mostra seu naipe e com quem você combina.'
+            : `${membros.length} ${membros.length === 1 ? 'voz já descoberta' : 'vozes já descobertas'}. Quem é o próximo?`}
         </p>
-        <button className="btn primario grande" onClick={() => ir({ nome: 'novo' })}>
-          🎙️ Testar nova pessoa
+        <div className="passos-hero">
+          <span>🗣️ Fale</span>
+          <span>🎵 Cante</span>
+          <span>🏆 Descubra</span>
+        </div>
+        <button className="btn primario grande btn-convite" onClick={() => ir({ nome: 'novo' })}>
+          <span className="mic-pulso" aria-hidden="true">🎙️</span> Começar o teste de voz
         </button>
+        <small className="hero-tempo">⏱️ cerca de 3 minutos · só precisa do celular</small>
       </div>
 
       {membros.length > 0 && (
