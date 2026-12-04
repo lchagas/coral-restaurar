@@ -18,7 +18,7 @@ export default function Inicio({ membros, ir, aoSalvar }: { membros: Membro[]; i
   return (
     <section>
       <div className="hero">
-        <h2>Olá, regente! 🎶</h2>
+        <h2>Bem-vindo ao Coral Restaurar 🎶</h2>
         <p>
           {membros.length === 0
             ? 'Comece cadastrando a primeira pessoa e fazendo o teste de voz.'
