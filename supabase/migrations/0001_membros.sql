@@ -11,6 +11,7 @@ create table if not exists public.membros (
 );
 
 alter table public.membros enable row level security;
+grant select, insert, update, delete on public.membros to authenticated;
 
 create policy "dono lê" on public.membros for select to authenticated using (dono = (select auth.uid()));
 create policy "dono cria" on public.membros for insert to authenticated with check (dono = (select auth.uid()));
