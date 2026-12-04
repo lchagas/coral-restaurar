@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { NOME_NAIPE, ORDEM_PALCO } from '../features/voz/agrupar';
 import type { Naipe } from '../features/voz/classificar';
-import { BASE_NAIPE, EXERCICIOS, type Exercicio } from '../features/voz/exercicios';
+import { ANTES_DE_CANTAR, DIA_DA_APRESENTACAO, NO_DIA_A_DIA, type Cuidado } from '../features/voz/cuidados';
+import { AQUECIMENTO_RAPIDO, BASE_NAIPE, EXERCICIOS, exercicioPorId, GRUPOS, type Exercicio } from '../features/voz/exercicios';
 import { tocarAcorde, tocarSequencia } from '../features/voz/som';
 
 export default function Exercicios({ destaque }: { destaque?: string }) {
   const [naipe, setNaipe] = useState<Naipe>('soprano');
+  const [aba, setAba] = useState<'exercicios' | 'cuidados'>('exercicios');
   const [tocando, setTocando] = useState<string | null>(null);
   const parar = useRef(false);
   const refDestaque = useRef<HTMLDivElement>(null);
@@ -30,34 +32,87 @@ export default function Exercicios({ destaque }: { destaque?: string }) {
     setTocando(null);
   }
 
-  return (
-    <section>
-      <h2>Exercícios e vocalizes</h2>
-      <p className="sub">Escolha o naipe: o app toca as notas na altura certa para ele.</p>
-      <div className="opcoes quatro">
-        {ORDEM_PALCO.map((n) => (
-          <button key={n} className={`opcao ${n} ${naipe === n ? 'sel' : ''}`} onClick={() => setNaipe(n)}>
-            {NOME_NAIPE[n]}
+  const cartao = (e: Exercicio) => (
+    <div key={e.id} ref={e.id === destaque ? refDestaque : undefined} className={`cartao exercicio ${e.id === destaque ? 'destaque' : ''}`}>
+      <h3>{e.nome}</h3>
+      <p className="objetivo">{e.objetivo}</p>
+      <p>{e.como}</p>
+      {(e.padrao.length > 0 || e.id === 'acorde') &&
+        (tocando === e.id ? (
+          <button className="btn gravando" onClick={() => (parar.current = true)}>
+            ⏹ Parar
+          </button>
+        ) : (
+          <button className="btn primario" disabled={!!tocando} onClick={() => void tocar(e)}>
+            ▶ Tocar {e.id === 'acorde' ? 'acordes' : `(${e.repeticoes}x, subindo meio tom)`}
           </button>
         ))}
+    </div>
+  );
+
+  return (
+    <section>
+      <h2>Exercícios e cuidados</h2>
+      <div className="abas-seg">
+        <button className={aba === 'exercicios' ? 'sel' : ''} onClick={() => setAba('exercicios')}>
+          🎵 Exercícios
+        </button>
+        <button className={aba === 'cuidados' ? 'sel' : ''} onClick={() => setAba('cuidados')}>
+          🍎 Alimentação e cuidados
+        </button>
       </div>
-      {EXERCICIOS.map((e) => (
-        <div key={e.id} ref={e.id === destaque ? refDestaque : undefined} className={`cartao exercicio ${e.id === destaque ? 'destaque' : ''}`}>
-          <h3>{e.nome}</h3>
-          <p className="objetivo">{e.objetivo}</p>
-          <p>{e.como}</p>
-          {(e.padrao.length > 0 || e.id === 'acorde') &&
-            (tocando === e.id ? (
-              <button className="btn gravando" onClick={() => (parar.current = true)}>
-                ⏹ Parar
-              </button>
-            ) : (
-              <button className="btn primario" disabled={!!tocando} onClick={() => void tocar(e)}>
-                ▶ Tocar {e.id === 'acorde' ? 'acordes' : `(${e.repeticoes}x, subindo meio tom)`}
+
+      {aba === 'exercicios' ? (
+        <>
+          <p className="sub">Exercícios simples para fazer em casa ou no ensaio. Escolha o naipe: o app toca as notas na altura certa.</p>
+          <div className="opcoes quatro">
+            {ORDEM_PALCO.map((n) => (
+              <button key={n} className={`opcao ${n} ${naipe === n ? 'sel' : ''}`} onClick={() => setNaipe(n)}>
+                {NOME_NAIPE[n]}
               </button>
             ))}
+          </div>
+          <div className="cartao aquec-rapido">
+            <h3>⚡ Aquecimento rápido (5 minutos)</h3>
+            <p className="sub">Faça nesta ordem antes de todo ensaio ou apresentação:</p>
+            <ol>
+              {AQUECIMENTO_RAPIDO.map((id) => (
+                <li key={id}>{exercicioPorId(id)?.nome}</li>
+              ))}
+            </ol>
+          </div>
+          {GRUPOS.map((g) => (
+            <div key={g.id}>
+              <h3 className="titulo-grupo">{g.nome}</h3>
+              {EXERCICIOS.filter((e) => e.grupo === g.id).map(cartao)}
+            </div>
+          ))}
+        </>
+      ) : (
+        <>
+          <p className="sub">Dicas simples para cuidar da voz. Valem para todo mundo do coral.</p>
+          <ListaCuidados titulo="🎤 No dia da apresentação" itens={DIA_DA_APRESENTACAO} destaque />
+          <ListaCuidados titulo="🍎 Antes de cantar" itens={ANTES_DE_CANTAR} />
+          <ListaCuidados titulo="🌿 No dia a dia" itens={NO_DIA_A_DIA} />
+        </>
+      )}
+    </section>
+  );
+}
+
+function ListaCuidados({ titulo, itens, destaque }: { titulo: string; itens: Cuidado[]; destaque?: boolean }) {
+  return (
+    <div className={`cartao ${destaque ? 'cartao-dia' : ''}`}>
+      <h3>{titulo}</h3>
+      {itens.map((c) => (
+        <div key={c.titulo} className="cuidado">
+          <span>{c.icone}</span>
+          <div>
+            <strong>{c.titulo}</strong>
+            <p>{c.texto}</p>
+          </div>
         </div>
       ))}
-    </section>
+    </div>
   );
 }

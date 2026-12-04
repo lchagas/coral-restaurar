@@ -27,6 +27,16 @@ export const NO_DIA_A_DIA: Cuidado[] = [
   { icone: '🩺', titulo: 'Rouquidão por mais de 15 dias', texto: 'Rouquidão que não passa em duas semanas, dor ou falha na voz merecem consulta com otorrino ou fonoaudiólogo.' },
 ];
 
+export const DIA_DA_APRESENTACAO: Cuidado[] = [
+  { icone: '💧', titulo: 'Água desde cedo', texto: 'Comece a beber água de manhã e leve uma garrafinha. Entre uma música e outra, um golinho.' },
+  { icone: '🍎', titulo: 'Uma maçã uns 30 minutos antes', texto: 'Limpa a boca e deixa a saliva mais fina. Simples e barato.' },
+  { icone: '🍽️', titulo: 'Coma leve, 2 horas antes', texto: 'Nada de feijoada ou fritura antes de cantar. Um lanche leve dá energia sem pesar.' },
+  { icone: '🧊', titulo: 'Deixe para depois', texto: 'Gelado, leite, chocolate, refrigerante e café forte ficam para depois da apresentação.' },
+  { icone: '🔥', titulo: 'Aqueça antes de cantar', texto: 'Faça o aquecimento rápido (5 a 10 minutos) da aba de exercícios, em casa ou em grupo no local.' },
+  { icone: '🤐', titulo: 'Poupe a voz', texto: 'Evite falar alto e gritar no dia, principalmente na viagem e na espera.' },
+  { icone: '🙏', titulo: 'Respire e confie', texto: 'Ansiedade aperta a garganta. Respire fundo pela barriga, sorria e lembre: é para Deus e para quem vai ouvir.' },
+];
+
 export interface DicaNaipe {
   como: string;
   ondeManter: string;
