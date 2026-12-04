@@ -26,8 +26,8 @@ export default function Login() {
         <p className="sub">Divisão de vozes · área do regente</p>
         <form onSubmit={entrar}>
           <label>
-            Usuário
-            <input value={usuario} onChange={(e) => setUsuario(e.target.value)} autoCapitalize="none" autoComplete="username" required />
+            E-mail ou usuário
+            <input value={usuario} onChange={(e) => setUsuario(e.target.value)} autoCapitalize="none" autoComplete="username" inputMode="email" required />
           </label>
           <label>
             Senha
