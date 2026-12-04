@@ -4,6 +4,7 @@ import type { Membro } from './features/voz/agrupar';
 import { listarMembros, modoDemo, supabase } from './lib/dados';
 import Login from './telas/Login';
 import Inicio from './telas/Inicio';
+import type { EtapaId } from './telas/etapas';
 import TesteVoz from './telas/TesteVoz';
 import Divisao from './telas/Divisao';
 import TesteAfinacao from './telas/TesteAfinacao';
@@ -14,7 +15,7 @@ import { Relatorio } from './telas/Relatorio';
 export type Tela =
   | { nome: 'inicio' }
   | { nome: 'novo' }
-  | { nome: 'refazer'; membro: Membro }
+  | { nome: 'refazer'; membro: Membro; apenas?: EtapaId }
   | { nome: 'ficha'; id: string }
   | { nome: 'divisao' }
   | { nome: 'afinacao'; id: string }
@@ -77,7 +78,9 @@ export default function App() {
       <main>
         {tela.nome === 'inicio' && <Inicio membros={membros} ir={ir} aoSalvar={recarregar} />}
         {tela.nome === 'novo' && <TesteVoz ir={ir} aoSalvar={recarregar} todos={membros} />}
-        {tela.nome === 'refazer' && <TesteVoz ir={ir} aoSalvar={recarregar} todos={membros} existente={tela.membro} />}
+        {tela.nome === 'refazer' && (
+          <TesteVoz key={`${tela.membro.id}-${tela.apenas ?? 'tudo'}`} ir={ir} aoSalvar={recarregar} todos={membros} existente={tela.membro} apenas={tela.apenas} />
+        )}
         {tela.nome === 'ficha' && membro(tela.id) && <FichaMembro membro={membro(tela.id)!} todos={membros} ir={ir} aoSalvar={recarregar} />}
         {tela.nome === 'divisao' && <Divisao membros={membros} ir={ir} aoSalvar={recarregar} />}
         {tela.nome === 'afinacao' && membro(tela.id) && <TesteAfinacao membro={membro(tela.id)!} ir={ir} aoSalvar={recarregar} />}

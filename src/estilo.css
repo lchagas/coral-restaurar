@@ -256,3 +256,16 @@ main { padding: 16px; max-width: 640px; margin: 0 auto; }
 .gp-nomes { font-size: 1.05rem; margin: 6px 0 4px; }
 .grupo-parecido small { color: var(--suave); }
 .link-nome { background: none; border: 0; padding: 0; font: inherit; font-weight: 800; color: var(--marinho); text-decoration: underline; text-decoration-color: var(--ouro); text-underline-offset: 3px; }
+
+/* ---- etapas: navegar e refazer uma só ---- */
+.etapas-nav { display: flex; gap: 6px; margin-bottom: 14px; }
+.etapas-nav button {
+  flex: 1; height: 34px; border-radius: 10px; border: 1.5px solid var(--borda); background: #fff;
+  font-weight: 700; color: var(--suave);
+}
+.etapas-nav button.feito { background: #e4f5ec; border-color: var(--verde); color: #1d6b47; }
+.etapas-nav button.atual { background: var(--azul); border-color: var(--azul); color: #fff; }
+.faltando { background: #fff6e0; border-radius: 12px; padding: 10px 12px; margin-top: 12px; }
+.faltando .btn { margin-top: 6px; padding: 10px; }
+.grade-etapas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.grade-etapas .btn { margin-top: 0; font-size: 0.9rem; padding: 12px 8px; }

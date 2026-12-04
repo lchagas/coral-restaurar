@@ -11,6 +11,8 @@ export interface Membro {
   /** 0..100 vindo do teste de desempenho (afinação). Sem teste = indefinido. */
   notaAfinacao?: number;
   volumeFala?: number; // régua de volume medida na leitura do texto
+  /** Dados brutos de cada etapa do teste de voz (permite refazer uma etapa só e recalcular). */
+  coleta?: Coleta;
   avaliacao?: import('./avaliar').Avaliacao; // último teste de desempenho
   criadoEm?: string;
 }
@@ -23,6 +25,19 @@ export const NOME_NAIPE: Record<Naipe, string> = {
   tenor: 'Tenores',
   baixo: 'Baixos',
 };
+
+export interface Coleta {
+  leitura?: number[];
+  musica?: number[];
+  subir?: number[];
+  descer?: number[];
+  escalaUtil?: { grave: number; agudo: number } | null;
+  passagem?: number | null;
+  folego?: import('./medidas').Folego | null;
+}
+
+/** Arredonda as alturas para guardar pouco no banco (0,05 semitom = 5 cents, bem abaixo do que o ouvido percebe). */
+export const compactar = (xs: number[]) => xs.map((x) => Math.round(x * 20) / 20);
 
 export const NAIPE_SINGULAR: Record<Naipe, string> = { soprano: 'Soprano', contralto: 'Contralto', tenor: 'Tenor', baixo: 'Baixo' };
 

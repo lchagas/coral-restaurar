@@ -5,6 +5,7 @@ import { NOME_TIPO, type Naipe } from '../features/voz/classificar';
 import { matchesDe } from '../features/voz/matching';
 import { perfilDaVoz } from '../features/voz/perfil';
 import { Confirmar } from '../componentes/Confirmar';
+import { ETAPAS } from './etapas';
 import { removerMembro, salvarMembro } from '../lib/dados';
 
 export function CartaoResultado({ membro }: { membro: Membro }) {
@@ -138,8 +139,23 @@ export default function FichaMembro({ membro, todos, ir, aoSalvar }: { membro: M
           </button>
         )}
         <button className="btn" onClick={() => ir({ nome: 'refazer', membro })}>
-          🔁 Refazer teste de voz
+          🔁 Refazer o teste de voz inteiro
         </button>
+      </div>
+      {membro.coleta && (
+        <div className="cartao">
+          <h3>Refazer só uma etapa</h3>
+          <p className="sub">As outras etapas continuam como estão e o resultado é recalculado.</p>
+          <div className="grade-etapas">
+            {ETAPAS.map((e) => (
+              <button key={e.id} className="btn" onClick={() => ir({ nome: 'refazer', membro, apenas: e.id })}>
+                {e.titulo}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="botoes">
         <button className="btn perigo" onClick={() => setExcluindo(true)}>
           🗑️ Excluir {membro.nome}
         </button>
