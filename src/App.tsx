@@ -102,7 +102,7 @@ export default function App() {
           <span>🎙️</span>Novo teste
         </button>
         <button className={tela.nome === 'divisao' ? 'ativa' : ''} onClick={() => ir({ nome: 'divisao' })}>
-          <span>🎼</span>Divisão
+          <span>💞</span>Match
         </button>
         <button className={tela.nome === 'exercicios' ? 'ativa' : ''} onClick={() => ir({ nome: 'exercicios' })}>
           <span>🎵</span>Exercícios

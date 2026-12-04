@@ -10,7 +10,8 @@ import { analisarFolego, detectarPassagem, type Folego } from '../features/voz/m
 import { estaveis, midiParaHz, nomeNota, percentil, serieAlturas } from '../features/voz/pitch';
 import { analisarTimbre } from '../features/voz/timbre';
 import { novoId, salvarMembro } from '../lib/dados';
-import { CartaoResultado, CombinaCom } from './FichaMembro';
+import { CartaoResultado, CombinaCom, DetalhesTeste } from './FichaMembro';
+import { ehSuper, matchesDe } from '../features/voz/matching';
 
 export const TEXTO_LEITURA =
   'Bom dia! Hoje eu estou fazendo o teste de voz do coral. Cantar é uma forma de levar alegria e esperança a quem precisa. ' +
@@ -184,7 +185,16 @@ export default function TesteVoz({
     return (
       <section>
         <div className="salvo">✔ Dados de {membro.nome} salvos!</div>
+        {(() => {
+          const sup = matchesDe(membro, [...todos.filter((x) => x.id !== membro.id), membro]).filter((m) => ehSuper(m.pontos));
+          return sup.length ? (
+            <div className="banner-super">
+              ⭐ <strong>Super Match</strong> com {sup.map((m) => m.b.nome).join(', ')}! Vozes quase iguais: devem cantar juntos.
+            </div>
+          ) : null;
+        })()}
         <CartaoResultado membro={membro} />
+        <DetalhesTeste membro={membro} />
         <CombinaCom membro={membro} todos={[...todos.filter((x) => x.id !== membro.id), membro]} ir={ir} />
         <div className="botoes">
           <button className="btn primario grande" onClick={() => ir({ nome: 'novo' })}>
@@ -194,7 +204,7 @@ export default function TesteVoz({
             🎯 Fazer teste de afinação agora
           </button>
           <button className="btn" onClick={() => ir({ nome: 'ficha', id: membro.id })}>
-            Ver ficha / confirmar naipe
+            Ver ficha completa
           </button>
         </div>
       </section>

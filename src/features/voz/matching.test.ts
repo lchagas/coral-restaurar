@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Membro } from './agrupar';
 import { classificar } from './classificar';
-import { gruposParecidos, matchesDe } from './matching';
+import { gruposParecidos, matchesDe, todasAsDuplas } from './matching';
 
 const am = (centro: number, grave: number, agudo: number, fala: number) => {
   const r = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i).flatMap((m) => [m, m, m]);
@@ -33,5 +33,15 @@ describe('matching', () => {
   });
   it('melhor match vem primeiro', () => {
     expect(matchesDe(coro[0]!, coro)[0]!.b.nome).toMatch(/Maria|Patrícia/);
+  });
+});
+
+describe('todas as duplas', () => {
+  it('mostra também naipes diferentes, sem porcentagem', () => {
+    const a = pessoa('Ana', 63, 2.3), n = pessoa('Nelson', 58, 3, 'masculino');
+    const d = todasAsDuplas([a, n]);
+    expect(d).toHaveLength(1);
+    expect(d[0]!.pontos).toBeNull();
+    expect(d[0]!.rotulo).toBe('Naipes diferentes');
   });
 });

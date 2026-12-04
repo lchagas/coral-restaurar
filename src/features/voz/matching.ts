@@ -18,6 +18,10 @@ export interface Match {
   motivos: string[];
 }
 
+/** A partir desta afinidade, as vozes são quase iguais: "Super Match". */
+export const SUPER_MATCH = 85;
+export const ehSuper = (pontos: number | null | undefined) => (pontos ?? 0) >= SUPER_MATCH;
+
 const PESOS = { tessitura: 40, extensao: 20, timbre: 20, sustentacao: 10, fala: 10 };
 
 function proximidade(d: number, limite: number): number {
@@ -145,3 +149,30 @@ export function gruposParecidos(membros: Membro[], limite = 70, maxTam = 5): Gru
 }
 
 export const tituloGrupo = (g: GrupoParecido) => `${NOME_NAIPE[g.naipe]} · ${g.afinidade}% de afinidade`;
+
+export interface Dupla {
+  a: Membro;
+  b: Membro;
+  pontos: number | null; // null = naipes diferentes (não cantam a mesma linha)
+  rotulo: string;
+  motivos: string[];
+}
+
+/** Todas as duplas possíveis, para mostrar o match mesmo com poucas pessoas. */
+export function todasAsDuplas(membros: Membro[]): Dupla[] {
+  const ms = membros.filter((m) => m.resultado);
+  const out: Dupla[] = [];
+  for (let i = 0; i < ms.length; i++)
+    for (let j = i + 1; j < ms.length; j++) {
+      const a = ms[i]!, b = ms[j]!;
+      const mt = compararVozes(a, b);
+      if (!mt) {
+        out.push({ a, b, pontos: null, rotulo: 'Naipes diferentes', motivos: [`${a.nome}: ${NOME_NAIPE[naipeDe(a)!].toLowerCase()} · ${b.nome}: ${NOME_NAIPE[naipeDe(b)!].toLowerCase()}`] });
+        continue;
+      }
+      const rotulo = mt.pontos >= SUPER_MATCH ? '⭐ Super Match' : mt.pontos >= 75 ? 'Combinam muito' : mt.pontos >= 60 ? 'Combinam' : 'Mesmo naipe, vozes diferentes';
+      const motivos = mt.motivos.length ? mt.motivos : mt.pontos < 60 ? ['regiões confortáveis ou timbres diferentes'] : [];
+      out.push({ a, b, pontos: mt.pontos, rotulo, motivos });
+    }
+  return out.sort((x, y) => (y.pontos ?? -1) - (x.pontos ?? -1));
+}

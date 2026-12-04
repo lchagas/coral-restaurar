@@ -7,6 +7,6 @@ export const ETAPAS: { id: EtapaId; titulo: string; instrucao: string; max: numb
   { id: 'musica', titulo: '2. Cantar um trecho', instrucao: 'Cante um trecho de um louvor que você conhece bem (o refrão já basta), no tom que for mais confortável. Uns 15 a 20 segundos.', max: 40 },
   { id: 'subir', titulo: '3. Sirene subindo', instrucao: 'Faça "uuu" começando numa nota confortável e vá subindo devagar, como uma sirene, até o mais agudo que conseguir SEM forçar. Pode fazer 2 vezes.', max: 25 },
   { id: 'descer', titulo: '4. Sirene descendo', instrucao: 'Agora o contrário: "uuu" começando confortável e descendo devagar até o mais grave que conseguir, sem forçar. Pode fazer 2 vezes.', max: 25 },
-  { id: 'escala', titulo: '5. Escala guiada', instrucao: 'O app toca uma nota e a pessoa repete em "LÁ", firme, sem deslizar (se travar no agudo, pode trocar para "LU"). A cada acerto a nota sobe um tom; depois desce. Se a voz começar a forçar (careta, voz apertada), aperte "Está forçando".', max: 0 },
+  { id: 'escala', titulo: '5. Escala guiada', instrucao: 'Ouça a nota e repita cantando "LÁ". O app sobe e desce sozinho. Se a voz começar a forçar, aperte "Está forçando".', max: 0 },
   { id: 'folego', titulo: '6. Fôlego', instrucao: 'Respire fundo e cante "aaa" numa nota confortável, reta, o MAIS TEMPO que conseguir, sem mudar a nota. Pare quando o ar acabar.', max: 45 },
 ];

@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
 import { Gravador, type AoVivo } from '../features/voz/gravador';
-import { analisarAudio, nomeNota, percentil } from '../features/voz/pitch';
+import { analisarAudio, percentil } from '../features/voz/pitch';
 import { tocarNota } from '../features/voz/som';
 import { Medidor } from './Medidor';
 
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const PASSO = 2; // sobe/desce de tom em tom
 const TOLERANCIA = 60; // cents para considerar que acertou a nota
+const JANELA = 2.6; // segundos para a pessoa cantar
 
 interface Tentativa {
   nota: number;
@@ -31,8 +32,8 @@ export function EscalaGuiada({ inicio, aoTerminar }: { inicio: number; aoTermina
   async function tentar(nota: number): Promise<boolean | null> {
     setAtual(nota);
     setFase('ouvindo');
-    await tocarNota(nota, 1.1);
-    await espera(120);
+    await tocarNota(nota, 1.6);
+    await espera(150);
     if (cancelado.current) return null;
     setFase('cantando');
     const g = new Gravador();
@@ -42,7 +43,7 @@ export function EscalaGuiada({ inicio, aoTerminar }: { inicio: number; aoTermina
       setErro('Não consegui usar o microfone. Libere o acesso nas permissões do navegador.');
       return null;
     }
-    await espera(2200);
+    await espera(JANELA * 1000);
     const grav = await g.parar();
     const alt = analisarAudio(grav.samples, grav.sampleRate);
     const ok = alt.length >= 6 && Math.abs(percentil(alt, 0.5) - nota) * 100 <= TOLERANCIA;
@@ -83,9 +84,23 @@ export function EscalaGuiada({ inicio, aoTerminar }: { inicio: number; aoTermina
   // "LÁ" no meio da voz; no agudo, "LU" ajuda a subir sem apertar a garganta
   const silaba = lado === 'subindo' && atual >= inicio + 6 ? 'LU' : 'LÁ';
 
+  const ultima = tentativas[tentativas.length - 1];
+
   if (fase === 'parado')
     return (
       <>
+        <div className="como-escala">
+          <div>
+            <span>👂</span>Ouça a nota
+          </div>
+          <div>
+            <span>🎤</span>Cante "LÁ"
+          </div>
+          <div>
+            <span>🔁</span>Repete sozinho
+          </div>
+        </div>
+        <p className="dica">Deixe o volume do celular no máximo.</p>
         {erro && <p className="msg-erro">{erro}</p>}
         <button className="btn primario grande" onClick={() => void rodar()}>
           ▶ Começar a escala
@@ -95,20 +110,25 @@ export function EscalaGuiada({ inicio, aoTerminar }: { inicio: number; aoTermina
 
   return (
     <div className="escala">
-      <div className={`fase-afin ${fase}`}>{fase === 'ouvindo' ? '👂 Ouça…' : `🎤 Cante "${silaba}"!`}</div>
+      <div className={`bolha ${fase}`}>
+        {fase === 'ouvindo' ? (
+          <>
+            <span>👂</span>OUÇA
+          </>
+        ) : (
+          <>
+            <span>🎤</span>CANTE &ldquo;{silaba}&rdquo;
+          </>
+        )}
+      </div>
+      <div className="tempo-trilho">{fase === 'cantando' && <i key={tentativas.length} className="tempo" style={{ animationDuration: `${JANELA}s` }} />}</div>
       <p className="alvo">
-        {lado === 'subindo' ? '⬆ Subindo' : '⬇ Descendo'} · {nomeNota(atual)}
+        {lado === 'subindo' ? '⬆ subindo' : '⬇ descendo'} · nota {tentativas.length + 1}
+        {ultima && <span className={ultima.ok ? 'ult ok' : 'ult errou'}>{ultima.ok ? ' · anterior ✔' : ' · anterior ✖'}</span>}
       </p>
       {fase === 'cantando' && <Medidor aoVivo={aoVivo} />}
-      <div className="chips">
-        {tentativas.map((t, i) => (
-          <span key={i} className={t.ok ? 'ok' : 'errou'}>
-            {nomeNota(t.nota).split(' ')[0]} {t.ok ? '✔' : '✖'}
-          </span>
-        ))}
-      </div>
       <button className="btn" onClick={() => (forcou.current = true)}>
-        😣 Está forçando: parar {lado === 'subindo' ? 'de subir' : 'de descer'}
+        😣 Está forçando: {lado === 'subindo' ? 'parar de subir' : 'parar de descer'}
       </button>
       <button
         className="link"

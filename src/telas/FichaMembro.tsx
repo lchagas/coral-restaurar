@@ -1,18 +1,17 @@
 import { useState } from 'react';
 import type { Tela } from '../App';
-import { naipeDe, NAIPE_SINGULAR, ORDEM_PALCO, type Membro } from '../features/voz/agrupar';
-import { NOME_TIPO, type Naipe } from '../features/voz/classificar';
-import { matchesDe } from '../features/voz/matching';
-import { perfilDaVoz } from '../features/voz/perfil';
+import { naipeDe, NAIPE_SINGULAR, type Membro } from '../features/voz/agrupar';
+import { NOME_TIPO } from '../features/voz/classificar';
+import { ehSuper, matchesDe } from '../features/voz/matching';
+import { detalhesDoTeste, porQue } from '../features/voz/detalhes';
 import { Confirmar } from '../componentes/Confirmar';
 import { ETAPAS } from './etapas';
-import { removerMembro, salvarMembro } from '../lib/dados';
+import { removerMembro } from '../lib/dados';
 
 export function CartaoResultado({ membro }: { membro: Membro }) {
   const r = membro.resultado;
   if (!r) return <div className="cartao">Ainda sem teste de voz.</div>;
   const n = naipeDe(membro)!;
-  const md = r.medidas;
   return (
     <div className={`cartao resultado ${n}`}>
       <p className="quem">
@@ -21,7 +20,7 @@ export function CartaoResultado({ membro }: { membro: Membro }) {
       </p>
       <div className="naipe-grande">{NAIPE_SINGULAR[n]}</div>
       <p className="sub">
-        {membro.naipeConfirmado ? '✔ Confirmado pelo regente' : `Sugestão do app · confiança ${Math.round(r.confianca * 100)}%`}
+        {`Confiança da análise: ${Math.round(r.confianca * 100)}%`}
         {r.tipo !== n && ` · tipo de voz: ${NOME_TIPO[r.tipo]}`}
       </p>
       {r.fronteira && (
@@ -29,18 +28,14 @@ export function CartaoResultado({ membro }: { membro: Membro }) {
           Voz entre {NOME_TIPO[r.tipo].toLowerCase()} e {NOME_TIPO[r.fronteira].toLowerCase()}: pode cantar nos dois, conforme a necessidade do coral.
         </p>
       )}
-      <div className="infos-voz">
-        {perfilDaVoz(md, membro.genero).map((i) => (
-          <details key={i.rotulo} className={`info-voz ${i.nivel ?? ''}`}>
-            <summary>
-              <span>{i.rotulo}</span>
-              <strong>{i.valor}</strong>
-            </summary>
-            <p>{i.explicacao}</p>
-          </details>
-        ))}
+      <div className="por-que">
+        <strong>Por que {NOME_TIPO[r.tipo].toLowerCase()}?</strong>
+        <ul>
+          {porQue(membro).map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
       </div>
-      {membro.timbre && <p className="timbre">🎨 {membro.timbre.texto}</p>}
       <div className="ranking">
         {r.ranking.map((x) => (
           <div key={x.tipo} className="rank-linha">
@@ -62,6 +57,34 @@ export function CartaoResultado({ membro }: { membro: Membro }) {
   );
 }
 
+/** Todos os detalhes do teste, etapa por etapa. */
+export function DetalhesTeste({ membro }: { membro: Membro }) {
+  const etapas = detalhesDoTeste(membro);
+  if (!etapas.length) return null;
+  return (
+    <div className="cartao">
+      <h3>📋 Detalhes do teste, etapa por etapa</h3>
+      {etapas.map((e) => (
+        <div key={e.titulo} className={`etapa-det ${e.feita ? '' : 'pulada'}`}>
+          <div className="etapa-titulo">
+            <strong>{e.titulo}</strong>
+            <span>{e.feita ? '✔ feita' : 'não feita'}</span>
+          </div>
+          {e.itens.map((i) => (
+            <div key={i.rotulo} className={`info-voz ${i.nivel ?? ''}`}>
+              <div className="info-linha">
+                <span>{i.rotulo}</span>
+                <strong>{i.valor}</strong>
+              </div>
+              <p>{i.explicacao}</p>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function CombinaCom({ membro, todos, ir }: { membro: Membro; todos: Membro[]; ir: (t: Tela) => void }) {
   const ms = matchesDe(membro, todos).slice(0, 5);
   return (
@@ -71,13 +94,13 @@ export function CombinaCom({ membro, todos, ir }: { membro: Membro; todos: Membr
         <p className="sub">Ainda ninguém com voz parecida no mesmo naipe. Conforme mais pessoas fizerem o teste, os pares aparecem aqui.</p>
       ) : (
         ms.map((m) => (
-          <button key={m.b.id} className="match" onClick={() => ir({ nome: 'ficha', id: m.b.id })}>
+          <button key={m.b.id} className={`match ${ehSuper(m.pontos) ? 'super' : ''}`} onClick={() => ir({ nome: 'ficha', id: m.b.id })}>
             <div className={`avatar ${naipeDe(m.b) ?? ''}`}>{m.b.nome.slice(0, 1).toUpperCase()}</div>
             <div className="info-match">
               <strong>{m.b.nome}</strong>
               <small>{m.motivos.slice(0, 2).join(' · ') || 'vozes parecidas'}</small>
             </div>
-            <span className={`pct ${m.pontos >= 80 ? 'alto' : ''}`}>{m.pontos}%</span>
+            {ehSuper(m.pontos) ? <span className="selo-super">⭐ Super Match {m.pontos}%</span> : <span className={`pct ${m.pontos >= 75 ? 'alto' : ''}`}>{m.pontos}%</span>}
           </button>
         ))
       )}
@@ -86,14 +109,7 @@ export function CombinaCom({ membro, todos, ir }: { membro: Membro; todos: Membr
 }
 
 export default function FichaMembro({ membro, todos, ir, aoSalvar }: { membro: Membro; todos: Membro[]; ir: (t: Tela) => void; aoSalvar: () => Promise<void> }) {
-  const [salvando, setSalvando] = useState(false);
   const [excluindo, setExcluindo] = useState(false);
-  async function confirmar(n: Naipe | undefined) {
-    setSalvando(true);
-    await salvarMembro({ ...membro, naipeConfirmado: n });
-    await aoSalvar();
-    setSalvando(false);
-  }
   const av = membro.avaliacao;
   return (
     <section>
@@ -102,23 +118,7 @@ export default function FichaMembro({ membro, todos, ir, aoSalvar }: { membro: M
       </button>
       <CartaoResultado membro={membro} />
 
-      {membro.resultado && (
-        <div className="cartao">
-          <h3>Naipe (decisão do regente)</h3>
-          <div className="opcoes quatro">
-            {ORDEM_PALCO.map((n) => (
-              <button key={n} disabled={salvando} className={`opcao ${n} ${membro.naipeConfirmado === n ? 'sel' : ''}`} onClick={() => void confirmar(n)}>
-                {NAIPE_SINGULAR[n]}
-              </button>
-            ))}
-          </div>
-          {membro.naipeConfirmado && (
-            <button className="link" onClick={() => void confirmar(undefined)}>
-              Voltar para a sugestão do app
-            </button>
-          )}
-        </div>
-      )}
+      <DetalhesTeste membro={membro} />
 
       {membro.resultado && <CombinaCom membro={membro} todos={todos} ir={ir} />}
 

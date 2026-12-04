@@ -54,7 +54,7 @@ export default function Inicio({ membros, ir, aoSalvar }: { membros: Membro[]; i
                   <small>
                     {n ? NAIPE_SINGULAR[n] : 'Sem teste'}
                     {m.resultado && m.resultado.tipo !== n ? ` · ${NOME_TIPO[m.resultado.tipo]}` : ''}
-                    {m.naipeConfirmado ? ' · ✔ confirmado' : m.resultado ? ' · sugestão' : ''}
+                    {m.naipeConfirmado ? ' · ✔ confirmado' : ''}
                   </small>
                 </div>
                 {m.notaAfinacao !== undefined && <span className="nota-afin">🎯 {m.notaAfinacao}</span>}
