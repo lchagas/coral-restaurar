@@ -5,6 +5,7 @@ import { NOME_TIPO } from '../features/voz/classificar';
 import { ANTES_DE_CANTAR, DICAS_TIPO, NO_DIA_A_DIA } from '../features/voz/cuidados';
 import { exercicioPorId } from '../features/voz/exercicios';
 import { nomeNota } from '../features/voz/pitch';
+import { Velocimetro } from '../componentes/Velocimetro';
 
 const nivel = (n: number) => (n >= 80 ? 'bom' : n >= 55 ? 'medio' : 'atencao');
 
@@ -68,7 +69,10 @@ export function Relatorio({ membro, ir }: { membro: Membro; ir: (t: Tela) => voi
         <p className="quem">
           {membro.nome} · {tipo ? NOME_TIPO[tipo] : n ? NOME_NAIPE[n] : ''} · relatório de afinação
         </p>
-        <div className="naipe-grande">{av.notaAfinacao}/100</div>
+        <Velocimetro
+          valor={av.notaAfinacao}
+          rotulo={av.notaAfinacao >= 80 ? '🎯 Afinada! Muito bem.' : av.notaAfinacao >= 55 ? '👍 Quase lá: com os exercícios abaixo fica afinada.' : '💪 Precisa treinar: siga os exercícios abaixo todo dia.'}
+        />
         <div className="partes">
           {partes.map((p) => (
             <div key={p.rotulo} className="parte-linha">

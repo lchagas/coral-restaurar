@@ -9,6 +9,7 @@ import { estaveis, nomeNota, serieAlturas } from '../features/voz/pitch';
 import { tocarNota, tocarSequencia } from '../features/voz/som';
 import { salvarMembro } from '../lib/dados';
 import { Relatorio } from './Relatorio';
+import { soltarConfete } from '../componentes/confete';
 
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -104,6 +105,7 @@ export default function TesteAfinacao({ membro, ir, aoSalvar }: { membro: Membro
     const atualizado: Membro = { ...membro, avaliacao: a, notaAfinacao: a.notaAfinacao };
     setFase(null);
     setFim(atualizado);
+    if (a.notaAfinacao >= 80) soltarConfete();
     try {
       await salvarMembro(atualizado);
       await aoSalvar();

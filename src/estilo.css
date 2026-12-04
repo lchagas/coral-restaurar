@@ -319,3 +319,26 @@ main { padding: 16px; max-width: 640px; margin: 0 auto; }
   background: linear-gradient(135deg, #fff3c4, #ffe28a); border: 2px solid var(--ouro); color: var(--marinho);
   border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; font-size: 1.02rem; text-align: center;
 }
+
+/* ---- visuais: teclado, velocímetro, cartão da voz, confete ---- */
+.teclado { margin: 14px 0 6px; }
+.teclado svg { width: 100%; height: auto; display: block; }
+.legenda-teclado { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; font-size: 0.75rem; color: var(--suave); margin-top: 4px; }
+.legenda-teclado i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 3px; }
+.velocimetro { max-width: 260px; margin: 4px auto 0; text-align: center; }
+.velocimetro svg { width: 100%; height: auto; }
+.velocimetro .ponteiro { transform-origin: 100px 100px; animation: gira 1s ease-out; }
+@keyframes gira { from { transform: rotate(-180deg); } }
+.vel-rotulo { font-weight: 700; margin-top: 0; }
+.cartao-voz {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap; color: #fff; border-radius: 20px;
+  padding: 16px 18px; margin-bottom: 14px; box-shadow: 0 8px 22px rgba(11, 59, 130, 0.2);
+}
+.cartao-voz > div { flex: 1; display: flex; flex-direction: column; }
+.cartao-voz small { opacity: 0.9; font-weight: 600; }
+.cartao-voz strong { font-size: 1.7rem; font-weight: 900; }
+.cv-icone { font-size: 2.6rem; }
+.cv-botao { background: rgba(255, 255, 255, 0.95); border: 0; border-radius: 999px; padding: 10px 14px; font-weight: 800; color: var(--marinho); }
+.cv-msg { width: 100%; margin: 0; font-size: 0.85rem; }
+.versiculo-fim { text-align: center; color: var(--suave); font-style: italic; margin: 22px 8px 8px; }
+.confete { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 50; }

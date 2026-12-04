@@ -4,7 +4,9 @@ import { naipeDe, NAIPE_SINGULAR, type Membro } from '../features/voz/agrupar';
 import { NOME_TIPO } from '../features/voz/classificar';
 import { ehSuper, matchesDe } from '../features/voz/matching';
 import { detalhesDoTeste, porQue } from '../features/voz/detalhes';
+import { CartaoVoz } from '../componentes/CartaoVoz';
 import { Confirmar } from '../componentes/Confirmar';
+import { Teclado } from '../componentes/Teclado';
 import { ETAPAS } from './etapas';
 import { removerMembro } from '../lib/dados';
 
@@ -12,6 +14,7 @@ export function CartaoResultado({ membro }: { membro: Membro }) {
   const r = membro.resultado;
   if (!r) return <div className="cartao">Ainda sem teste de voz.</div>;
   const n = naipeDe(membro)!;
+  const md = r.medidas;
   return (
     <div className={`cartao resultado ${n}`}>
       <p className="quem">
@@ -28,6 +31,12 @@ export function CartaoResultado({ membro }: { membro: Membro }) {
           Voz entre {NOME_TIPO[r.tipo].toLowerCase()} e {NOME_TIPO[r.fronteira].toLowerCase()}: pode cantar nos dois, conforme a necessidade do coral.
         </p>
       )}
+      <Teclado
+        grave={md.grave}
+        agudo={md.agudo}
+        conforto={md.tessitura ? [md.tessitura.baixa, md.tessitura.alta] : [md.centro - 2, md.centro + 2]}
+        naipe={n}
+      />
       <div className="por-que">
         <strong>Por que {NOME_TIPO[r.tipo].toLowerCase()}?</strong>
         <ul>
@@ -116,6 +125,7 @@ export default function FichaMembro({ membro, todos, ir, aoSalvar }: { membro: M
       <button className="link voltar" onClick={() => ir({ nome: 'inicio' })}>
         ‹ Pessoas
       </button>
+      <CartaoVoz membro={membro} />
       <CartaoResultado membro={membro} />
 
       <DetalhesTeste membro={membro} />
@@ -175,6 +185,7 @@ export default function FichaMembro({ membro, todos, ir, aoSalvar }: { membro: M
       )}
       <div>
       </div>
+      <p className="versiculo-fim">🎶 &ldquo;Tudo quanto tem fôlego louve ao Senhor. Aleluia!&rdquo; Salmo 150:6</p>
     </section>
   );
 }

@@ -10,6 +10,8 @@ import { analisarFolego, detectarPassagem, type Folego } from '../features/voz/m
 import { estaveis, midiParaHz, nomeNota, percentil, serieAlturas } from '../features/voz/pitch';
 import { analisarTimbre } from '../features/voz/timbre';
 import { novoId, salvarMembro } from '../lib/dados';
+import { CartaoVoz } from '../componentes/CartaoVoz';
+import { soltarConfete } from '../componentes/confete';
 import { CartaoResultado, CombinaCom, DetalhesTeste } from './FichaMembro';
 import { ehSuper, matchesDe } from '../features/voz/matching';
 
@@ -95,6 +97,8 @@ export default function TesteVoz({
     coletas.musica?.length ? percentil(coletas.musica, 0.5) : genero === 'masculino' ? 52 : 62,
   );
 
+  const ehSuperAlgum = (m: Membro) => matchesDe(m, [...todos.filter((x) => x.id !== m.id), m]).some((x) => ehSuper(x.pontos));
+
   async function concluir() {
     if (!genero) return;
     setSalvando(true);
@@ -146,6 +150,7 @@ export default function TesteVoz({
       await aoSalvar();
       setMembro(m);
       setPasso('resultado');
+      soltarConfete(ehSuperAlgum(m) ? 160 : 90);
     } catch (e) {
       console.error(e);
       setErro('Não consegui salvar. Verifique a internet e tente de novo.');
@@ -185,6 +190,7 @@ export default function TesteVoz({
     return (
       <section>
         <div className="salvo">✔ Dados de {membro.nome} salvos!</div>
+        <CartaoVoz membro={membro} />
         {(() => {
           const sup = matchesDe(membro, [...todos.filter((x) => x.id !== membro.id), membro]).filter((m) => ehSuper(m.pontos));
           return sup.length ? (
