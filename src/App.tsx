@@ -62,7 +62,7 @@ export default function App() {
     <div className="app">
       <header className="topo">
         <button className="marca" onClick={voltar}>
-          <span className="nota-ico">♪</span> Coral Restaurar
+          <img src="/icons/simbolo-96.png" alt="" /> Coral Restaurar
         </button>
         {supabase && (
           <button className="link" onClick={() => void supabase!.auth.signOut()}>

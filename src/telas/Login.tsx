@@ -22,9 +22,8 @@ export default function Login() {
   return (
     <div className="login">
       <div className="login-cartao">
-        <div className="login-ico">♪</div>
-        <h1>Coral Restaurar</h1>
-        <p className="sub">Divisão de vozes</p>
+        <img className="login-logo" src="/logo.webp" alt="Coral Restaurar" />
+        <p className="sub">Divisão de vozes · área do regente</p>
         <form onSubmit={entrar}>
           <label>
             Usuário
@@ -39,6 +38,7 @@ export default function Login() {
             {enviando ? 'Entrando…' : 'Entrar'}
           </button>
         </form>
+        <p className="versiculo">"Cantai ao Senhor um cântico novo." Salmo 96:1</p>
       </div>
     </div>
   );

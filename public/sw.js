@@ -1,7 +1,7 @@
 // Service worker simples: guarda a "casca" do app para abrir rápido e funcionar sem internet.
-const CACHE = 'coral-v1';
+const CACHE = 'coral-v2';
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest', '/favicon.svg'])));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest', '/favicon.png', '/logo.webp', '/icons/simbolo-96.png'])));
   self.skipWaiting();
 });
 self.addEventListener('activate', (e) => {
