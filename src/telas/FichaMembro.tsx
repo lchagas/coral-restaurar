@@ -1,3 +1,4 @@
+import { montarPalco, nivelProximidade } from '../features/voz/palco';
 import { useState } from 'react';
 import type { Tela } from '../App';
 import { naipeDe, NAIPE_SINGULAR, type Membro } from '../features/voz/agrupar';
@@ -96,22 +97,35 @@ export function DetalhesTeste({ membro }: { membro: Membro }) {
 
 export function CombinaCom({ membro, todos, ir }: { membro: Membro; todos: Membro[]; ir: (t: Tela) => void }) {
   const ms = matchesDe(membro, todos).slice(0, 5);
+  const palco = montarPalco(todos);
+  const perto = palco.vizinhos.filter((v) => v.a.id === membro.id || v.b.id === membro.id).map((v) => (v.a.id === membro.id ? v.b : v.a));
   return (
     <div className="cartao">
-      <h3>💞 Combina com</h3>
+      <h3>💞 Quem canta perto de {membro.nome.split(' ')[0]}</h3>
       {ms.length === 0 ? (
         <p className="sub">Ainda ninguém com voz parecida no mesmo naipe. Conforme mais pessoas fizerem o teste, os pares aparecem aqui.</p>
       ) : (
-        ms.map((m) => (
-          <button key={m.b.id} className={`match ${ehSuper(m.pontos) ? 'super' : ''}`} onClick={() => ir({ nome: 'ficha', id: m.b.id })}>
-            <div className={`avatar ${naipeDe(m.b) ?? ''}`}>{m.b.nome.slice(0, 1).toUpperCase()}</div>
-            <div className="info-match">
-              <strong>{m.b.nome}</strong>
-              <small>{m.motivos.slice(0, 2).join(' · ') || 'vozes parecidas'}</small>
-            </div>
-            {ehSuper(m.pontos) ? <span className="selo-super">⭐ Super Match {m.pontos}%</span> : <span className={`pct ${m.pontos >= 75 ? 'alto' : ''}`}>{m.pontos}%</span>}
-          </button>
-        ))
+        ms.map((m) => {
+          const nv = nivelProximidade(m.pontos);
+          return (
+            <button key={m.b.id} className={`match ${ehSuper(m.pontos) ? 'super' : ''}`} onClick={() => ir({ nome: 'ficha', id: m.b.id })}>
+              <div className={`avatar ${naipeDe(m.b) ?? ''}`}>{m.b.nome.slice(0, 1).toUpperCase()}</div>
+              <div className="info-match">
+                <strong>{m.b.nome}</strong>
+                <small>
+                  {nv.icone} {nv.texto}
+                  {m.motivos.length ? ` · ${m.motivos[0]}` : ''}
+                </small>
+              </div>
+              {ehSuper(m.pontos) ? <span className="selo-super">⭐ {m.pontos}%</span> : <span className={`pct ${m.pontos >= 75 ? 'alto' : ''}`}>{m.pontos}%</span>}
+            </button>
+          );
+        })
+      )}
+      {perto.length > 0 && (
+        <p className="sub no-palco">
+          🗺️ Na montagem do coral, fica ao lado de: <strong>{perto.map((m) => m.nome).join(' e ')}</strong>.
+        </p>
       )}
     </div>
   );

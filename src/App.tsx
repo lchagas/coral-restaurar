@@ -7,6 +7,7 @@ import Inicio from './telas/Inicio';
 import type { EtapaId } from './telas/etapas';
 import TesteVoz from './telas/TesteVoz';
 import Divisao from './telas/Divisao';
+import Mapa from './telas/Mapa';
 import TesteAfinacao from './telas/TesteAfinacao';
 import Exercicios from './telas/Exercicios';
 import FichaMembro from './telas/FichaMembro';
@@ -18,6 +19,7 @@ export type Tela =
   | { nome: 'refazer'; membro: Membro; apenas?: EtapaId }
   | { nome: 'ficha'; id: string }
   | { nome: 'divisao' }
+  | { nome: 'mapa' }
   | { nome: 'afinacao'; id: string }
   | { nome: 'relatorio'; id: string }
   | { nome: 'exercicios'; destaque?: string };
@@ -52,7 +54,7 @@ export default function App() {
   const ir = (t: Tela) => {
     setTela(t);
     window.scrollTo(0, 0);
-    if (t.nome === 'inicio' || t.nome === 'divisao') void recarregar();
+    if (t.nome === 'inicio' || t.nome === 'divisao' || t.nome === 'mapa') void recarregar();
   };
 
   if (sessao === 'carregando') return <div className="centro">Carregando…</div>;
@@ -83,6 +85,7 @@ export default function App() {
         )}
         {tela.nome === 'ficha' && membro(tela.id) && <FichaMembro membro={membro(tela.id)!} todos={membros} ir={ir} aoSalvar={recarregar} />}
         {tela.nome === 'divisao' && <Divisao membros={membros} ir={ir} aoSalvar={recarregar} />}
+        {tela.nome === 'mapa' && <Mapa membros={membros} ir={ir} />}
         {tela.nome === 'afinacao' && membro(tela.id) && <TesteAfinacao membro={membro(tela.id)!} ir={ir} aoSalvar={recarregar} />}
         {tela.nome === 'relatorio' && membro(tela.id) && (
           <section>
@@ -103,6 +106,9 @@ export default function App() {
         </button>
         <button className={tela.nome === 'divisao' ? 'ativa' : ''} onClick={() => ir({ nome: 'divisao' })}>
           <span>💞</span>Match
+        </button>
+        <button className={tela.nome === 'mapa' ? 'ativa' : ''} onClick={() => ir({ nome: 'mapa' })}>
+          <span>🗺️</span>Mapa
         </button>
         <button className={tela.nome === 'exercicios' ? 'ativa' : ''} onClick={() => ir({ nome: 'exercicios' })}>
           <span>🎵</span>Exercícios

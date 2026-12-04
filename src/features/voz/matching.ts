@@ -170,7 +170,7 @@ export function todasAsDuplas(membros: Membro[]): Dupla[] {
         out.push({ a, b, pontos: null, rotulo: 'Naipes diferentes', motivos: [`${a.nome}: ${NOME_NAIPE[naipeDe(a)!].toLowerCase()} · ${b.nome}: ${NOME_NAIPE[naipeDe(b)!].toLowerCase()}`] });
         continue;
       }
-      const rotulo = mt.pontos >= SUPER_MATCH ? '⭐ Super Match' : mt.pontos >= 75 ? 'Combinam muito' : mt.pontos >= 60 ? 'Combinam' : 'Mesmo naipe, vozes diferentes';
+      const rotulo = mt.pontos >= SUPER_MATCH ? '⭐ Super Match: têm que cantar perto' : mt.pontos >= 65 ? '👍 Match: podem cantar perto' : 'Mesmo naipe, vozes diferentes';
       const motivos = mt.motivos.length ? mt.motivos : mt.pontos < 60 ? ['regiões confortáveis ou timbres diferentes'] : [];
       out.push({ a, b, pontos: mt.pontos, rotulo, motivos });
     }

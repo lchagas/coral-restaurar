@@ -4,6 +4,7 @@ import { ehSuper, gruposParecidos, todasAsDuplas } from '../features/voz/matchin
 
 export default function Divisao({ membros, ir }: { membros: Membro[]; ir: (t: Tela) => void; aoSalvar: () => Promise<void> }) {
   const { grupos, alertas } = agrupar(membros);
+
   if (!grupos.length)
     return (
       <section className="cartao">
@@ -15,15 +16,16 @@ export default function Divisao({ membros, ir }: { membros: Membro[]; ir: (t: Te
   const duplas = todasAsDuplas(membros);
   const mesmas = duplas.filter((d) => d.pontos !== null).slice(0, 12);
   const diferentes = duplas.filter((d) => d.pontos === null);
-  const juntar = alertas.filter((a) => a.tipo === 'juntar' && !a.texto.includes('cantam juntos:'));
-  const afastar = alertas.filter((a) => a.tipo === 'afastar');
-  const info = alertas.filter((a) => a.tipo === 'info');
+  const observacoes = alertas.filter((a) => !a.texto.includes('cantam juntos:'));
   return (
     <section>
-      <h2>Match e divisão</h2>
-      <p className="sub">Quem combina com quem e onde cada um fica no palco.</p>
-      <div className="cartao destaque-match">
-        <h3>💞 Quem canta junto (vozes parecidas)</h3>
+      <h2>Match entre as vozes</h2>
+      <p className="sub">Quem combina com quem. Para ver o coral montado, abra o mapa.</p>
+      <button className="btn primario grande" onClick={() => ir({ nome: 'mapa' })}>
+        🗺️ Ver o mapa do coral
+      </button>
+      <div className="cartao">
+        <h3>💞 Grupinhos de vozes parecidas</h3>
         {parecidos.length === 0 ? (
           <p className="sub">Ainda não há vozes parecidas o bastante no mesmo naipe. Com mais pessoas testadas, os grupos aparecem aqui.</p>
         ) : (
@@ -80,23 +82,6 @@ export default function Divisao({ membros, ir }: { membros: Membro[]; ir: (t: Te
         )}
       </div>
 
-      <h3 className="titulo-secao">🎼 Posição no palco</h3>
-      <div className="palco">
-        {grupos.map((g) => (
-          <div key={g.naipe} className={`coluna ${g.naipe}`}>
-            <h3>
-              {NOME_NAIPE[g.naipe]} <small>({g.membros.length})</small>
-            </h3>
-            {g.membros.map((m) => (
-              <button key={m.id} className="pessoa" onClick={() => ir({ nome: 'ficha', id: m.id })}>
-                {m.nome}
-                
-              </button>
-            ))}
-          </div>
-        ))}
-      </div>
-
       {grupos.some((g) => g.subdivisao) && (
         <div className="cartao">
           <h3>Se precisar dividir o naipe (1ª e 2ª voz)</h3>
@@ -111,26 +96,10 @@ export default function Divisao({ membros, ir }: { membros: Membro[]; ir: (t: Te
         </div>
       )}
 
-      {juntar.length > 0 && (
-        <div className="cartao">
-          <h3>🤝 Lado a lado no palco</h3>
-          {juntar.map((a) => (
-            <p key={a.texto}>{a.texto}</p>
-          ))}
-        </div>
-      )}
-      {afastar.length > 0 && (
-        <div className="cartao">
-          <h3>↔️ Não devem ficar perto</h3>
-          {afastar.map((a) => (
-            <p key={a.texto}>{a.texto}</p>
-          ))}
-        </div>
-      )}
-      {info.length > 0 && (
+      {observacoes.length > 0 && (
         <div className="cartao">
           <h3>📋 Observações</h3>
-          {info.map((a) => (
+          {observacoes.map((a) => (
             <p key={a.texto}>{a.texto}</p>
           ))}
         </div>

@@ -46,7 +46,7 @@ main { padding: 16px; max-width: 640px; margin: 0 auto; }
 .centro { display: grid; place-items: center; min-height: 100dvh; }
 
 .abas {
-  position: fixed; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(4, 1fr);
+  position: fixed; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(5, 1fr);
   background: #fff; border-top: 1px solid var(--borda); padding-bottom: env(safe-area-inset-bottom); z-index: 5;
 }
 .abas button { background: none; border: 0; padding: 8px 0 10px; font-size: 0.75rem; color: var(--suave); display: flex; flex-direction: column; align-items: center; gap: 2px; }
@@ -400,3 +400,49 @@ main { padding: 16px; max-width: 640px; margin: 0 auto; }
 .aquec-rapido ol { margin: 6px 0 0; padding-left: 22px; }
 .aquec-rapido li { margin: 3px 0; font-weight: 600; }
 .cartao-dia { background: linear-gradient(135deg, #fff8e1, #fff); border: 2px solid var(--ouro); }
+
+/* Mapa do coral */
+.fileiras { display: flex; align-items: center; gap: 6px; margin: 4px 0 10px; font-size: .88rem; color: var(--suave); font-weight: 600; }
+.fileiras button { width: 36px; height: 32px; border-radius: 10px; border: 2px solid var(--borda); background: #fff; font-weight: 700; }
+.fileiras button.sel { border-color: var(--marinho); background: var(--marinho); color: #fff; }
+.mapa-rolagem { overflow-x: auto; padding-bottom: 4px; }
+.mapa { display: grid; gap: 5px; min-width: min-content; }
+.lugar { position: relative; border: 0; border-radius: 10px; padding: 9px 4px; font-size: .78rem; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lugar.soprano { background: var(--soprano); }
+.lugar.contralto { background: var(--contralto); }
+.lugar.tenor { background: var(--tenor); }
+.lugar.baixo { background: var(--baixo); }
+.lugar.super { box-shadow: 0 0 0 2px var(--ouro); }
+.lugar .estrela { position: absolute; top: -2px; right: 1px; font-size: .62rem; }
+.plateia { text-align: center; margin-top: 8px; padding: 6px; border-top: 2px dashed var(--borda); color: var(--suave); font-size: .82rem; font-weight: 600; }
+.legenda-naipes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.bloco-vizinhos { margin: 12px 0 4px; }
+.par-mapa { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 12px; margin-top: 6px; background: var(--creme); }
+.par-mapa.tem { background: linear-gradient(135deg, #fff4cc, #fffbea); border: 1px solid var(--ouro); }
+.par-mapa.pode { background: #eaf6e7; }
+.par-mapa div { display: flex; flex-direction: column; }
+.par-mapa small { color: var(--suave); }
+.par-icone { font-size: 1.2rem; }
+
+/* Mapa de concerto */
+.mapa-concerto { overflow-x: auto; margin: 4px -4px 8px; padding: 4px; -webkit-overflow-scrolling: touch; }
+.mapa-concerto svg { display: block; margin: 0 auto; max-width: none; }
+.palco-fundo { fill: #fff; stroke: var(--borda); stroke-width: 1.5; }
+.setor-nome { font-size: 10px; font-weight: 800; letter-spacing: .06em; opacity: .75; }
+.ligacao { stroke-linecap: round; transition: opacity .2s; }
+.ligacao.super { stroke: var(--ouro); stroke-width: 5; }
+.ligacao.match { stroke: var(--verde); stroke-width: 2.5; stroke-dasharray: 5 4; stroke-opacity: .6; }
+.bolinha { cursor: pointer; transition: opacity .2s; }
+.bolinha-anim { animation: bolinha-entra .45s ease both; transform-box: fill-box; transform-origin: center; }
+.bolinha text { fill: #fff; font-size: 9.5px; font-weight: 800; pointer-events: none; }
+.bolinha.sel .bolinha-anim circle:first-child { stroke: var(--marinho); stroke-width: 3; }
+@keyframes bolinha-entra { from { opacity: 0; transform: scale(.3); } }
+.plateia-svg { font-size: 11px; font-weight: 700; fill: var(--suave); letter-spacing: .12em; }
+.legenda-mapa { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: .78rem; color: var(--suave); margin-bottom: 10px; }
+.legenda-mapa span { display: inline-flex; align-items: center; gap: 5px; }
+.legenda-mapa i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.traco { display: inline-block; width: 20px; height: 0; border-top: 4px solid var(--ouro); border-radius: 2px; }
+.traco.match { border-top: 2px dashed var(--verde); }
+.info-bolinha h3 small { color: var(--suave); font-weight: 500; }
+.info-bolinha .par-mapa { margin: 6px 0; }
+@media (prefers-reduced-motion: reduce) { .bolinha-anim { animation: none; } }

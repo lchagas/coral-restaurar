@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+import type { Membro } from './agrupar';
+import { classificar } from './classificar';
+import { montarPalco, nivelProximidade, vizinhosDe } from './palco';
+
+const am = (centro: number, grave: number, agudo: number, fala: number) => {
+  const r = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i).flatMap((m) => [m, m, m]);
+  return { fala: Array(20).fill(fala), musica: r(centro - 3, centro + 3), subir: r(centro, agudo), descer: r(grave, centro) };
+};
+const pessoa = (nome: string, centro: number, brilho: number, g: 'feminino' | 'masculino' = 'feminino', nota?: number): Membro => ({
+  id: nome, nome, genero: g, notaAfinacao: nota,
+  resultado: classificar(g === 'feminino' ? am(centro, centro - 9, centro + 10, centro - 9) : am(centro, centro - 10, centro + 10, centro - 11), g),
+  timbre: { brilho, descricao: brilho < 2.6 ? 'escuro' : brilho > 4.2 ? 'claro' : 'equilibrado', texto: '' },
+});
+
+// coral de 40 pessoas com vozes variadas (gerador determinístico)
+function coral40(): Membro[] {
+  const out: Membro[] = [];
+  let s = 7;
+  const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  for (let i = 0; i < 24; i++) out.push(pessoa(`F${i}`, 57 + Math.round(rnd() * 14), 2 + rnd() * 3, 'feminino', Math.round(30 + rnd() * 70)));
+  for (let i = 0; i < 16; i++) out.push(pessoa(`M${i}`, 45 + Math.round(rnd() * 14), 2 + rnd() * 3, 'masculino', Math.round(30 + rnd() * 70)));
+  return out;
+}
+
+describe('mapa do palco', () => {
+  it('coloca as 40 pessoas, cada uma num lugar diferente', () => {
+    const p = montarPalco(coral40(), 3);
+    expect(p.lugares).toHaveLength(40);
+    const pos = new Set(p.lugares.map((l) => `${l.coluna},${l.fileira}`));
+    expect(pos.size).toBe(40);
+    expect(Math.max(...p.lugares.map((l) => l.fileira))).toBe(2);
+  });
+  it('vozes quase iguais ficam lado a lado', () => {
+    const coro = [pessoa('Maria', 63, 2.3), pessoa('Ana', 69, 4.6), pessoa('Paula', 63, 2.35), pessoa('Rita', 66, 3.5), pessoa('Lia', 69, 4.5)];
+    const p = montarPalco(coro, 1);
+    const pares = p.vizinhos.map((v) => [v.a.nome, v.b.nome].sort().join('+'));
+    expect(pares).toContain('Maria+Paula');
+    expect(pares).toContain('Ana+Lia');
+    const mp = p.vizinhos.find((v) => [v.a.nome, v.b.nome].sort().join('+') === 'Maria+Paula')!;
+    expect(mp.nivel.classe).toBe('tem');
+  });
+  it('vizinhos na sequência ficam encostados no palco', () => {
+    const p = montarPalco(coral40(), 3);
+    for (const v of p.vizinhos) expect(vizinhosDe(p, v.a).map((l) => l.membro.id)).toContain(v.b.id);
+  });
+  it('níveis sem linguagem negativa', () => {
+    expect(nivelProximidade(90).texto).toBe('Tem que cantar perto');
+    expect(nivelProximidade(70).texto).toBe('Pode cantar perto');
+    expect(nivelProximidade(20).texto).not.toMatch(/não/i);
+  });
+  it('é rápido para 40 pessoas', () => {
+    const t = performance.now();
+    montarPalco(coral40(), 3);
+    expect(performance.now() - t).toBeLessThan(1500);
+  });
+});
+
+import { montarMapa } from './mapa';
+describe('mapa de bolinhas', () => {
+  it('ninguém fica em cima de ninguém e cada um fica no setor do naipe', () => {
+    for (const f of ['frente-tras', 'blocos'] as const) {
+      const m = montarMapa(coral40(), f);
+      expect(m.bolinhas).toHaveLength(40);
+      for (let i = 0; i < m.bolinhas.length; i++) {
+        const b = m.bolinhas[i]!;
+        const s = m.setores.find((x) => x.naipe === b.naipe)!;
+        expect(b.x).toBeGreaterThanOrEqual(s.x);
+        expect(b.x).toBeLessThanOrEqual(s.x + s.w);
+        for (let j = i + 1; j < m.bolinhas.length; j++) {
+          const c = m.bolinhas[j]!;
+          expect(Math.hypot(b.x - c.x, b.y - c.y)).toBeGreaterThan(2 * m.raio - 2);
+        }
+      }
+    }
+  });
+  it('Super Match fica mais perto que vozes diferentes', () => {
+    const coro = [pessoa('Maria', 63, 2.3), pessoa('Paula', 63, 2.35), pessoa('Ana', 69, 4.6), pessoa('Rita', 60, 4.4)];
+    const m = montarMapa(coro);
+    const p = (n: string) => m.bolinhas.find((b) => b.membro.nome === n)!;
+    const d = (a: string, b: string) => Math.hypot(p(a).x - p(b).x, p(a).y - p(b).y);
+    expect(d('Maria', 'Paula')).toBeLessThan(d('Maria', 'Ana'));
+    expect(m.ligacoes.some((l) => l.super)).toBe(true);
+  });
+});

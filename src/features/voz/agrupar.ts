@@ -120,7 +120,7 @@ function ordenarLadoALado(ms: Membro[], naipe: Naipe, alertas: Alerta[]): Membro
   for (let k = 1; k < final.length; k++) {
     const x = final[k - 1]!, y = final[k]!;
     if (inseguros.includes(x) && inseguros.includes(y))
-      alertas.push({ tipo: 'afastar', texto: `${x.nome} e ${y.nome} ainda estão inseguros na afinação: não devem ficar lado a lado.` });
+      alertas.push({ tipo: 'afastar', texto: `${x.nome} e ${y.nome} ainda estão ganhando segurança na afinação: fica melhor cada um ao lado de alguém firme.` });
   }
   for (const m of inseguros) {
     const par = ancoras[0];
@@ -131,9 +131,9 @@ function ordenarLadoALado(ms: Membro[], naipe: Naipe, alertas: Alerta[]): Membro
   const fronteiraEsq = final.filter((m) => fronteiraCom(m, esquerda));
   const fronteiraDir = final.filter((m) => fronteiraCom(m, direita));
   for (const m of fronteiraEsq)
-    alertas.push({ tipo: 'afastar', texto: `${m.nome} tem voz entre ${NOME_NAIPE[naipe].toLowerCase()} e ${NOME_NAIPE[esquerda!].toLowerCase()}: não deve ficar colado(a) nos ${NOME_NAIPE[esquerda!].toLowerCase()}.` });
+    alertas.push({ tipo: 'afastar', texto: `${m.nome} tem voz entre ${NOME_NAIPE[naipe].toLowerCase()} e ${NOME_NAIPE[esquerda!].toLowerCase()}: fica melhor no meio dos ${NOME_NAIPE[naipe].toLowerCase()}, para firmar a própria linha.` });
   for (const m of fronteiraDir)
-    alertas.push({ tipo: 'afastar', texto: `${m.nome} tem voz entre ${NOME_NAIPE[naipe].toLowerCase()} e ${NOME_NAIPE[direita!].toLowerCase()}: não deve ficar colado(a) nos ${NOME_NAIPE[direita!].toLowerCase()}.` });
+    alertas.push({ tipo: 'afastar', texto: `${m.nome} tem voz entre ${NOME_NAIPE[naipe].toLowerCase()} e ${NOME_NAIPE[direita!].toLowerCase()}: fica melhor no meio dos ${NOME_NAIPE[naipe].toLowerCase()}, para firmar a própria linha.` });
   const meio = final.filter((m) => !fronteiraEsq.includes(m) && !fronteiraDir.includes(m));
   // quem é "fronteira à esquerda" vai para a direita do naipe, e vice-versa
   return [...fronteiraDir, ...meio, ...fronteiraEsq];
