@@ -1,0 +1,32 @@
+# dependências e build
+node_modules/
+dist/
+.vite/
+coverage/
+
+# variáveis de ambiente (segredos!)
+.env
+.env.*
+!.env.example
+!.env.demo.example
+
+# Supabase local
+supabase/.branches/
+supabase/.temp/
+supabase/.env
+
+# Netlify
+.netlify/
+
+# sistema / editor
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/*
+!.vscode/extensions.json
+users-teste.txt
+
+# Python
+__pycache__/
+*.tsbuildinfo

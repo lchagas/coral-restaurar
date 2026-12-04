@@ -1,0 +1,140 @@
+import type { Naipe, Resultado } from './classificar';
+
+export interface Membro {
+  id: string;
+  nome: string;
+  genero: 'feminino' | 'masculino';
+  idade?: number;
+  timbre?: import('./timbre').Timbre;
+  resultado?: Resultado;
+  naipeConfirmado?: Naipe; // decisão do regente (vale mais que a sugestão)
+  /** 0..100 vindo do teste de desempenho (afinação). Sem teste = indefinido. */
+  notaAfinacao?: number;
+  volumeFala?: number; // régua de volume medida na leitura do texto
+  avaliacao?: import('./avaliar').Avaliacao; // último teste de desempenho
+  criadoEm?: string;
+}
+
+/** Ordem no palco, da esquerda para a direita de quem olha o coro. */
+export const ORDEM_PALCO: Naipe[] = ['soprano', 'contralto', 'tenor', 'baixo'];
+export const NOME_NAIPE: Record<Naipe, string> = {
+  soprano: 'Sopranos',
+  contralto: 'Contraltos',
+  tenor: 'Tenores',
+  baixo: 'Baixos',
+};
+
+export const naipeDe = (m: Membro): Naipe | undefined => m.naipeConfirmado ?? m.resultado?.naipe;
+
+export interface Grupo {
+  naipe: Naipe;
+  membros: Membro[]; // já na ordem sugerida para ficarem lado a lado
+  subdivisao?: { primeira: Membro[]; segunda: Membro[] }; // 1ª (mais aguda) e 2ª (mais grave)
+}
+
+export interface Alerta {
+  tipo: 'afastar' | 'juntar' | 'info';
+  texto: string;
+}
+
+const ANCORA = 75; // nota de afinação a partir da qual a pessoa "segura" o naipe
+const INSEGURO = 50;
+
+export function agrupar(membros: Membro[]): { grupos: Grupo[]; alertas: Alerta[] } {
+  const alertas: Alerta[] = [];
+  const grupos: Grupo[] = [];
+
+  for (const naipe of ORDEM_PALCO) {
+    const doNaipe = membros.filter((m) => naipeDe(m) === naipe);
+    if (doNaipe.length === 0) continue;
+    // mais agudos primeiro: 1ª voz em cima, 2ª voz embaixo
+    const porAltura = [...doNaipe].sort((a, b) => (b.resultado?.medidas.centro ?? 0) - (a.resultado?.medidas.centro ?? 0));
+
+    const grupo: Grupo = { naipe, membros: ordenarLadoALado(porAltura, naipe, alertas) };
+    if (porAltura.length >= 4) {
+      const meio = Math.ceil(porAltura.length / 2);
+      grupo.subdivisao = { primeira: porAltura.slice(0, meio), segunda: porAltura.slice(meio) };
+    }
+    grupos.push(grupo);
+
+    if (doNaipe.length > 1) {
+      alertas.push({ tipo: 'juntar', texto: `${lista(doNaipe)} cantam juntos: ${NOME_NAIPE[naipe].toLowerCase()}.` });
+    }
+  }
+
+  // equilíbrio entre os naipes
+  const total = grupos.reduce((s, g) => s + g.membros.length, 0);
+  for (const naipe of ORDEM_PALCO) {
+    const n = grupos.find((g) => g.naipe === naipe)?.membros.length ?? 0;
+    if (total >= 8 && n < total * 0.12)
+      alertas.push({ tipo: 'info', texto: `Poucas vozes em ${NOME_NAIPE[naipe].toLowerCase()} (${n} de ${total}). Vale reforçar esse naipe.` });
+  }
+  const semTeste = membros.filter((m) => !naipeDe(m));
+  if (semTeste.length) alertas.push({ tipo: 'info', texto: `Ainda sem teste de voz: ${lista(semTeste)}.` });
+
+  return { grupos, alertas };
+}
+
+/**
+ * Ordem lado a lado dentro do naipe:
+ * - quem está "na fronteira" com o naipe vizinho fica longe da divisa, para não ser puxado;
+ * - quem ainda tem afinação insegura fica entre duas pessoas firmes (âncoras), nunca ao lado de outro inseguro.
+ */
+function ordenarLadoALado(ms: Membro[], naipe: Naipe, alertas: Alerta[]): Membro[] {
+  const i = ORDEM_PALCO.indexOf(naipe);
+  const esquerda = ORDEM_PALCO[i - 1];
+  const direita = ORDEM_PALCO[i + 1];
+
+  const ancoras = ms.filter((m) => (m.notaAfinacao ?? -1) >= ANCORA);
+  const inseguros = ms.filter((m) => m.notaAfinacao !== undefined && m.notaAfinacao < INSEGURO);
+  const outros = ms.filter((m) => !ancoras.includes(m) && !inseguros.includes(m));
+
+  // intercala firmes e inseguros (âncoras primeiro), começando pelo grupo maior
+  const firmes = [...ancoras, ...outros];
+  const f = [...firmes], b = [...inseguros];
+  const final: Membro[] = [];
+  let vezDoInseguro = b.length > f.length;
+  while (f.length || b.length) {
+    const prox = vezDoInseguro ? (b.shift() ?? f.shift()) : (f.shift() ?? b.shift());
+    final.push(prox!);
+    vezDoInseguro = !vezDoInseguro;
+  }
+
+  for (let k = 1; k < final.length; k++) {
+    const x = final[k - 1]!, y = final[k]!;
+    if (inseguros.includes(x) && inseguros.includes(y))
+      alertas.push({ tipo: 'afastar', texto: `${x.nome} e ${y.nome} ainda estão inseguros na afinação: não devem ficar lado a lado.` });
+  }
+  for (const m of inseguros) {
+    const par = ancoras[0];
+    if (par) alertas.push({ tipo: 'juntar', texto: `${m.nome} deve ficar ao lado de ${vizinhoFirme(final, m, ancoras) ?? par.nome}, que segura bem a afinação.` });
+  }
+
+  // fronteira: afasta da divisa com o naipe vizinho
+  const fronteiraEsq = final.filter((m) => fronteiraCom(m, esquerda));
+  const fronteiraDir = final.filter((m) => fronteiraCom(m, direita));
+  for (const m of fronteiraEsq)
+    alertas.push({ tipo: 'afastar', texto: `${m.nome} tem voz entre ${NOME_NAIPE[naipe].toLowerCase()} e ${NOME_NAIPE[esquerda!].toLowerCase()}: não deve ficar colado(a) nos ${NOME_NAIPE[esquerda!].toLowerCase()}.` });
+  for (const m of fronteiraDir)
+    alertas.push({ tipo: 'afastar', texto: `${m.nome} tem voz entre ${NOME_NAIPE[naipe].toLowerCase()} e ${NOME_NAIPE[direita!].toLowerCase()}: não deve ficar colado(a) nos ${NOME_NAIPE[direita!].toLowerCase()}.` });
+  const meio = final.filter((m) => !fronteiraEsq.includes(m) && !fronteiraDir.includes(m));
+  // quem é "fronteira à esquerda" vai para a direita do naipe, e vice-versa
+  return [...fronteiraDir, ...meio, ...fronteiraEsq];
+}
+
+function fronteiraCom(m: Membro, vizinho: Naipe | undefined): boolean {
+  if (!vizinho || !m.resultado?.fronteira) return false;
+  const f = m.resultado.fronteira;
+  const mapa: Record<string, Naipe> = { mezzo: m.resultado.naipe === 'soprano' ? 'contralto' : 'soprano', baritono: m.resultado.naipe === 'tenor' ? 'baixo' : 'tenor' };
+  return (mapa[f] ?? f) === vizinho;
+}
+
+function vizinhoFirme(fila: Membro[], m: Membro, ancoras: Membro[]): string | undefined {
+  const i = fila.indexOf(m);
+  return [fila[i - 1], fila[i + 1]].find((x) => x && ancoras.includes(x))?.nome;
+}
+
+function lista(ms: Membro[]): string {
+  const n = ms.map((m) => m.nome);
+  return n.length <= 1 ? (n[0] ?? '') : `${n.slice(0, -1).join(', ')} e ${n[n.length - 1]}`;
+}
