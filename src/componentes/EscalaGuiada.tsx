@@ -80,6 +80,9 @@ export function EscalaGuiada({ inicio, aoTerminar }: { inicio: number; aoTermina
     aoTerminar(agudo === null && grave === null ? null : { grave: Math.min(...ok), agudo: Math.max(...ok) });
   }
 
+  // "LÁ" no meio da voz; no agudo, "LU" ajuda a subir sem apertar a garganta
+  const silaba = lado === 'subindo' && atual >= inicio + 6 ? 'LU' : 'LÁ';
+
   if (fase === 'parado')
     return (
       <>
@@ -92,7 +95,7 @@ export function EscalaGuiada({ inicio, aoTerminar }: { inicio: number; aoTermina
 
   return (
     <div className="escala">
-      <div className={`fase-afin ${fase}`}>{fase === 'ouvindo' ? '👂 Ouça…' : '🎤 Repita a nota!'}</div>
+      <div className={`fase-afin ${fase}`}>{fase === 'ouvindo' ? '👂 Ouça…' : `🎤 Cante "${silaba}"!`}</div>
       <p className="alvo">
         {lado === 'subindo' ? '⬆ Subindo' : '⬇ Descendo'} · {nomeNota(atual)}
       </p>
