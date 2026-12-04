@@ -7,7 +7,7 @@
   # Valores PÚBLICOS do Supabase (a chave publishable é feita para ir ao navegador;
   # a proteção vem do RLS). A chave secret NUNCA entra aqui.
   VITE_SUPABASE_URL = "https://jnemlqujwbihrraqxddd.supabase.co"
-  # VITE_SUPABASE_ANON_KEY = "sb_publishable_xxx"
+  VITE_SUPABASE_ANON_KEY = "sb_publishable_9TIkbzKrr5EOsQc0JncENw__1qGb4jQ"
   VITE_USERNAME_EMAIL_DOMAIN = "coral-restaurar.local"
 
 [[redirects]]
