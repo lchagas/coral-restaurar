@@ -27,13 +27,13 @@ export default function Inicio({ membros, ir, aoSalvar }: { membros: Membro[]; i
           Descubra a sua <span className="destaque">voz</span>
         </h2>
         <div className="onda" aria-hidden="true">
-          {Array.from({ length: 21 }, (_, i) => (
+          {Array.from({ length: 17 }, (_, i) => (
             <i key={i} style={{ animationDelay: `${(i % 7) * -0.17}s`, height: `${30 + ((i * 37) % 55)}%` }} />
           ))}
         </div>
         <p className="hero-texto">
           {membros.length === 0
-            ? 'Em poucos minutos o app ouve sua voz, mostra seu naipe e com quem você combina.'
+            ? 'O app ouve sua voz e mostra seu naipe.'
             : `${membros.length} ${membros.length === 1 ? 'voz já descoberta' : 'vozes já descobertas'}. Quem é o próximo?`}
         </p>
         <div className="passos-hero">
@@ -44,7 +44,7 @@ export default function Inicio({ membros, ir, aoSalvar }: { membros: Membro[]; i
         <button className="btn primario grande btn-convite" onClick={() => ir({ nome: 'novo' })}>
           <span className="mic-pulso" aria-hidden="true">🎙️</span> Começar o teste de voz
         </button>
-        <small className="hero-tempo">⏱️ cerca de 3 minutos · só precisa do celular</small>
+        <small className="hero-tempo">“Cantarei ao Senhor enquanto eu viver.”<br />Salmos 104:33</small>
       </div>
 
       {membros.length > 0 && (
