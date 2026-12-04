@@ -69,21 +69,30 @@ export function detectarPitch(
   return { freq, clareza: 1 - d[tau]!, rms: volume };
 }
 
-/** Analisa um áudio inteiro em pedaços e devolve as alturas (em MIDI) dos trechos com voz. */
-export function analisarAudio(samples: Float32Array, sampleRate: number): number[] {
+/** Altura (MIDI) de cada pedaço do áudio, com NaN onde não há voz. `passo` = segundos entre pedaços. */
+export interface Serie {
+  midis: number[];
+  passo: number;
+}
+
+export function serieAlturas(samples: Float32Array, sampleRate: number): Serie {
   const tam = Math.round(sampleRate * 0.046); // ~46 ms (cobre 2 períodos de ~43 Hz)
   const passo = Math.round(tam / 2);
   // volume mínimo relativo ao trecho mais alto (ignora respiração/ruído de fundo)
   let pico = 0;
   for (let i = 0; i + tam <= samples.length; i += passo) pico = Math.max(pico, rms(samples.subarray(i, i + tam)));
   const rmsMin = Math.max(0.008, pico * 0.12);
-
-  const brutos: number[] = [];
+  const midis: number[] = [];
   for (let i = 0; i + tam <= samples.length; i += passo) {
     const f = detectarPitch(samples.subarray(i, i + tam), sampleRate, { rmsMin });
-    brutos.push(f && f.clareza > 0.8 ? hzParaMidi(f.freq) : NaN);
+    midis.push(f && f.clareza > 0.8 ? hzParaMidi(f.freq) : NaN);
   }
-  return estaveis(brutos);
+  return { midis, passo: passo / sampleRate };
+}
+
+/** Analisa um áudio inteiro e devolve as alturas (em MIDI) dos trechos com voz estável. */
+export function analisarAudio(samples: Float32Array, sampleRate: number): number[] {
+  return estaveis(serieAlturas(samples, sampleRate).midis);
 }
 
 /**

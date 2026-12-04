@@ -2,98 +2,123 @@ import { useRef, useState } from 'react';
 import type { Tela } from '../App';
 import { Medidor } from '../componentes/Medidor';
 import type { Membro } from '../features/voz/agrupar';
-import { avaliar, type Avaliacao, type Tentativa } from '../features/voz/avaliar';
-import { exercicioPorId } from '../features/voz/exercicios';
-import { Gravador, volumesPorTrecho, type AoVivo } from '../features/voz/gravador';
-import { analisarAudio, nomeNota } from '../features/voz/pitch';
-import { tocarNota } from '../features/voz/som';
+import { avaliar, type Extras, type Tentativa } from '../features/voz/avaliar';
+import { Gravador, volumesPorTrecho, type AoVivo, type Gravacao } from '../features/voz/gravador';
+import { segmentarNotas, tempoDeAtaque } from '../features/voz/medidas';
+import { estaveis, nomeNota, serieAlturas } from '../features/voz/pitch';
+import { tocarNota, tocarSequencia } from '../features/voz/som';
 import { salvarMembro } from '../lib/dados';
-
-const SEG_CANTO = 3;
-
-/** 5 notas da escala maior em volta da região confortável da pessoa. */
-export function notasAlvo(m: Membro): number[] {
-  const md = m.resultado!.medidas;
-  const base = Math.round(md.centro) - 3;
-  return [0, 2, 4, 5, 7].map((d) => Math.max(Math.round(md.grave) + 1, Math.min(Math.round(md.agudo) - 1, base + d)));
-}
+import { Relatorio } from './Relatorio';
 
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** Notas do teste, sempre dentro da região confortável da pessoa. */
+export function planoDoTeste(m: Membro) {
+  const md = m.resultado!.medidas;
+  const lim = (n: number) => Math.max(Math.round(md.util?.grave ?? md.grave) + 1, Math.min(Math.round(md.util?.agudo ?? md.agudo) - 1, n));
+  const base = Math.round(md.centro) - 3;
+  return {
+    notas: [0, 2, 4, 5, 7].map((d) => lim(base + d)),
+    intervalos: [
+      { nome: '3ª maior subindo', de: lim(base), semitons: 4 },
+      { nome: '5ª justa subindo', de: lim(base), semitons: 7 },
+      { nome: '4ª justa descendo', de: lim(base + 7), semitons: -5 },
+    ],
+    melodia: [0, 4, 2, 5, 4, 0].map((d) => lim(base + d)),
+  };
+}
+
+type Fase = { parte: 'A' | 'B' | 'C'; acao: 'ouvindo' | 'cantando'; texto: string; alvo: string };
+const PARTES = { A: 'Parte 1 de 3 · Notas', B: 'Parte 2 de 3 · Saltos', C: 'Parte 3 de 3 · Melodia' };
+
 export default function TesteAfinacao({ membro, ir, aoSalvar }: { membro: Membro; ir: (t: Tela) => void; aoSalvar: () => Promise<void> }) {
-  const alvos = notasAlvo(membro);
-  const [fase, setFase] = useState<'inicio' | 'ouvindo' | 'cantando' | 'fim'>('inicio');
-  const [atual, setAtual] = useState(0);
+  const plano = planoDoTeste(membro);
+  const [fase, setFase] = useState<Fase | null>(null);
+  const [fim, setFim] = useState<Membro | null>(null);
   const [aoVivo, setAoVivo] = useState<AoVivo>({ midi: null, rms: 0 });
-  const [res, setRes] = useState<Avaliacao | null>(null);
   const [erro, setErro] = useState('');
   const cancelado = useRef(false);
+
+  async function gravarPor(seg: number): Promise<Gravacao | null> {
+    const g = new Gravador();
+    try {
+      await g.iniciar(setAoVivo);
+    } catch {
+      setErro('Não consegui usar o microfone. Libere o acesso nas permissões do navegador.');
+      return null;
+    }
+    await espera(seg * 1000);
+    return g.parar();
+  }
 
   async function rodar() {
     cancelado.current = false;
     setErro('');
     const tentativas: Tentativa[] = [];
+    const extras: Extras = { ataques: [], intervalos: [] };
     let clipados = 0;
-    for (let i = 0; i < alvos.length; i++) {
-      if (cancelado.current) return;
-      setAtual(i);
-      setFase('ouvindo');
-      await tocarNota(alvos[i]!, 1.4);
+
+    // Parte A: notas isoladas
+    for (const alvo of plano.notas) {
+      if (cancelado.current) return setFase(null);
+      setFase({ parte: 'A', acao: 'ouvindo', texto: '👂 Ouça a nota…', alvo: nomeNota(alvo) });
+      await tocarNota(alvo, 1.4);
       await espera(150);
-      setFase('cantando');
-      const g = new Gravador();
-      try {
-        await g.iniciar(setAoVivo);
-      } catch {
-        setErro('Não consegui usar o microfone. Libere o acesso nas permissões do navegador.');
-        setFase('inicio');
-        return;
-      }
-      await espera(SEG_CANTO * 1000);
-      const grav = await g.parar();
-      clipados += grav.clipados;
-      tentativas.push({ alvo: alvos[i]!, cantado: analisarAudio(grav.samples, grav.sampleRate), rms: volumesPorTrecho(grav) });
+      setFase({ parte: 'A', acao: 'cantando', texto: '🎤 Cante "lááá"!', alvo: nomeNota(alvo) });
+      const g = await gravarPor(3);
+      if (!g) return setFase(null);
+      clipados += g.clipados;
+      const serie = serieAlturas(g.samples, g.sampleRate);
+      tentativas.push({ alvo, cantado: estaveis(serie.midis), rms: volumesPorTrecho(g) });
+      const at = tempoDeAtaque(serie, alvo);
+      if (at !== undefined) extras.ataques!.push(at);
     }
-    const a = avaliar(tentativas, membro.volumeFala ?? 0, clipados);
-    setRes(a);
-    setFase('fim');
-    await salvarMembro({ ...membro, avaliacao: a, notaAfinacao: a.notaAfinacao });
-    await aoSalvar();
+
+    // Parte B: saltos
+    for (const iv of plano.intervalos) {
+      if (cancelado.current) return setFase(null);
+      const notas = [iv.de, iv.de + iv.semitons];
+      setFase({ parte: 'B', acao: 'ouvindo', texto: '👂 Ouça as duas notas…', alvo: iv.nome });
+      await tocarSequencia(notas, 0.9);
+      await espera(300);
+      setFase({ parte: 'B', acao: 'cantando', texto: '🎤 Cante as duas notas!', alvo: iv.nome });
+      const g = await gravarPor(3.5);
+      if (!g) return setFase(null);
+      clipados += g.clipados;
+      extras.intervalos!.push({ nome: iv.nome, semitons: iv.semitons, cantado: segmentarNotas(serieAlturas(g.samples, g.sampleRate)) });
+    }
+
+    // Parte C: repetir melodia
+    if (cancelado.current) return setFase(null);
+    setFase({ parte: 'C', acao: 'ouvindo', texto: '👂 Ouça a melodia…', alvo: `${plano.melodia.length} notas` });
+    await tocarSequencia(plano.melodia, 0.55);
+    await espera(400);
+    await tocarSequencia(plano.melodia, 0.55); // toca 2 vezes para memorizar
+    await espera(400);
+    setFase({ parte: 'C', acao: 'cantando', texto: '🎤 Agora repita em "lá"!', alvo: `${plano.melodia.length} notas` });
+    const gm = await gravarPor(5);
+    if (!gm) return setFase(null);
+    extras.melodia = { alvo: plano.melodia, cantado: segmentarNotas(serieAlturas(gm.samples, gm.sampleRate)) };
+
+    const a = avaliar(tentativas, membro.volumeFala ?? 0, clipados, extras);
+    const atualizado: Membro = { ...membro, avaliacao: a, notaAfinacao: a.notaAfinacao };
+    setFase(null);
+    setFim(atualizado);
+    try {
+      await salvarMembro(atualizado);
+      await aoSalvar();
+    } catch {
+      setErro('O teste terminou, mas não consegui salvar. Verifique a internet.');
+    }
   }
 
-  if (fase === 'fim' && res)
+  if (fim)
     return (
       <section>
-        <div className="cartao resultado">
-          <p className="quem">{membro.nome} · teste de afinação</p>
-          <div className="naipe-grande">{res.notaAfinacao}/100</div>
-          <p className="sub">
-            Volume: {{ baixo: 'baixo', bom: 'bom', alto: 'um pouco alto', gritando: 'gritando' }[res.volume]} ·{' '}
-            {Math.abs(res.desvioMedio) < 15 ? 'na nota' : res.desvioMedio < 0 ? 'tende a cantar abaixo' : 'tende a cantar acima'}
-          </p>
-          <div className="notas-teste">
-            {res.porNota.map((n) => (
-              <div key={n.alvo} className={n.ok ? 'ok' : 'errou'}>
-                <strong>{nomeNota(n.alvo).split(' ')[0]}</strong>
-                <small>{n.ok ? '✔' : Math.abs(n.desvio) > 150 ? 'outra nota' : n.desvio < 0 ? `${Math.round(-n.desvio)}¢ abaixo` : `${Math.round(n.desvio)}¢ acima`}</small>
-              </div>
-            ))}
-          </div>
-        </div>
-        {res.dicas.map((d) => (
-          <div key={d.titulo} className="cartao dica-cartao">
-            <strong>{d.titulo}</strong>
-            <p>{d.texto}</p>
-            {d.exercicio && (
-              <button className="btn" onClick={() => ir({ nome: 'exercicios', destaque: d.exercicio })}>
-                ▶ Fazer o exercício: {exercicioPorId(d.exercicio)?.nome}
-              </button>
-            )}
-          </div>
-        ))}
-        <p className="rodape-cartao">¢ = centésimos de semitom. Até 30¢ de diferença é considerado afinado.</p>
+        {erro && <p className="msg-erro">{erro}</p>}
+        <Relatorio membro={fim} ir={ir} />
         <div className="botoes">
-          <button className="btn primario" onClick={() => setFase('inicio')}>
+          <button className="btn" onClick={() => setFim(null)}>
             🔁 Repetir teste
           </button>
           <button className="btn" onClick={() => ir({ nome: 'ficha', id: membro.id })}>
@@ -107,13 +132,15 @@ export default function TesteAfinacao({ membro, ir, aoSalvar }: { membro: Membro
     <section className="cartao">
       <p className="quem">{membro.nome}</p>
       <h2>🎯 Teste de afinação</h2>
-      {fase === 'inicio' ? (
+      {!fase ? (
         <>
-          <p>
-            O app vai tocar {alvos.length} notas, uma de cada vez. Depois de cada nota, cante a mesma nota em "lááá" por {SEG_CANTO} segundos, no volume
-            em que você canta no coral.
-          </p>
-          <p className="dica">Use o alto-falante do celular num volume médio. Homens podem cantar uma oitava abaixo, sem problema.</p>
+          <p>São 3 partes, cerca de 1 minuto e meio:</p>
+          <ol className="lista-passos">
+            <li><strong>Notas:</strong> o app toca {plano.notas.length} notas, uma de cada vez, e a pessoa repete cada uma em "lááá".</li>
+            <li><strong>Saltos:</strong> o app toca 2 notas seguidas e a pessoa repete as duas.</li>
+            <li><strong>Melodia:</strong> o app toca uma frase curta 2 vezes e a pessoa repete.</li>
+          </ol>
+          <p className="dica">Volume médio no alto-falante, lugar silencioso, e cantar no volume normal do coral. Homens podem cantar uma oitava abaixo.</p>
           {erro && <p className="msg-erro">{erro}</p>}
           <button className="btn primario grande" onClick={() => void rodar()}>
             ▶ Começar
@@ -121,21 +148,11 @@ export default function TesteAfinacao({ membro, ir, aoSalvar }: { membro: Membro
         </>
       ) : (
         <>
-          <div className="progresso">
-            {alvos.map((_, k) => (
-              <span key={k} className={k < atual ? 'feito' : k === atual ? 'atual' : ''} />
-            ))}
-          </div>
-          <div className={`fase-afin ${fase}`}>{fase === 'ouvindo' ? '👂 Ouça a nota…' : '🎤 Agora cante!'}</div>
-          <p className="alvo">Nota: {nomeNota(alvos[atual]!)}</p>
-          {fase === 'cantando' && <Medidor aoVivo={aoVivo} />}
-          <button
-            className="link"
-            onClick={() => {
-              cancelado.current = true;
-              setFase('inicio');
-            }}
-          >
+          <p className="parte">{PARTES[fase.parte]}</p>
+          <div className={`fase-afin ${fase.acao}`}>{fase.texto}</div>
+          <p className="alvo">{fase.alvo}</p>
+          {fase.acao === 'cantando' && <Medidor aoVivo={aoVivo} />}
+          <button className="link" onClick={() => (cancelado.current = true)}>
             Cancelar
           </button>
         </>

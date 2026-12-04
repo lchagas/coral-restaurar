@@ -1,35 +1,42 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Tela } from '../App';
+import { EscalaGuiada } from '../componentes/EscalaGuiada';
 import { Medidor } from '../componentes/Medidor';
 import { useGravacao } from '../componentes/useGravacao';
 import type { Membro } from '../features/voz/agrupar';
 import { classificar, type Amostras, type Genero } from '../features/voz/classificar';
 import { volumeTipico, type Gravacao } from '../features/voz/gravador';
-import { analisarAudio, percentil } from '../features/voz/pitch';
+import { analisarFolego, detectarPassagem, type Folego } from '../features/voz/medidas';
+import { estaveis, midiParaHz, nomeNota, percentil, serieAlturas } from '../features/voz/pitch';
 import { analisarTimbre } from '../features/voz/timbre';
-import { midiParaHz } from '../features/voz/pitch';
 import { novoId, salvarMembro } from '../lib/dados';
-import { CartaoResultado } from './FichaMembro';
+import { CartaoResultado, CombinaCom } from './FichaMembro';
 
 export const TEXTO_LEITURA =
   'Bom dia! Hoje eu estou fazendo o teste de voz do coral. Cantar é uma forma de levar alegria e esperança a quem precisa. ' +
   'Quando visitamos um hospital, um asilo ou um orfanato, cada voz faz diferença. ' +
   'Por isso eu leio com calma, devagar, na minha voz natural de conversa, como se estivesse falando com um amigo.';
 
-type Passo = 'dados' | 'leitura' | 'musica' | 'subir' | 'descer' | 'resultado';
-const ETAPAS: { id: Exclude<Passo, 'dados' | 'resultado'>; titulo: string; instrucao: string; max: number }[] = [
+type Gravada = 'leitura' | 'musica' | 'subir' | 'descer' | 'folego';
+type Passo = 'dados' | Gravada | 'escala' | 'resultado';
+const ETAPAS: { id: Gravada | 'escala'; titulo: string; instrucao: string; max: number }[] = [
   { id: 'leitura', titulo: '1. Leitura', instrucao: 'Leia o texto abaixo em voz alta, na sua voz normal de conversa.', max: 40 },
   { id: 'musica', titulo: '2. Cantar um trecho', instrucao: 'Cante um trecho de um louvor que você conhece bem (o refrão já basta), no tom que for mais confortável. Uns 15 a 20 segundos.', max: 40 },
-  { id: 'subir', titulo: '3. Subir', instrucao: 'Faça "uuu" começando numa nota confortável e vá subindo devagar, como uma sirene, até o mais agudo que conseguir SEM forçar. Pode fazer 2 vezes.', max: 25 },
-  { id: 'descer', titulo: '4. Descer', instrucao: 'Agora o contrário: "uuu" começando confortável e descendo devagar até o mais grave que conseguir, sem forçar. Pode fazer 2 vezes.', max: 25 },
+  { id: 'subir', titulo: '3. Sirene subindo', instrucao: 'Faça "uuu" começando numa nota confortável e vá subindo devagar, como uma sirene, até o mais agudo que conseguir SEM forçar. Pode fazer 2 vezes.', max: 25 },
+  { id: 'descer', titulo: '4. Sirene descendo', instrucao: 'Agora o contrário: "uuu" começando confortável e descendo devagar até o mais grave que conseguir, sem forçar. Pode fazer 2 vezes.', max: 25 },
+  { id: 'escala', titulo: '5. Escala guiada', instrucao: 'O app toca uma nota e a pessoa repete em "lá". A cada acerto a nota sobe um tom; depois desce. Se a voz começar a forçar (careta, voz apertada), aperte "Está forçando".', max: 0 },
+  { id: 'folego', titulo: '6. Fôlego', instrucao: 'Respire fundo e cante "aaa" numa nota confortável, reta, o MAIS TEMPO que conseguir, sem mudar a nota. Pare quando o ar acabar.', max: 45 },
 ];
 
-export default function TesteVoz({ ir, aoSalvar, existente }: { ir: (t: Tela) => void; aoSalvar: () => Promise<void>; existente?: Membro }) {
+export default function TesteVoz({ ir, aoSalvar, todos, existente }: { ir: (t: Tela) => void; aoSalvar: () => Promise<void>; todos: Membro[]; existente?: Membro }) {
   const [passo, setPasso] = useState<Passo>(existente ? 'leitura' : 'dados');
   const [nome, setNome] = useState(existente?.nome ?? '');
   const [genero, setGenero] = useState<Genero | ''>(existente?.genero ?? '');
   const [idade, setIdade] = useState(existente?.idade?.toString() ?? '');
-  const [amostras, setAmostras] = useState<Partial<Amostras>>({});
+  const [coletas, setColetas] = useState<Partial<Record<Gravada, number[]>>>({});
+  const [passagem, setPassagem] = useState<number | undefined>();
+  const [folego, setFolego] = useState<Folego | undefined>();
+  const [escalaUtil, setEscalaUtil] = useState<Amostras['escalaUtil'] | null | undefined>();
   const [volumeFala, setVolumeFala] = useState(0);
   const [gravMusica, setGravMusica] = useState<Gravacao | null>(null);
   const [membro, setMembro] = useState<Membro | null>(null);
@@ -50,28 +57,39 @@ export default function TesteVoz({ ir, aoSalvar, existente }: { ir: (t: Tela) =>
     setExtVis({ ...e });
   }, [rec.aoVivo.midi]);
 
-  async function gravar(id: (typeof ETAPAS)[number]['id']) {
+  async function gravar(id: Gravada) {
     ext.current = {};
     setExtVis({});
     const g = await rec.iniciar();
     if (!g) return;
-    const alturas = analisarAudio(g.samples, g.sampleRate);
-    setAmostras((a) => ({ ...a, [id]: alturas }));
-    if (id === 'leitura') {
-      setAmostras((a) => ({ ...a, fala: alturas }));
-      setVolumeFala(volumeTipico(g));
-    }
+    const serie = serieAlturas(g.samples, g.sampleRate);
+    setColetas((c) => ({ ...c, [id]: estaveis(serie.midis) }));
+    if (id === 'leitura') setVolumeFala(volumeTipico(g));
     if (id === 'musica') setGravMusica(g);
+    if (id === 'subir') setPassagem(detectarPassagem(serie));
+    if (id === 'folego') setFolego(analisarFolego(serie));
   }
 
-  const qtd = (id: string) => (id === 'leitura' ? amostras.fala : amostras[id as keyof Amostras])?.length ?? 0;
-  const pronto = (id: string) => qtd(id) >= (id === 'leitura' ? 5 : 10);
+  const qtd = (id: Gravada | 'escala') => (id === 'escala' ? (escalaUtil === undefined ? 0 : 99) : (coletas[id]?.length ?? 0));
+  const pronto = (id: Gravada | 'escala') =>
+    id === 'escala' ? escalaUtil !== undefined : id === 'folego' ? !!folego : qtd(id) >= (id === 'leitura' ? 5 : 10);
+  const inicioEscala = Math.round(
+    coletas.musica?.length ? percentil(coletas.musica, 0.5) : genero === 'masculino' ? 52 : 62,
+  );
 
   async function concluir() {
     if (!genero) return;
     setSalvando(true);
     setErro('');
-    const a: Amostras = { fala: amostras.fala ?? [], musica: amostras.musica ?? [], subir: amostras.subir ?? [], descer: amostras.descer ?? [] };
+    const a: Amostras = {
+      fala: coletas.leitura ?? [],
+      musica: coletas.musica ?? [],
+      subir: coletas.subir ?? [],
+      descer: coletas.descer ?? [],
+      escalaUtil: escalaUtil ?? undefined,
+      passagem,
+      folego,
+    };
     const resultado = classificar(a, genero);
     const idadeN = idade ? Number(idade) : undefined;
     if (idadeN !== undefined && idadeN < 16 && genero === 'masculino')
@@ -135,6 +153,7 @@ export default function TesteVoz({ ir, aoSalvar, existente }: { ir: (t: Tela) =>
       <section>
         <div className="salvo">✔ Dados de {membro.nome} salvos!</div>
         <CartaoResultado membro={membro} />
+        <CombinaCom membro={membro} todos={[...todos.filter((x) => x.id !== membro.id), membro]} ir={ir} />
         <div className="botoes">
           <button className="btn primario grande" onClick={() => ir({ nome: 'novo' })}>
             🎙️ Próxima pessoa
@@ -167,20 +186,42 @@ export default function TesteVoz({ ir, aoSalvar, existente }: { ir: (t: Tela) =>
       {rec.gravando && <Medidor aoVivo={rec.aoVivo} min={etapa.id === 'descer' ? extVis.min : undefined} max={etapa.id === 'subir' ? extVis.max : undefined} />}
       {rec.erro && <p className="msg-erro">{rec.erro}</p>}
 
-      {rec.gravando ? (
-        <button className="btn gravando grande" onClick={() => void rec.parar()}>
-          ⏹ Parar ({Math.floor(rec.seg)}s)
-        </button>
+      {etapa.id === 'escala' ? (
+        escalaUtil === undefined ? (
+          <EscalaGuiada key={inicioEscala} inicio={inicioEscala} aoTerminar={(r) => setEscalaUtil(r)} />
+        ) : (
+          <>
+            <p className="ok">
+              {escalaUtil ? `✔ Cantou afinada de ${nomeNota(escalaUtil.grave)} até ${nomeNota(escalaUtil.agudo)}.` : 'Não deu para medir a escala.'}
+            </p>
+            <button className="btn" onClick={() => setEscalaUtil(undefined)}>
+              🔁 Fazer a escala de novo
+            </button>
+          </>
+        )
       ) : (
-        <button className={`btn grande ${pronto(etapa.id) ? '' : 'primario'}`} onClick={() => void gravar(etapa.id)}>
-          {qtd(etapa.id) ? '🔁 Gravar de novo' : '🎙️ Gravar'}
-        </button>
-      )}
+        <>
+          {rec.gravando ? (
+            <button className="btn gravando grande" onClick={() => void rec.parar()}>
+              ⏹ Parar ({Math.floor(rec.seg)}s)
+            </button>
+          ) : (
+            <button className={`btn grande ${pronto(etapa.id) ? '' : 'primario'}`} onClick={() => void gravar(etapa.id as Gravada)}>
+              {qtd(etapa.id) ? '🔁 Gravar de novo' : '🎙️ Gravar'}
+            </button>
+          )}
 
-      {!rec.gravando && qtd(etapa.id) > 0 && !pronto(etapa.id) && (
-        <p className="msg-erro">Captei pouca voz. Grave de novo um pouco mais perto do celular.</p>
+          {!rec.gravando && qtd(etapa.id) > 0 && !pronto(etapa.id) && (
+            <p className="msg-erro">Captei pouca voz. Grave de novo um pouco mais perto do celular.</p>
+          )}
+          {!rec.gravando && etapa.id === 'folego' && folego && (
+            <p className="ok">
+              ✔ {folego.segundos.toFixed(1).replace('.', ',')} segundos num fôlego só.
+            </p>
+          )}
+        </>
       )}
-      {!rec.gravando && pronto(etapa.id) && <p className="ok">✔ Gravação boa!</p>}
+      {!rec.gravando && pronto(etapa.id) && etapa.id !== 'escala' && etapa.id !== 'folego' && <p className="ok">✔ Gravação boa!</p>}
       {erro && <p className="msg-erro">{erro}</p>}
 
       {!rec.gravando && pronto(etapa.id) &&

@@ -1,0 +1,147 @@
+import { naipeDe, NOME_NAIPE, ORDEM_PALCO, type Membro } from './agrupar';
+import type { Naipe } from './classificar';
+import { nomeNota } from './pitch';
+
+/**
+ * "Match" de vozes: quanto duas pessoas soam parecidas.
+ * Só faz sentido dentro do mesmo naipe (quem canta a mesma linha da música).
+ * Critérios, do mais ao menos importante:
+ *  - região confortável (tessitura) parecida
+ *  - extensão parecida (as duas alcançam as mesmas notas)
+ *  - timbre parecido (claro/escuro)
+ *  - jeito de sustentar a nota (vibrato/voz reta) e voz falada parecidos
+ */
+export interface Match {
+  a: Membro;
+  b: Membro;
+  pontos: number; // 0..100
+  motivos: string[];
+}
+
+const PESOS = { tessitura: 40, extensao: 20, timbre: 20, sustentacao: 10, fala: 10 };
+
+function proximidade(d: number, limite: number): number {
+  return Math.max(0, 1 - Math.abs(d) / limite);
+}
+
+export function compararVozes(a: Membro, b: Membro): Match | null {
+  const na = naipeDe(a), nb = naipeDe(b);
+  if (!na || na !== nb || !a.resultado || !b.resultado) return null;
+  const ma = a.resultado.medidas, mb = b.resultado.medidas;
+  const motivos: string[] = [];
+  let pts = 0, max = 0;
+
+  const dCentro = ma.centro - mb.centro;
+  const pt = proximidade(dCentro, 5);
+  pts += PESOS.tessitura * pt;
+  max += PESOS.tessitura;
+  if (Math.abs(dCentro) <= 1.5) motivos.push(`cantam confortáveis na mesma região (perto de ${nomeNota((ma.centro + mb.centro) / 2).split(' ')[0]})`);
+  else if (Math.abs(dCentro) <= 3) motivos.push('região confortável próxima');
+
+  const ga = ma.util?.grave ?? ma.grave, aa = ma.util?.agudo ?? ma.agudo;
+  const gb = mb.util?.grave ?? mb.grave, ab = mb.util?.agudo ?? mb.agudo;
+  const comum = Math.min(aa, ab) - Math.max(ga, gb);
+  const uniao = Math.max(aa, ab) - Math.min(ga, gb);
+  const sobrep = uniao > 0 ? Math.max(0, comum) / uniao : 0;
+  pts += PESOS.extensao * sobrep;
+  max += PESOS.extensao;
+  if (sobrep >= 0.75) motivos.push('alcançam praticamente as mesmas notas');
+
+  if (a.timbre && b.timbre) {
+    const pti = proximidade(a.timbre.brilho - b.timbre.brilho, 1.6);
+    pts += PESOS.timbre * pti;
+    max += PESOS.timbre;
+    if (a.timbre.descricao === b.timbre.descricao) motivos.push(`mesmo timbre (${a.timbre.descricao})`);
+  }
+
+  const fa = ma.folego, fb = mb.folego;
+  if (fa && fb) {
+    const va = !!fa.vibratoHz, vb = !!fb.vibratoHz;
+    const ps = va === vb ? 1 - Math.min(1, Math.abs(fa.estabilidade - fb.estabilidade) / 30) * 0.5 : 0.3;
+    pts += PESOS.sustentacao * ps;
+    max += PESOS.sustentacao;
+    if (va === vb) motivos.push(va ? 'as duas vozes têm vibrato' : 'as duas vozes são retas (sem vibrato)');
+  }
+
+  if (!Number.isNaN(ma.fala) && !Number.isNaN(mb.fala)) {
+    pts += PESOS.fala * proximidade(ma.fala - mb.fala, 4);
+    max += PESOS.fala;
+  }
+
+  return { a, b, pontos: Math.round((pts / max) * 100), motivos };
+}
+
+/** Os melhores pares de uma pessoa, do mais parecido para o menos. */
+export function matchesDe(m: Membro, todos: Membro[], minimo = 55): Match[] {
+  return todos
+    .filter((x) => x.id !== m.id)
+    .map((x) => compararVozes(m, x))
+    .filter((x): x is Match => !!x && x.pontos >= minimo)
+    .sort((x, y) => y.pontos - x.pontos);
+}
+
+export interface GrupoParecido {
+  naipe: Naipe;
+  membros: Membro[];
+  afinidade: number; // média dos pontos entre os pares do grupo
+  motivo: string;
+}
+
+/**
+ * Agrupa as vozes parecidas dentro de cada naipe (agrupamento hierárquico por "ligação média"):
+ * junta os dois grupos mais parecidos enquanto a afinidade média passar do limite.
+ * Grupos de 2 a 5 pessoas, como as "duplas/trios" que ficam lado a lado no palco.
+ */
+export function gruposParecidos(membros: Membro[], limite = 70, maxTam = 5): GrupoParecido[] {
+  const out: GrupoParecido[] = [];
+  for (const naipe of ORDEM_PALCO) {
+    const ms = membros.filter((m) => naipeDe(m) === naipe && m.resultado);
+    const pontos = new Map<string, number>();
+    const chave = (x: Membro, y: Membro) => (x.id < y.id ? `${x.id}|${y.id}` : `${y.id}|${x.id}`);
+    for (let i = 0; i < ms.length; i++)
+      for (let j = i + 1; j < ms.length; j++) pontos.set(chave(ms[i]!, ms[j]!), compararVozes(ms[i]!, ms[j]!)?.pontos ?? 0);
+    const afin = (g1: Membro[], g2: Membro[]) => {
+      let s = 0;
+      for (const x of g1) for (const y of g2) s += pontos.get(chave(x, y)) ?? 0;
+      return s / (g1.length * g2.length);
+    };
+
+    let grupos = ms.map((m) => [m]);
+    for (;;) {
+      let melhor = -1, bi = -1, bj = -1;
+      for (let i = 0; i < grupos.length; i++)
+        for (let j = i + 1; j < grupos.length; j++) {
+          if (grupos[i]!.length + grupos[j]!.length > maxTam) continue;
+          const v = afin(grupos[i]!, grupos[j]!);
+          if (v > melhor) [melhor, bi, bj] = [v, i, j];
+        }
+      if (melhor < limite) break;
+      const novo = [...grupos[bi]!, ...grupos[bj]!];
+      grupos = grupos.filter((_, k) => k !== bi && k !== bj);
+      grupos.push(novo);
+    }
+
+    for (const g of grupos.filter((g) => g.length >= 2)) {
+      let s = 0, n = 0;
+      const contagem = new Map<string, number>();
+      for (let i = 0; i < g.length; i++)
+        for (let j = i + 1; j < g.length; j++) {
+          const mt = compararVozes(g[i]!, g[j]!)!;
+          s += mt.pontos;
+          n++;
+          for (const mo of mt.motivos) contagem.set(mo.replace(/ \(perto de .*\)/, ''), (contagem.get(mo.replace(/ \(perto de .*\)/, '')) ?? 0) + 1);
+        }
+      // motivos que valem para a maioria dos pares do grupo
+      const motivos = [...contagem.entries()].filter(([, c]) => c >= n / 2).map(([m]) => m.replace('as duas vozes', 'as vozes'));
+      out.push({
+        naipe,
+        membros: g.sort((x, y) => x.nome.localeCompare(y.nome, 'pt-BR')),
+        afinidade: Math.round(s / n),
+        motivo: motivos.length ? `Vozes parecidas: ${motivos.join(', ')}.` : 'Vozes parecidas no conjunto.',
+      });
+    }
+  }
+  return out.sort((x, y) => ORDEM_PALCO.indexOf(x.naipe) - ORDEM_PALCO.indexOf(y.naipe) || y.afinidade - x.afinidade);
+}
+
+export const tituloGrupo = (g: GrupoParecido) => `${NOME_NAIPE[g.naipe]} · ${g.afinidade}% de afinidade`;

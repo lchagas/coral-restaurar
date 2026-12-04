@@ -185,3 +185,74 @@ main { padding: 16px; max-width: 640px; margin: 0 auto; }
 }
 .login-cartao .btn.primario { background: linear-gradient(135deg, var(--verde), var(--azul)); border: 0; margin-top: 18px; }
 .versiculo { color: var(--suave); font-style: italic; font-size: 0.9rem; margin-top: 18px; }
+
+/* ---- lote 2: perfil, match, relatório, administração ---- */
+.infos-voz { margin: 12px 0; }
+.info-voz { background: var(--creme); border-radius: 12px; padding: 10px 12px; margin-bottom: 6px; border-left: 4px solid var(--borda); }
+.info-voz.bom { border-left-color: var(--baixo); }
+.info-voz.medio { border-left-color: var(--ouro); }
+.info-voz.atencao { border-left-color: #d93a3a; }
+.info-voz summary { display: flex; justify-content: space-between; gap: 10px; cursor: pointer; list-style: none; font-size: 0.9rem; }
+.info-voz summary::-webkit-details-marker { display: none; }
+.info-voz summary span { color: var(--suave); }
+.info-voz summary strong { text-align: right; }
+.info-voz p { font-size: 0.86rem; color: var(--suave); margin: 8px 0 2px; }
+
+.match, .linha-exercicio, .linha-pessoa {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--creme);
+  border: 0; border-radius: 12px; padding: 10px 12px; margin-top: 8px; color: var(--texto);
+}
+.info-match, .linha-exercicio div { flex: 1; display: flex; flex-direction: column; }
+.info-match small, .linha-exercicio small { color: var(--suave); }
+.pct { font-weight: 800; color: var(--azul); background: #e8f1fb; border-radius: 999px; padding: 4px 10px; font-size: 0.9rem; }
+.pct.alto { color: #fff; background: linear-gradient(135deg, var(--verde), var(--azul)); }
+.linha-exercicio > span { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--azul); color: #fff; }
+
+.lista li { padding: 0; gap: 0; cursor: default; }
+.linha-pessoa { background: none; margin: 0; padding: 12px; flex: 1; }
+.linha-pessoa .info { flex: 1; display: flex; flex-direction: column; }
+.mais { background: none; border: 0; font-size: 1.5rem; color: var(--suave); padding: 0 16px; align-self: stretch; }
+.busca { margin: 0 0 12px; }
+
+.modal-fundo { position: fixed; inset: 0; background: rgba(16, 34, 63, 0.45); display: grid; place-items: end center; z-index: 20; padding: 16px; }
+.modal { background: #fff; border-radius: 22px; padding: 20px; width: 100%; max-width: 440px; margin-bottom: env(safe-area-inset-bottom); animation: sobe 0.18s ease-out; }
+.modal h3 { font-size: 1.15rem; }
+@keyframes sobe { from { transform: translateY(30px); opacity: 0; } }
+.btn.perigo-cheio { background: #d93a3a; border-color: #d93a3a; color: #fff; }
+
+.partes { margin: 12px 0; }
+.parte-linha { margin-bottom: 10px; }
+.parte-topo { display: flex; justify-content: space-between; font-size: 0.9rem; }
+.parte-linha small { color: var(--suave); font-size: 0.78rem; }
+.rank-barra div.bom { background: var(--baixo); }
+.rank-barra div.medio { background: var(--ouro); }
+.rank-barra div.atencao { background: #d93a3a; }
+.cuidado { display: flex; gap: 12px; margin: 10px 0; }
+.cuidado > span { font-size: 1.5rem; }
+.cuidado p { font-size: 0.9rem; color: var(--suave); margin: 2px 0 0; }
+.lista-cuidados { padding-left: 20px; }
+.lista-cuidados li { margin: 6px 0; line-height: 1.45; }
+.lista-passos { padding-left: 20px; }
+.lista-passos li { margin: 8px 0; line-height: 1.45; }
+.parte { text-align: center; font-weight: 700; color: var(--azul); margin-top: 8px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; justify-content: center; }
+.chips span { border-radius: 999px; padding: 4px 10px; font-size: 0.8rem; font-weight: 700; }
+.chips .ok { background: #e4f5ec; color: #1d6b47; }
+.chips .errou { background: #fde9e9; color: #9a2424; }
+
+.destaque-match { border-top: 5px solid var(--ouro); }
+.grupo-parecido { background: var(--creme); border-radius: 14px; padding: 12px; margin: 10px 0; border-left: 5px solid; }
+.grupo-parecido.soprano { border-color: var(--soprano); }
+.grupo-parecido.contralto { border-color: var(--contralto); }
+.grupo-parecido.tenor { border-color: var(--tenor); }
+.grupo-parecido.baixo { border-color: var(--baixo); }
+.gp-topo { display: flex; justify-content: space-between; align-items: center; }
+.etiqueta { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
+.etiqueta.soprano { color: var(--soprano); }
+.etiqueta.contralto { color: var(--contralto); }
+.etiqueta.tenor { color: var(--tenor); }
+.etiqueta.baixo { color: var(--baixo); }
+.gp-nomes { font-size: 1.05rem; margin: 6px 0 4px; }
+.grupo-parecido small { color: var(--suave); }
+.link-nome { background: none; border: 0; padding: 0; font: inherit; font-weight: 800; color: var(--marinho); text-decoration: underline; text-decoration-color: var(--ouro); text-underline-offset: 3px; }

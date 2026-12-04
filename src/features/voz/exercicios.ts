@@ -22,6 +22,8 @@ export const EXERCICIOS: Exercicio[] = [
   { id: 'messa-di-voce', nome: 'Cresce e diminui', objetivo: 'Controlar o volume e não gritar.', como: 'Na mesma nota, comece bem baixinho, cresça até o médio (nunca forte) e volte ao baixinho, em 8 tempos.', padrao: [0], repeticoes: 4 },
   { id: 'arpejo', nome: 'Arpejo "Mi-mê-má-mô-mu"', objetivo: 'Articulação e afinação dos intervalos.', como: 'Cante as sílabas mi, mê, má, mô, mu nas notas do arpejo, bem ligadas.', padrao: [0, 4, 7, 12, 7, 4, 0], repeticoes: 5 },
   { id: 'escala', nome: 'Escala de 5 notas', objetivo: 'Afinação passo a passo.', como: 'Cante "lá" subindo e descendo as 5 notas. Escute a nota do app antes.', padrao: [0, 2, 4, 5, 7, 5, 4, 2, 0], repeticoes: 5 },
+  { id: 'ataque', nome: 'Ataque preciso ("pá pá pá")', objetivo: 'Acertar a nota logo de cara, sem escorregar.', como: 'Ouça a nota e cante "pá" curtinho, 3 vezes em cada nota, bem no centro. Pense a nota antes de abrir a boca.', padrao: [0, 0, 0, 4, 4, 4, 7, 7, 7], repeticoes: 4 },
+  { id: 'vibrar-labios', nome: 'Vibrar os lábios (brrr)', objetivo: 'Aquecer e soltar a voz com pouco esforço.', como: 'Lábios soltos, faça "brrr" como motorzinho, seguindo as notas. Se não conseguir, apoie os dedos nas bochechas.', padrao: [0, 4, 7, 12, 7, 4, 0], repeticoes: 4 },
   { id: 'acorde', nome: 'Ouvir o acorde', objetivo: 'Cantar junto com os outros naipes.', como: 'O app toca um acorde. Cada naipe sustenta sua nota: soprano a mais aguda, baixo a mais grave. Escutem uns aos outros.', padrao: [], repeticoes: 0 },
 ];
 

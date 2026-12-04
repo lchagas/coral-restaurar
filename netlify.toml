@@ -1,6 +1,9 @@
 [build]
   command = "npm run build"
   publish = "dist"
+  # Economiza créditos: se a mudança for só em banco (supabase/), documentação ou testes,
+  # o site não muda e o Netlify pula o deploy (git diff sai com 0 = nada do site mudou).
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ':(exclude)supabase' ':(exclude)docs' ':(exclude)README.md' ':(exclude)src/**/*.test.ts'"
 
 [build.environment]
   NODE_VERSION = "22"

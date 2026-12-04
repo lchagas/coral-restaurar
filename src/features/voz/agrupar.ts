@@ -24,6 +24,8 @@ export const NOME_NAIPE: Record<Naipe, string> = {
   baixo: 'Baixos',
 };
 
+export const NAIPE_SINGULAR: Record<Naipe, string> = { soprano: 'Soprano', contralto: 'Contralto', tenor: 'Tenor', baixo: 'Baixo' };
+
 export const naipeDe = (m: Membro): Naipe | undefined => m.naipeConfirmado ?? m.resultado?.naipe;
 
 export interface Grupo {

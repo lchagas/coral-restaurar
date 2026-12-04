@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import type { Tela } from '../App';
-import { naipeDe, NOME_NAIPE, ORDEM_PALCO, type Membro } from '../features/voz/agrupar';
+import { naipeDe, NAIPE_SINGULAR, ORDEM_PALCO, type Membro } from '../features/voz/agrupar';
 import { NOME_TIPO, type Naipe } from '../features/voz/classificar';
-import { exercicioPorId } from '../features/voz/exercicios';
-import { nomeNota } from '../features/voz/pitch';
+import { matchesDe } from '../features/voz/matching';
+import { perfilDaVoz } from '../features/voz/perfil';
+import { Confirmar } from '../componentes/Confirmar';
 import { removerMembro, salvarMembro } from '../lib/dados';
 
 export function CartaoResultado({ membro }: { membro: Membro }) {
@@ -11,14 +12,13 @@ export function CartaoResultado({ membro }: { membro: Membro }) {
   if (!r) return <div className="cartao">Ainda sem teste de voz.</div>;
   const n = naipeDe(membro)!;
   const md = r.medidas;
-  const oitavas = md.extensao / 12;
   return (
     <div className={`cartao resultado ${n}`}>
       <p className="quem">
         {membro.nome}
         {membro.idade ? `, ${membro.idade} anos` : ''} · voz {membro.genero === 'feminino' ? 'feminina' : 'masculina'}
       </p>
-      <div className="naipe-grande">{NOME_NAIPE[n].slice(0, -1)}</div>
+      <div className="naipe-grande">{NAIPE_SINGULAR[n]}</div>
       <p className="sub">
         {membro.naipeConfirmado ? '✔ Confirmado pelo regente' : `Sugestão do app · confiança ${Math.round(r.confianca * 100)}%`}
         {r.tipo !== n && ` · tipo de voz: ${NOME_TIPO[r.tipo]}`}
@@ -28,32 +28,17 @@ export function CartaoResultado({ membro }: { membro: Membro }) {
           Voz entre {NOME_TIPO[r.tipo].toLowerCase()} e {NOME_TIPO[r.fronteira].toLowerCase()}: pode cantar nos dois, conforme a necessidade do coral.
         </p>
       )}
-      <dl className="dados">
-        <div>
-          <dt>Mais grave</dt>
-          <dd>{nomeNota(md.grave)}</dd>
-        </div>
-        <div>
-          <dt>Mais aguda</dt>
-          <dd>{nomeNota(md.agudo)}</dd>
-        </div>
-        <div>
-          <dt>Região confortável</dt>
-          <dd>{nomeNota(md.centro)}</dd>
-        </div>
-        <div>
-          <dt>Extensão</dt>
-          <dd>
-            {Math.round(md.extensao)} semitons ({oitavas.toFixed(1).replace('.', ',')} oitava{oitavas >= 1.95 ? 's' : ''})
-          </dd>
-        </div>
-        {!Number.isNaN(md.fala) && (
-          <div>
-            <dt>Voz falada</dt>
-            <dd>{nomeNota(md.fala)}</dd>
-          </div>
-        )}
-      </dl>
+      <div className="infos-voz">
+        {perfilDaVoz(md, membro.genero).map((i) => (
+          <details key={i.rotulo} className={`info-voz ${i.nivel ?? ''}`}>
+            <summary>
+              <span>{i.rotulo}</span>
+              <strong>{i.valor}</strong>
+            </summary>
+            <p>{i.explicacao}</p>
+          </details>
+        ))}
+      </div>
       {membro.timbre && <p className="timbre">🎨 {membro.timbre.texto}</p>}
       <div className="ranking">
         {r.ranking.map((x) => (
@@ -76,8 +61,32 @@ export function CartaoResultado({ membro }: { membro: Membro }) {
   );
 }
 
-export default function FichaMembro({ membro, ir, aoSalvar }: { membro: Membro; ir: (t: Tela) => void; aoSalvar: () => Promise<void> }) {
+export function CombinaCom({ membro, todos, ir }: { membro: Membro; todos: Membro[]; ir: (t: Tela) => void }) {
+  const ms = matchesDe(membro, todos).slice(0, 5);
+  return (
+    <div className="cartao">
+      <h3>💞 Combina com</h3>
+      {ms.length === 0 ? (
+        <p className="sub">Ainda ninguém com voz parecida no mesmo naipe. Conforme mais pessoas fizerem o teste, os pares aparecem aqui.</p>
+      ) : (
+        ms.map((m) => (
+          <button key={m.b.id} className="match" onClick={() => ir({ nome: 'ficha', id: m.b.id })}>
+            <div className={`avatar ${naipeDe(m.b) ?? ''}`}>{m.b.nome.slice(0, 1).toUpperCase()}</div>
+            <div className="info-match">
+              <strong>{m.b.nome}</strong>
+              <small>{m.motivos.slice(0, 2).join(' · ') || 'vozes parecidas'}</small>
+            </div>
+            <span className={`pct ${m.pontos >= 80 ? 'alto' : ''}`}>{m.pontos}%</span>
+          </button>
+        ))
+      )}
+    </div>
+  );
+}
+
+export default function FichaMembro({ membro, todos, ir, aoSalvar }: { membro: Membro; todos: Membro[]; ir: (t: Tela) => void; aoSalvar: () => Promise<void> }) {
   const [salvando, setSalvando] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
   async function confirmar(n: Naipe | undefined) {
     setSalvando(true);
     await salvarMembro({ ...membro, naipeConfirmado: n });
@@ -98,7 +107,7 @@ export default function FichaMembro({ membro, ir, aoSalvar }: { membro: Membro; 
           <div className="opcoes quatro">
             {ORDEM_PALCO.map((n) => (
               <button key={n} disabled={salvando} className={`opcao ${n} ${membro.naipeConfirmado === n ? 'sel' : ''}`} onClick={() => void confirmar(n)}>
-                {NOME_NAIPE[n].slice(0, -1)}
+                {NAIPE_SINGULAR[n]}
               </button>
             ))}
           </div>
@@ -110,20 +119,15 @@ export default function FichaMembro({ membro, ir, aoSalvar }: { membro: Membro; 
         </div>
       )}
 
+      {membro.resultado && <CombinaCom membro={membro} todos={todos} ir={ir} />}
+
       {av && (
         <div className="cartao">
-          <h3>Último teste de afinação: {av.notaAfinacao}/100</h3>
-          {av.dicas.map((d) => (
-            <div key={d.titulo} className="dica-cartao">
-              <strong>{d.titulo}</strong>
-              <p>{d.texto}</p>
-              {d.exercicio && (
-                <button className="link" onClick={() => ir({ nome: 'exercicios', destaque: d.exercicio })}>
-                  ▶ Exercício: {exercicioPorId(d.exercicio)?.nome}
-                </button>
-              )}
-            </div>
-          ))}
+          <h3>🎯 Último teste de afinação: {av.notaAfinacao}/100</h3>
+          <p className="sub">{av.dicas[0]?.titulo}</p>
+          <button className="btn primario" onClick={() => ir({ nome: 'relatorio', id: membro.id })}>
+            📄 Ver relatório completo
+          </button>
         </div>
       )}
 
@@ -136,16 +140,24 @@ export default function FichaMembro({ membro, ir, aoSalvar }: { membro: Membro; 
         <button className="btn" onClick={() => ir({ nome: 'refazer', membro })}>
           🔁 Refazer teste de voz
         </button>
-        <button
-          className="btn perigo"
-          onClick={async () => {
-            if (!window.confirm(`Apagar ${membro.nome}?`)) return;
+        <button className="btn perigo" onClick={() => setExcluindo(true)}>
+          🗑️ Excluir {membro.nome}
+        </button>
+      </div>
+      {excluindo && (
+        <Confirmar
+          titulo={`Excluir ${membro.nome}?`}
+          texto="Todos os testes dessa pessoa serão apagados. Isso não pode ser desfeito."
+          botao="Excluir"
+          aoConfirmar={async () => {
             await removerMembro(membro.id);
+            await aoSalvar();
             ir({ nome: 'inicio' });
           }}
-        >
-          Apagar
-        </button>
+          aoCancelar={() => setExcluindo(false)}
+        />
+      )}
+      <div>
       </div>
     </section>
   );

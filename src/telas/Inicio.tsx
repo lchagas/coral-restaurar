@@ -1,10 +1,20 @@
+import { useState } from 'react';
 import type { Tela } from '../App';
-import { naipeDe, NOME_NAIPE, ORDEM_PALCO, type Membro } from '../features/voz/agrupar';
+import { Confirmar } from '../componentes/Confirmar';
+import { naipeDe, NAIPE_SINGULAR, NOME_NAIPE, ORDEM_PALCO, type Membro } from '../features/voz/agrupar';
 import { NOME_TIPO } from '../features/voz/classificar';
+import { removerMembro } from '../lib/dados';
 
-export default function Inicio({ membros, ir }: { membros: Membro[]; ir: (t: Tela) => void }) {
+export default function Inicio({ membros, ir, aoSalvar }: { membros: Membro[]; ir: (t: Tela) => void; aoSalvar: () => Promise<void> }) {
+  const [busca, setBusca] = useState('');
+  const [menu, setMenu] = useState<Membro | null>(null);
+  const [excluir, setExcluir] = useState<Membro | null>(null);
   const contagem = ORDEM_PALCO.map((n) => ({ n, q: membros.filter((m) => naipeDe(m) === n).length }));
-  const ordenados = [...membros].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  const sem = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const ordenados = [...membros]
+    .filter((m) => sem(m.nome).includes(sem(busca.trim())))
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+
   return (
     <section>
       <div className="hero">
@@ -30,26 +40,76 @@ export default function Inicio({ membros, ir }: { membros: Membro[]; ir: (t: Tel
         </div>
       )}
 
+      {membros.length > 6 && <input className="busca" placeholder="🔎 Buscar pessoa…" value={busca} onChange={(e) => setBusca(e.target.value)} />}
+
       <ul className="lista">
         {ordenados.map((m) => {
           const n = naipeDe(m);
           return (
-            <li key={m.id} onClick={() => ir({ nome: 'ficha', id: m.id })}>
-              <div className={`avatar ${n ?? ''}`}>{m.nome.slice(0, 1).toUpperCase()}</div>
-              <div className="info">
-                <strong>{m.nome}</strong>
-                <small>
-                  {n ? NOME_NAIPE[n].slice(0, -1) : 'Sem teste'}
-                  {m.resultado && m.resultado.tipo !== n ? ` · ${NOME_TIPO[m.resultado.tipo]}` : ''}
-                  {m.naipeConfirmado ? ' · ✔ confirmado' : m.resultado ? ' · sugestão' : ''}
-                </small>
-              </div>
-              {m.notaAfinacao !== undefined && <span className="nota-afin">{m.notaAfinacao}</span>}
-              <span className="seta">›</span>
+            <li key={m.id}>
+              <button className="linha-pessoa" onClick={() => ir({ nome: 'ficha', id: m.id })}>
+                <div className={`avatar ${n ?? ''}`}>{m.nome.slice(0, 1).toUpperCase()}</div>
+                <div className="info">
+                  <strong>{m.nome}</strong>
+                  <small>
+                    {n ? NAIPE_SINGULAR[n] : 'Sem teste'}
+                    {m.resultado && m.resultado.tipo !== n ? ` · ${NOME_TIPO[m.resultado.tipo]}` : ''}
+                    {m.naipeConfirmado ? ' · ✔ confirmado' : m.resultado ? ' · sugestão' : ''}
+                  </small>
+                </div>
+                {m.notaAfinacao !== undefined && <span className="nota-afin">🎯 {m.notaAfinacao}</span>}
+              </button>
+              <button className="mais" aria-label={`Opções de ${m.nome}`} onClick={() => setMenu(m)}>
+                ⋯
+              </button>
             </li>
           );
         })}
       </ul>
+
+      {menu && (
+        <div className="modal-fundo" onClick={() => setMenu(null)}>
+          <div className="modal folha" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <h3>{menu.nome}</h3>
+            <button className="btn" onClick={() => ir({ nome: 'ficha', id: menu.id })}>
+              👤 Ver ficha
+            </button>
+            <button className="btn" onClick={() => ir({ nome: 'refazer', membro: menu })}>
+              🔁 Refazer teste de voz
+            </button>
+            {menu.resultado && (
+              <button className="btn" onClick={() => ir({ nome: 'afinacao', id: menu.id })}>
+                🎯 Teste de afinação
+              </button>
+            )}
+            <button
+              className="btn perigo"
+              onClick={() => {
+                setExcluir(menu);
+                setMenu(null);
+              }}
+            >
+              🗑️ Excluir
+            </button>
+            <button className="link" onClick={() => setMenu(null)}>
+              Fechar
+            </button>
+          </div>
+        </div>
+      )}
+      {excluir && (
+        <Confirmar
+          titulo={`Excluir ${excluir.nome}?`}
+          texto="Todos os testes dessa pessoa serão apagados. Isso não pode ser desfeito."
+          botao="Excluir"
+          aoConfirmar={async () => {
+            await removerMembro(excluir.id);
+            setExcluir(null);
+            await aoSalvar();
+          }}
+          aoCancelar={() => setExcluir(null)}
+        />
+      )}
     </section>
   );
 }

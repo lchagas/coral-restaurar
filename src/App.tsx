@@ -9,6 +9,7 @@ import Divisao from './telas/Divisao';
 import TesteAfinacao from './telas/TesteAfinacao';
 import Exercicios from './telas/Exercicios';
 import FichaMembro from './telas/FichaMembro';
+import { Relatorio } from './telas/Relatorio';
 
 export type Tela =
   | { nome: 'inicio' }
@@ -17,6 +18,7 @@ export type Tela =
   | { nome: 'ficha'; id: string }
   | { nome: 'divisao' }
   | { nome: 'afinacao'; id: string }
+  | { nome: 'relatorio'; id: string }
   | { nome: 'exercicios'; destaque?: string };
 
 export default function App() {
@@ -73,12 +75,20 @@ export default function App() {
       {modoDemo && <div className="faixa">Modo demonstração: os dados ficam só neste aparelho.</div>}
       {erro && <div className="faixa erro">{erro}</div>}
       <main>
-        {tela.nome === 'inicio' && <Inicio membros={membros} ir={ir} />}
-        {tela.nome === 'novo' && <TesteVoz ir={ir} aoSalvar={recarregar} />}
-        {tela.nome === 'refazer' && <TesteVoz ir={ir} aoSalvar={recarregar} existente={tela.membro} />}
-        {tela.nome === 'ficha' && membro(tela.id) && <FichaMembro membro={membro(tela.id)!} ir={ir} aoSalvar={recarregar} />}
+        {tela.nome === 'inicio' && <Inicio membros={membros} ir={ir} aoSalvar={recarregar} />}
+        {tela.nome === 'novo' && <TesteVoz ir={ir} aoSalvar={recarregar} todos={membros} />}
+        {tela.nome === 'refazer' && <TesteVoz ir={ir} aoSalvar={recarregar} todos={membros} existente={tela.membro} />}
+        {tela.nome === 'ficha' && membro(tela.id) && <FichaMembro membro={membro(tela.id)!} todos={membros} ir={ir} aoSalvar={recarregar} />}
         {tela.nome === 'divisao' && <Divisao membros={membros} ir={ir} aoSalvar={recarregar} />}
         {tela.nome === 'afinacao' && membro(tela.id) && <TesteAfinacao membro={membro(tela.id)!} ir={ir} aoSalvar={recarregar} />}
+        {tela.nome === 'relatorio' && membro(tela.id) && (
+          <section>
+            <button className="link voltar" onClick={() => ir({ nome: 'ficha', id: tela.id })}>
+              ‹ Ficha
+            </button>
+            <Relatorio membro={membro(tela.id)!} ir={ir} />
+          </section>
+        )}
         {tela.nome === 'exercicios' && <Exercicios destaque={tela.destaque} />}
       </main>
       <nav className="abas">
