@@ -388,3 +388,5 @@ main { padding: 16px; max-width: 640px; margin: 0 auto; }
 .passos-hero span { padding: 3px 9px; font-size: .76rem; }
 .btn-convite { padding: 12px; font-size: 1.05rem; }
 .hero-tempo { margin-top: 8px; font-style: italic; font-size: .78rem; }
+.hero-vivo { padding: 16px 16px 18px; }
+.hero-vivo .onda { margin: 8px auto 10px; }

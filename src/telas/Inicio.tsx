@@ -31,11 +31,6 @@ export default function Inicio({ membros, ir, aoSalvar }: { membros: Membro[]; i
             <i key={i} style={{ animationDelay: `${(i % 7) * -0.17}s`, height: `${30 + ((i * 37) % 55)}%` }} />
           ))}
         </div>
-        <p className="hero-texto">
-          {membros.length === 0
-            ? 'O app ouve sua voz e mostra seu naipe.'
-            : `${membros.length} ${membros.length === 1 ? 'voz já descoberta' : 'vozes já descobertas'}. Quem é o próximo?`}
-        </p>
         <div className="passos-hero">
           <span>🗣️ Fale</span>
           <span>🎵 Cante</span>
@@ -44,7 +39,6 @@ export default function Inicio({ membros, ir, aoSalvar }: { membros: Membro[]; i
         <button className="btn primario grande btn-convite" onClick={() => ir({ nome: 'novo' })}>
           <span className="mic-pulso" aria-hidden="true">🎙️</span> Começar o teste de voz
         </button>
-        <small className="hero-tempo">“Cantarei ao Senhor enquanto eu viver.”<br />Salmos 104:33</small>
       </div>
 
       {membros.length > 0 && (
