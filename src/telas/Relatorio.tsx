@@ -31,7 +31,7 @@ function textoRelatorio(m: Membro): string {
     ...av.dicas.map((d) => `• ${d.titulo}: ${d.texto}`),
     '',
     '🎵 Exercícios para treinar:',
-    ...exerciciosRecomendados(m).map((id) => `• ${exercicioPorId(id)?.nome}: ${exercicioPorId(id)?.como}`),
+    ...exerciciosRecomendados(m).map((id) => `• ${exercicioPorId(id)?.nome}: ${exercicioPorId(id)?.passos.join(' ')}`),
     '',
     ...(tipo ? [`🎤 Sua voz (${NOME_TIPO[tipo]}): ${DICAS_TIPO[tipo].ondeManter}`, ''] : []),
     '🍎 Antes de cantar:',

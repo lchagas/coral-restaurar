@@ -35,8 +35,13 @@ export default function Exercicios({ destaque }: { destaque?: string }) {
   const cartao = (e: Exercicio) => (
     <div key={e.id} ref={e.id === destaque ? refDestaque : undefined} className={`cartao exercicio ${e.id === destaque ? 'destaque' : ''}`}>
       <h3>{e.nome}</h3>
-      <p className="objetivo">{e.objetivo}</p>
-      <p>{e.como}</p>
+      <p className="objetivo">🎯 {e.objetivo}</p>
+      <ol className="passos">
+        {e.passos.map((p) => (
+          <li key={p}>{p}</li>
+        ))}
+      </ol>
+      <p className="certo">✅ Está dando certo quando {e.certo.charAt(0).toLowerCase() + e.certo.slice(1)}</p>
       {(e.padrao.length > 0 || e.id === 'acorde') &&
         (tocando === e.id ? (
           <button className="btn gravando" onClick={() => (parar.current = true)}>
@@ -44,7 +49,7 @@ export default function Exercicios({ destaque }: { destaque?: string }) {
           </button>
         ) : (
           <button className="btn primario" disabled={!!tocando} onClick={() => void tocar(e)}>
-            ▶ Tocar {e.id === 'acorde' ? 'acordes' : `(${e.repeticoes}x, subindo meio tom)`}
+            ▶ Tocar {e.id === 'acorde' ? 'os acordes' : `as notas (${e.repeticoes} vezes, cada vez um pouquinho mais alto)`}
           </button>
         ))}
     </div>

@@ -1,3 +1,5 @@
+import { explicarVoz, fortesETreinar, SOBRE_O_TIPO } from '../features/voz/simples';
+import { exercicioPorId } from '../features/voz/exercicios';
 import { montarPalco, nivelProximidade } from '../features/voz/palco';
 import { useState } from 'react';
 import type { Tela } from '../App';
@@ -23,13 +25,12 @@ export function CartaoResultado({ membro }: { membro: Membro }) {
         {membro.idade ? `, ${membro.idade} anos` : ''} · voz {membro.genero === 'feminino' ? 'feminina' : 'masculina'}
       </p>
       <div className="naipe-grande">{NAIPE_SINGULAR[n]}</div>
-      <p className="sub">
-        {`Confiança da análise: ${Math.round(r.confianca * 100)}%`}
-        {r.tipo !== n && ` · tipo de voz: ${NOME_TIPO[r.tipo]}`}
+      <p className="tipo-simples">
+        <strong>{SOBRE_O_TIPO[r.tipo].curto}.</strong> {SOBRE_O_TIPO[r.tipo].texto}
       </p>
       {r.fronteira && (
         <p className="aviso">
-          Voz entre {NOME_TIPO[r.tipo].toLowerCase()} e {NOME_TIPO[r.fronteira].toLowerCase()}: pode cantar nos dois, conforme a necessidade do coral.
+          🤝 Sua voz fica entre {NOME_TIPO[r.tipo].toLowerCase()} e {NOME_TIPO[r.fronteira].toLowerCase()}: pode ajudar os dois naipes, conforme o coral precisar.
         </p>
       )}
       <Teclado
@@ -38,6 +39,66 @@ export function CartaoResultado({ membro }: { membro: Membro }) {
         conforto={md.tessitura ? [md.tessitura.baixa, md.tessitura.alta] : [md.centro - 2, md.centro + 2]}
         naipe={n}
       />
+      <p className="rodape-cartao">No teclado: a faixa colorida é onde sua voz canta à vontade, e os pontos mostram até onde ela foi.</p>
+    </div>
+  );
+}
+
+/** A voz explicada para quem não é músico: o que é, o que significa e o que treinar. */
+export function VozExplicada({ membro, ir }: { membro: Membro; ir: (t: Tela) => void }) {
+  const itens = explicarVoz(membro);
+  if (!itens.length) return null;
+  const { fortes, treinar } = fortesETreinar(membro);
+  return (
+    <>
+      <div className="cartao">
+        <h3>🔎 Sua voz, explicada</h3>
+        {itens.map((i) => (
+          <div key={i.titulo} className={`explica ${i.nivel ?? ''}`}>
+            <span className="explica-icone">{i.icone}</span>
+            <div>
+              <div className="explica-topo">
+                <span>{i.titulo}</span>
+                <strong>{i.valor}</strong>
+              </div>
+              <p>{i.texto}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="cartao fortes">
+        <h3>💪 Seus pontos fortes</h3>
+        {fortes.length ? (
+          <ul>
+            {fortes.map((f) => (
+              <li key={f}>✅ {f}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className="sub">Todo começo é assim! Com os exercícios, eles aparecem rapidinho.</p>
+        )}
+        <h3>🌱 Para crescer</h3>
+        {treinar.map((t) => (
+          <button key={t.texto} className="treinar" onClick={() => ir({ nome: 'exercicios', destaque: t.exercicio })}>
+            <span>{t.texto}</span>
+            <small>Exercício: {exercicioPorId(t.exercicio)?.nome} ›</small>
+          </button>
+        ))}
+        {membro.notaAfinacao === undefined && <p className="sub">🎯 Próximo passo: fazer o teste de afinação.</p>}
+      </div>
+    </>
+  );
+}
+
+/** Números e termos técnicos do teste, para o regente (fica fechado). */
+export function DetalhesTeste({ membro }: { membro: Membro }) {
+  const etapas = detalhesDoTeste(membro);
+  const r = membro.resultado;
+  if (!etapas.length || !r) return null;
+  return (
+    <details className="cartao tecnico">
+      <summary>🔧 Detalhes técnicos (para o regente)</summary>
+      <p className="sub">Confiança da análise: {Math.round(r.confianca * 100)}%{r.tipo !== naipeDe(membro) && ` · tipo de voz: ${NOME_TIPO[r.tipo]}`}</p>
       <div className="por-que">
         <strong>Por que {NOME_TIPO[r.tipo].toLowerCase()}?</strong>
         <ul>
@@ -62,18 +123,6 @@ export function CartaoResultado({ membro }: { membro: Membro }) {
           ⚠️ {a}
         </p>
       ))}
-      <p className="rodape-cartao">A análise é uma sugestão. A palavra final é do regente.</p>
-    </div>
-  );
-}
-
-/** Todos os detalhes do teste, etapa por etapa. */
-export function DetalhesTeste({ membro }: { membro: Membro }) {
-  const etapas = detalhesDoTeste(membro);
-  if (!etapas.length) return null;
-  return (
-    <div className="cartao">
-      <h3>📋 Detalhes do teste, etapa por etapa</h3>
       {etapas.map((e) => (
         <div key={e.titulo} className={`etapa-det ${e.feita ? '' : 'pulada'}`}>
           <div className="etapa-titulo">
@@ -91,7 +140,8 @@ export function DetalhesTeste({ membro }: { membro: Membro }) {
           ))}
         </div>
       ))}
-    </div>
+      <p className="rodape-cartao">A análise é uma sugestão. A palavra final é do regente.</p>
+    </details>
   );
 }
 
@@ -139,9 +189,10 @@ export default function FichaMembro({ membro, todos, ir, aoSalvar }: { membro: M
       <button className="link voltar" onClick={() => ir({ nome: 'inicio' })}>
         ‹ Pessoas
       </button>
-      <CartaoVoz membro={membro} />
+      <CartaoVoz membro={membro} todos={todos} />
       <CartaoResultado membro={membro} />
 
+      <VozExplicada membro={membro} ir={ir} />
       <DetalhesTeste membro={membro} />
 
       {membro.resultado && <CombinaCom membro={membro} todos={todos} ir={ir} />}

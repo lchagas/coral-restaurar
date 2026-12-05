@@ -12,7 +12,7 @@ import { analisarTimbre } from '../features/voz/timbre';
 import { novoId, salvarMembro } from '../lib/dados';
 import { CartaoVoz } from '../componentes/CartaoVoz';
 import { soltarConfete } from '../componentes/confete';
-import { CartaoResultado, CombinaCom, DetalhesTeste } from './FichaMembro';
+import { CartaoResultado, CombinaCom, DetalhesTeste, VozExplicada } from './FichaMembro';
 import { ehSuper, matchesDe } from '../features/voz/matching';
 
 export const TEXTO_LEITURA =
@@ -190,7 +190,7 @@ export default function TesteVoz({
     return (
       <section>
         <div className="salvo">✔ Dados de {membro.nome} salvos!</div>
-        <CartaoVoz membro={membro} />
+        <CartaoVoz membro={membro} todos={[...todos.filter((x) => x.id !== membro.id), membro]} />
         {(() => {
           const sup = matchesDe(membro, [...todos.filter((x) => x.id !== membro.id), membro]).filter((m) => ehSuper(m.pontos));
           return sup.length ? (
@@ -200,6 +200,7 @@ export default function TesteVoz({
           ) : null;
         })()}
         <CartaoResultado membro={membro} />
+        <VozExplicada membro={membro} ir={ir} />
         <DetalhesTeste membro={membro} />
         <CombinaCom membro={membro} todos={[...todos.filter((x) => x.id !== membro.id), membro]} ir={ir} />
         <div className="botoes">
