@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { naipeDe, NAIPE_SINGULAR, NOME_NAIPE, type Membro } from '../features/voz/agrupar';
-import type { Naipe } from '../features/voz/classificar';
+import { NOME_TIPO, type Naipe } from '../features/voz/classificar';
 import { matchesDe } from '../features/voz/matching';
-import { COR_DA_VOZ, posicaoDaVoz, SOBRE_O_TIPO } from '../features/voz/simples';
+import { CONHECA, COR_DA_VOZ, posicaoDaVoz } from '../features/voz/simples';
 
 const VISUAL: Record<Naipe, { icone: string; cor1: string; cor2: string }> = {
   soprano: { icone: '🕊️', cor1: '#e0457b', cor2: '#f59bb8' },
@@ -31,9 +31,9 @@ function caixa(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: 
   else c.rect(x, y, w, h); // celulares antigos
 }
 
-/** Desenha o cartão da voz num canvas (1080x1350, formato de post) e devolve como imagem PNG. */
+/** Desenha o cartão da voz em formato de status do WhatsApp (1080x1920, 9:16) e devolve como PNG. */
 async function gerarImagem(m: Membro, n: Naipe, todos: Membro[]): Promise<Blob | null> {
-  const W = 1080, H = 1350;
+  const W = 1080, H = 1920;
   const cv = document.createElement('canvas');
   cv.width = W;
   cv.height = H;
@@ -41,149 +41,194 @@ async function gerarImagem(m: Membro, n: Naipe, todos: Membro[]): Promise<Blob |
   if (!c) return null;
   const v = VISUAL[n];
   const r = m.resultado!;
-  const sobre = SOBRE_O_TIPO[r.tipo];
+  const k = CONHECA[r.tipo];
+  const nomeTipo = NOME_TIPO[r.tipo];
   const fem = m.genero === 'feminino';
   const primeiro = m.nome.split(' ')[0]!;
+  const F = 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
 
-  // fundo
+  // fundo com degradê e brilhos
   const g = c.createLinearGradient(0, 0, W, H);
   g.addColorStop(0, v.cor1);
   g.addColorStop(1, v.cor2);
   c.fillStyle = g;
   c.fillRect(0, 0, W, H);
-  // notinhas de enfeite
-  c.fillStyle = 'rgba(255,255,255,0.16)';
-  c.font = '90px system-ui, sans-serif';
-  c.fillText('♪', 60, 120);
-  c.fillText('♫', W - 140, 170);
-  c.fillText('♩', W - 110, H - 230);
-  c.fillText('♬', 50, H - 200);
+  for (const [x, y, rr] of [[120, 140, 220], [980, 420, 260], [80, 1700, 240], [1000, 1850, 200]] as const) {
+    const b = c.createRadialGradient(x, y, 0, x, y, rr);
+    b.addColorStop(0, 'rgba(255,255,255,0.22)');
+    b.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = b;
+    c.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+  }
+  c.fillStyle = 'rgba(255,255,255,0.18)';
+  c.font = `90px ${F}`;
+  c.fillText('♪', 70, 110);
+  c.fillText('♫', W - 150, 200);
+  c.fillText('♬', 60, H - 260);
+  c.fillText('♩', W - 120, H - 330);
 
   c.textAlign = 'center';
   c.fillStyle = '#fff';
-  c.font = 'bold 72px system-ui, sans-serif';
-  c.fillText(`🎉 Parabéns, ${primeiro}!`, W / 2, 125);
-  c.font = '40px system-ui, sans-serif';
-  c.fillText('Você descobriu a sua voz no Coral Restaurar', W / 2, 190);
+  c.font = `bold 78px ${F}`;
+  c.fillText(`🎉 Parabéns, ${primeiro}!`, W / 2, 135);
+  c.font = `40px ${F}`;
+  c.fillText('Você descobriu a sua voz no Coral Restaurar', W / 2, 195);
 
-  // painel branco
-  const px = 60, py = 240, pw = W - 120, ph = 920;
-  c.fillStyle = 'rgba(255,255,255,0.97)';
-  caixa(c, px, py, pw, ph, 48);
-  c.fill();
+  const px = 56, py = 240, pw = W - 112;
+  const esq = px + 70, larg = pw - 140;
 
-  c.font = '110px system-ui, sans-serif';
-  c.fillText(v.icone, W / 2, py + 135);
-  c.fillStyle = '#5d6b80';
-  c.font = '38px system-ui, sans-serif';
-  c.fillText('Sua voz é', W / 2, py + 200);
-  c.fillStyle = v.cor1;
-  c.font = 'bold 112px system-ui, sans-serif';
-  c.fillText(NAIPE_SINGULAR[n].toUpperCase(), W / 2, py + 310);
-  c.fillStyle = '#10223f';
-  c.font = 'bold 40px system-ui, sans-serif';
-  c.fillText(sobre.curto, W / 2, py + 370);
-  c.fillStyle = '#3b4a60';
-  c.font = '34px system-ui, sans-serif';
-  let y = py + 420;
-  for (const l of quebrar(c, sobre.texto, pw - 120)) {
-    c.fillText(l, W / 2, y);
-    y += 44;
-  }
-
-  // régua grave -> agudo
-  y += 30;
-  const bx = px + 90, bw = pw - 180;
-  const gr = c.createLinearGradient(bx, 0, bx + bw, 0);
-  gr.addColorStop(0, '#1f7a2b');
-  gr.addColorStop(0.5, '#f2b50f');
-  gr.addColorStop(1, '#e0457b');
-  c.fillStyle = gr;
-  caixa(c, bx, y, bw, 22, 11);
-  c.fill();
-  const mx = bx + bw * posicaoDaVoz(m);
-  c.fillStyle = '#fff';
-  c.strokeStyle = v.cor1;
-  c.lineWidth = 8;
-  c.beginPath();
-  c.arc(mx, y + 11, 24, 0, Math.PI * 2);
-  c.fill();
-  c.stroke();
-  c.fillStyle = '#5d6b80';
-  c.font = 'bold 28px system-ui, sans-serif';
-  c.textAlign = 'left';
-  c.fillText('GRAVE', bx, y + 70);
-  c.textAlign = 'right';
-  c.fillText('AGUDO', bx + bw, y + 70);
-  c.textAlign = 'center';
-  c.fillStyle = v.cor1;
-  c.fillText('sua voz mora aqui', mx, y - 22);
-
-  // selos
-  y += 120;
-  // só coisas boas no cartão: o que ainda precisa treinar fica na ficha
-  const selos: string[] = [];
-  const md = r.medidas;
-  if (m.timbre) selos.push(`🎨 ${COR_DA_VOZ[m.timbre.descricao].valor}`);
-  const ext = Math.round(md.util?.extensao ?? md.extensao);
-  if (ext >= 12) selos.push(`🪜 ${ext + 1} notas`);
-  if (md.folego && md.folego.segundos >= (fem ? 10 : 12)) selos.push(`🌬️ Fôlego ${Math.round(md.folego.segundos)}s`);
-  if (m.notaAfinacao !== undefined && m.notaAfinacao >= 60) selos.push(`🎯 Afinação ${m.notaAfinacao}`);
-  if (!selos.length) selos.push('🌱 Voz em crescimento');
-  const lista = selos.slice(0, 3);
-  let fonte = 32;
-  const medir = () => {
-    c.font = `bold ${fonte}px system-ui, sans-serif`;
-    return lista.map((t) => c.measureText(t).width + 44);
-  };
-  let larg = medir();
-  while (larg.reduce((a, b) => a + b, 0) + 16 * (lista.length - 1) > pw - 60 && fonte > 22) {
-    fonte -= 2;
-    larg = medir();
-  }
-  let sx = W / 2 - (larg.reduce((a, b) => a + b, 0) + 16 * (lista.length - 1)) / 2;
-  lista.forEach((t, i) => {
-    c.fillStyle = '#eef3fa';
-    caixa(c, sx, y - fonte - 12, larg[i]!, fonte + 34, (fonte + 34) / 2);
-    c.fill();
+  const conteudo = (c: CanvasRenderingContext2D): number => {
+    c.textAlign = 'center';
+    c.font = `90px ${F}`;
+    c.fillText(v.icone, W / 2, py + 110);
+    c.fillStyle = '#5d6b80';
+    c.font = `38px ${F}`;
+    c.fillText('Sua voz é', W / 2, py + 168);
+    c.fillStyle = v.cor1;
+    c.font = `bold 120px ${F}`;
+    c.fillText(nomeTipo.toUpperCase(), W / 2, py + 280, pw - 60);
+    let y = py + 336;
     c.fillStyle = '#10223f';
-    c.fillText(t, sx + larg[i]! / 2, y);
-    sx += larg[i]! + 16;
-  });
+    c.font = `bold 40px ${F}`;
+    for (const l of quebrar(c, `${nomeTipo} ${k.definicao}`, larg)) {
+      c.fillText(l, W / 2, y);
+      y += 50;
+    }
 
-  // dupla de voz
-  const pares = matchesDe(m, todos).filter((x) => x.pontos >= 65).slice(0, 2);
-  y += 85;
-  c.font = 'bold 34px system-ui, sans-serif';
-  c.fillStyle = '#10223f';
-  if (pares.length) {
-    c.fillText(`🤝 Sua voz combina com: ${pares.map((x) => x.b.nome.split(' ')[0]).join(' e ')}`, W / 2, y);
-    y += 60;
-  }
-  // dica
-  c.fillStyle = '#fff6dc';
-  caixa(c, px + 50, y - 40, pw - 100, 130, 26);
+    // régua grave -> agudo
+    y += 36;
+    const bx = esq + 20, bw = larg - 40;
+    const gr = c.createLinearGradient(bx, 0, bx + bw, 0);
+    gr.addColorStop(0, '#1f7a2b');
+    gr.addColorStop(0.5, '#f2b50f');
+    gr.addColorStop(1, '#e0457b');
+    c.fillStyle = gr;
+    caixa(c, bx, y, bw, 22, 11);
+    c.fill();
+    const mx = bx + bw * posicaoDaVoz(m);
+    c.fillStyle = '#fff';
+    c.strokeStyle = v.cor1;
+    c.lineWidth = 8;
+    c.beginPath();
+    c.arc(mx, y + 11, 24, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+    c.font = `bold 28px ${F}`;
+    c.fillStyle = v.cor1;
+    c.fillText('sua voz mora aqui', Math.min(bx + bw - 120, Math.max(bx + 120, mx)), y - 24);
+    c.fillStyle = '#5d6b80';
+    c.textAlign = 'left';
+    c.fillText('GRAVE', bx, y + 68);
+    c.textAlign = 'right';
+    c.fillText('AGUDO', bx + bw, y + 68);
+
+    // características
+    y += 124;
+    c.textAlign = 'left';
+    c.fillStyle = '#10223f';
+    c.font = `bold 36px ${F}`;
+    c.fillText(`${fem ? 'Uma mulher' : 'Um homem'} ${nomeTipo.toLowerCase()} geralmente tem:`, esq, y);
+    y += 22;
+    for (const [t, d] of k.caracteristicas) {
+      y += 52;
+      c.fillStyle = v.cor1;
+      c.font = `bold 34px ${F}`;
+      c.fillText(`●  ${t}`, esq, y);
+      c.fillStyle = '#3b4a60';
+      c.font = `32px ${F}`;
+      for (const l of quebrar(c, d.charAt(0).toUpperCase() + d.slice(1), larg - 46)) {
+        y += 42;
+        c.fillText(l, esq + 46, y);
+      }
+    }
+
+    // selos (só coisas boas)
+    y += 90;
+    c.textAlign = 'center';
+    const selos: string[] = [];
+    const md = r.medidas;
+    if (m.timbre) selos.push(`🎨 ${COR_DA_VOZ[m.timbre.descricao].valor}`);
+    const ext = Math.round(md.util?.extensao ?? md.extensao);
+    if (ext >= 12) selos.push(`🪜 ${ext + 1} notas`);
+    if (md.folego && md.folego.segundos >= (fem ? 10 : 12)) selos.push(`🌬️ Fôlego ${Math.round(md.folego.segundos)}s`);
+    if (m.notaAfinacao !== undefined && m.notaAfinacao >= 60) selos.push(`🎯 Afinação ${m.notaAfinacao}`);
+    const pares = matchesDe(m, todos).filter((x) => x.pontos >= 65).slice(0, 2);
+    if (pares.length) selos.push(`🤝 Combina com ${pares.map((x) => x.b.nome.split(' ')[0]).join(' e ')}`);
+    const lista = selos.slice(0, 3);
+    if (lista.length) {
+      let fonte = 32;
+      const medir = () => {
+        c.font = `bold ${fonte}px ${F}`;
+        return lista.map((t) => c.measureText(t).width + 44);
+      };
+      let lg = medir();
+      while (lg.reduce((a, b) => a + b, 0) + 16 * (lista.length - 1) > pw - 60 && fonte > 22) {
+        fonte -= 2;
+        lg = medir();
+      }
+      let sx = W / 2 - (lg.reduce((a, b) => a + b, 0) + 16 * (lista.length - 1)) / 2;
+      lista.forEach((t, i) => {
+        c.fillStyle = '#eef3fa';
+        caixa(c, sx, y - fonte - 12, lg[i]!, fonte + 34, (fonte + 34) / 2);
+        c.fill();
+        c.fillStyle = '#10223f';
+        c.fillText(t, sx + lg[i]! / 2, y);
+        sx += lg[i]! + 16;
+      });
+      y += 50;
+    }
+
+    // curiosidade
+    c.font = `31px ${F}`;
+    const linhasCur = quebrar(c, `✨ Curiosidade: ${k.curiosidade}`, larg - 40).slice(0, 4);
+    const hBox = 50 + linhasCur.length * 42;
+    c.fillStyle = '#fff6dc';
+    caixa(c, esq - 20, y, larg + 40, hBox, 28);
+    c.fill();
+    c.fillStyle = '#6b4e00';
+    let cy = y + 52;
+    for (const l of linhasCur) {
+      c.fillText(l, W / 2, cy);
+      cy += 42;
+    }
+    y += hBox + 62;
+    c.fillStyle = v.cor1;
+    c.font = `bold 40px ${F}`;
+    c.fillText(`${k.fecho} ❤️`, W / 2, y);
+      return y;
+
+  };
+  // 1ª passada num rascunho só para medir a altura do painel
+  const rasc = document.createElement('canvas').getContext('2d');
+  const fim = rasc ? conteudo(rasc) : py + 1400;
+  const ph = Math.min(H - py - 200, fim - py + 54);
+  // painel branco
+  c.save();
+  c.shadowColor = 'rgba(0,0,0,0.18)';
+  c.shadowBlur = 40;
+  c.shadowOffsetY = 12;
+  c.fillStyle = '#fff';
+  caixa(c, px, py, pw, ph, 52);
   c.fill();
-  c.fillStyle = '#6b4e00';
-  c.font = '30px system-ui, sans-serif';
-  let dy = y + 2;
-  for (const l of quebrar(c, `💡 ${sobre.dica}`, pw - 160).slice(0, 3)) {
-    c.fillText(l, W / 2, dy);
-    dy += 40;
-  }
+  c.restore();
+  conteudo(c);
 
   // logo pequeno no canto do painel
   const logo = new Image();
   logo.src = '/logo.webp';
   await logo.decode().catch(() => undefined);
-  if (logo.complete && logo.naturalWidth) c.drawImage(logo, px + 24, py + 24, 120, 120 * (logo.naturalHeight / logo.naturalWidth));
+  if (logo.complete && logo.naturalWidth) c.drawImage(logo, px + 26, py + 26, 120, 120 * (logo.naturalHeight / logo.naturalWidth));
 
   // rodapé
   c.fillStyle = '#fff';
-  c.font = 'bold 44px system-ui, sans-serif';
-  c.fillText(`${fem ? 'Bem-vinda' : 'Bem-vindo'} ao naipe ${fem ? 'das' : 'dos'} ${NOME_NAIPE[n]}! 💖`, W / 2, H - 110);
-  c.font = 'italic 32px system-ui, sans-serif';
-  c.fillText('"Cantarei ao Senhor enquanto eu viver." Salmos 104:33', W / 2, H - 50);
+  c.font = `bold 46px ${F}`;
+  const fy = Math.max(py + ph + 85, H - 190);
+  c.textAlign = 'center';
+  c.fillText(`${fem ? 'Bem-vinda' : 'Bem-vindo'} ao naipe ${fem ? 'das' : 'dos'} ${NOME_NAIPE[n]}! 💖`, W / 2, Math.min(fy, H - 150), W - 80);
+  c.font = `italic 34px ${F}`;
+  c.fillText('"Cantarei ao Senhor enquanto eu viver."', W / 2, H - 85);
+  c.font = `30px ${F}`;
+  c.fillText('Salmos 104:33', W / 2, H - 42);
   return new Promise((res) => cv.toBlob((b) => res(b), 'image/png'));
 }
 

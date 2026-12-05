@@ -1,4 +1,4 @@
-import { explicarVoz, fortesETreinar, SOBRE_O_TIPO } from '../features/voz/simples';
+import { CONHECA, explicarVoz, fortesETreinar, SOBRE_O_TIPO, TABELA_VOZES } from '../features/voz/simples';
 import { exercicioPorId } from '../features/voz/exercicios';
 import { montarPalco, nivelProximidade } from '../features/voz/palco';
 import { useState } from 'react';
@@ -49,8 +49,45 @@ export function VozExplicada({ membro, ir }: { membro: Membro; ir: (t: Tela) => 
   const itens = explicarVoz(membro);
   if (!itens.length) return null;
   const { fortes, treinar } = fortesETreinar(membro);
+  const r = membro.resultado!;
+  const k = CONHECA[r.tipo];
+  const nomeTipo = NOME_TIPO[r.tipo];
+  const fem = membro.genero === 'feminino';
   return (
     <>
+      <div className={`cartao conheca ${naipeDe(membro) ?? ''}`}>
+        <h3>🎶 Conheça sua voz</h3>
+        <p className="conheca-def">
+          <strong>{nomeTipo}</strong> {k.definicao}
+        </p>
+        <p>{fem ? 'Uma mulher' : 'Um homem'} {nomeTipo.toLowerCase()} geralmente tem:</p>
+        <ul className="conheca-lista">
+          {k.caracteristicas.map(([t, d]) => (
+            <li key={t}>
+              <strong>{t}:</strong> {d}
+            </li>
+          ))}
+        </ul>
+        <p className="conheca-sub">Vozes {fem ? 'femininas' : 'masculinas'}</p>
+        <table className="tabela-vozes">
+          <tbody>
+            {TABELA_VOZES[membro.genero].map((l) => (
+              <tr key={l.tipo} className={l.tipo === r.tipo ? 'eu' : ''}>
+                <td>{l.nome}</td>
+                <td>{l.texto}</td>
+                <td>{l.tipo === r.tipo ? '👈 você' : ''}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p>
+          <strong>✨ Uma curiosidade:</strong> {k.curiosidade}
+        </p>
+        <p>
+          <strong>Para você, isso quer dizer que</strong> {k.paraVoce}
+        </p>
+        <p className="conheca-fecho">{k.fecho} ❤️</p>
+      </div>
       <div className="cartao">
         <h3>🔎 Sua voz, explicada</h3>
         {itens.map((i) => (

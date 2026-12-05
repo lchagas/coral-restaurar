@@ -47,6 +47,103 @@ export const SOBRE_O_TIPO: Record<TipoVoz, { curto: string; texto: string; dica:
   },
 };
 
+export interface Conheca {
+  definicao: string;
+  caracteristicas: [string, string][];
+  curiosidade: string;
+  paraVoce: string;
+  fecho: string;
+}
+
+/** "Conheça sua voz": explicação carinhosa de cada tipo, para quem nunca estudou música. */
+export const CONHECA: Record<TipoVoz, Conheca> = {
+  soprano: {
+    definicao: 'é o tipo de voz feminina mais aguda.',
+    caracteristicas: [
+      ['Voz mais aguda', 'alcança as notas altas com facilidade.'],
+      ['Timbre leve e brilhante', 'uma voz clara, que ilumina a música.'],
+      ['Região aguda confortável', 'canta lá em cima sem precisar gritar.'],
+      ['Leva a melodia', 'quase sempre canta a parte que todo mundo conhece.'],
+    ],
+    curiosidade: 'as sopranos são as vozes que o público mais escuta: quando alguém sai cantarolando uma música, quase sempre é a parte delas.',
+    paraVoce: 'você tem facilidade para cantar as partes mais altas da música e vai ajudar a levar a melodia do coral.',
+    fecho: 'É uma voz linda, que enche o ambiente de luz!',
+  },
+  mezzo: {
+    definicao: 'é a voz feminina do meio, entre a soprano e a contralto.',
+    caracteristicas: [
+      ['Voz intermediária', 'nem tão aguda, nem tão grave.'],
+      ['Timbre quente', 'mais encorpada que a soprano, mais leve que a contralto.'],
+      ['Região média confortável', 'canta à vontade nas notas do meio.'],
+      ['Versátil', 'pode ajudar as sopranos ou as contraltos.'],
+    ],
+    curiosidade: 'a mezzo é a voz feminina mais comum. No coral, ela é uma coringa preciosa, que reforça o naipe que estiver precisando.',
+    paraVoce: 'você se sente bem no meio da música e pode ajudar onde o coral mais precisar.',
+    fecho: 'É uma voz calorosa e muito especial!',
+  },
+  contralto: {
+    definicao: 'é o tipo de voz feminina mais grave.',
+    caracteristicas: [
+      ['Voz mais grave', 'consegue cantar notas baixas com facilidade.'],
+      ['Timbre encorpado', 'uma voz mais cheia, profunda e marcante.'],
+      ['Região grave confortável', 'não precisa fazer esforço para as notas baixas.'],
+      ['Sonoridade aveludada', 'muitas vezes uma voz mais escura e intensa.'],
+    ],
+    curiosidade: 'contraltos de verdade são relativamente raras! No coral, elas dão profundidade e sustentação à harmonia.',
+    paraVoce: 'você tem facilidade para cantar as partes mais graves da música e vai dar firmeza para as vozes femininas.',
+    fecho: 'É uma voz muito bonita e especial!',
+  },
+  tenor: {
+    definicao: 'é o tipo de voz masculina mais aguda.',
+    caracteristicas: [
+      ['Voz mais aguda', 'alcança as notas altas dos homens com facilidade.'],
+      ['Timbre brilhante', 'uma voz que aparece e dá vida à música.'],
+      ['Região aguda confortável', 'canta no alto sem esforço.'],
+      ['Faz brilhar a harmonia', 'às vezes canta a melodia junto com as sopranos.'],
+    ],
+    curiosidade: 'tenores são procurados por todo coral, porque são mais raros que os barítonos. Uma boa voz de tenor faz o coral inteiro brilhar.',
+    paraVoce: 'você tem facilidade para as partes mais altas dos homens e vai dar brilho ao som do coral.',
+    fecho: 'É uma voz muito bonita e especial!',
+  },
+  baritono: {
+    definicao: 'é a voz masculina do meio, entre o tenor e o baixo.',
+    caracteristicas: [
+      ['Voz intermediária', 'nem tão aguda, nem tão grave.'],
+      ['Timbre cheio', 'uma voz confortável e agradável de ouvir.'],
+      ['Região média confortável', 'canta à vontade nas notas do meio.'],
+      ['Versátil', 'pode ajudar os tenores ou os baixos.'],
+    ],
+    curiosidade: 'o barítono é a voz masculina mais comum. No coral, ele é o coringa que deixa o som dos homens equilibrado.',
+    paraVoce: 'você se sente bem no meio da música e pode reforçar os tenores ou os baixos.',
+    fecho: 'É uma voz calorosa e muito especial!',
+  },
+  baixo: {
+    definicao: 'é o tipo de voz masculina mais grave.',
+    caracteristicas: [
+      ['Voz mais grave', 'consegue cantar notas bem baixas com facilidade.'],
+      ['Timbre profundo', 'uma voz forte, cheia e marcante.'],
+      ['Região grave confortável', 'não precisa de esforço para as notas baixas.'],
+      ['Alicerce do coral', 'é o chão em que todas as outras vozes se apoiam.'],
+    ],
+    curiosidade: 'baixos de verdade são raros! Mesmo cantando sem aparecer tanto, são eles que seguram a afinação de todo o coral.',
+    paraVoce: 'você tem facilidade para as partes mais graves da música e vai dar base e segurança ao coral.',
+    fecho: 'É uma voz muito bonita e especial!',
+  },
+};
+
+export const TABELA_VOZES: Record<Genero, { tipo: TipoVoz; nome: string; texto: string }[]> = {
+  feminino: [
+    { tipo: 'soprano', nome: 'Soprano', texto: 'Voz feminina mais aguda' },
+    { tipo: 'mezzo', nome: 'Mezzo-soprano', texto: 'Voz intermediária' },
+    { tipo: 'contralto', nome: 'Contralto', texto: 'Voz feminina mais grave' },
+  ],
+  masculino: [
+    { tipo: 'tenor', nome: 'Tenor', texto: 'Voz masculina mais aguda' },
+    { tipo: 'baritono', nome: 'Barítono', texto: 'Voz intermediária' },
+    { tipo: 'baixo', nome: 'Baixo', texto: 'Voz masculina mais grave' },
+  ],
+};
+
 /** Faixa de cada voz (feminina e masculina), para dizer em palavras onde a voz "mora". */
 const FAIXA: Record<Genero, [number, number]> = { feminino: [55, 75], masculino: [43, 63] };
 
