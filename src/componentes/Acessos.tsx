@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Membro } from '../features/voz/agrupar';
+import { useAcesso } from '../lib/acesso';
 import { codigoDoCoral, gerarConvite, linkDoApp, linkWhatsApp, modoDemo, redefinirSenha } from '../lib/dados';
 
 /** Abre o WhatsApp com o texto pronto (no celular, a pessoa escolhe o grupo ou o contato). */
@@ -11,7 +12,8 @@ function abrirWhatsApp(texto: string) {
 export function ConvidarCoral() {
   const [ocupado, setOcupado] = useState(false);
   const [msg, setMsg] = useState('');
-  if (modoDemo) return null;
+  const { semAcessos } = useAcesso();
+  if (modoDemo || semAcessos) return null;
 
   async function enviar(trocar: boolean) {
     setOcupado(true);
@@ -54,7 +56,8 @@ export function AcessoDaPessoa({ membro, aoSalvar }: { membro: Membro; aoSalvar:
   const [msg, setMsg] = useState('');
   const [senha, setSenha] = useState('');
   const [trocando, setTrocando] = useState(false);
-  if (modoDemo) return null;
+  const { semAcessos } = useAcesso();
+  if (modoDemo || semAcessos) return null;
   const primeiro = membro.nome.split(' ')[0];
 
   async function enviarConvite() {

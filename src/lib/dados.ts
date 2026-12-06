@@ -35,17 +35,18 @@ const CHAVE = 'coral:membros';
 const lerLocal = (): Membro[] => JSON.parse(localStorage.getItem(CHAVE) ?? '[]') as Membro[];
 const gravarLocal = (ms: Membro[]) => localStorage.setItem(CHAVE, JSON.stringify(ms));
 
-export async function listarMembros(): Promise<Membro[]> {
+export async function listarMembros(semAcessos = false): Promise<Membro[]> {
   if (!supabase) return lerLocal();
-  const { data, error } = await supabase.from('membros').select('id,nome,genero,dados,criado_em,usuario,login').order('nome');
+  const { data, error } = await supabase.from('membros').select(semAcessos ? 'id,nome,genero,dados,criado_em' : 'id,nome,genero,dados,criado_em,usuario,login').order('nome');
   if (error) throw error;
-  return (data as Linha[]).map(deLinha);
+  return (data as unknown as Linha[]).map(deLinha);
 }
 
 // ---------- Acesso: regente x membro ----------
 
 export interface Acesso {
   regente: boolean;
+  semAcessos?: boolean; // banco ainda sem a atualização de acessos (0002)
   meuId?: string; // ficha do membro logado
 }
 
@@ -53,7 +54,7 @@ export async function descobrirAcesso(uid: string): Promise<Acesso> {
   if (!supabase) return { regente: true };
   const { data: reg, error } = await supabase.rpc('eh_regente');
   // banco ainda sem a atualização de acessos: só o regente tem login, então segue como antes
-  if (error && (error.code === 'PGRST202' || error.code === '42883')) return { regente: true };
+  if (error && (error.code === 'PGRST202' || error.code === '42883')) return { regente: true, semAcessos: true };
   if (error) throw error;
   if (reg) return { regente: true };
   const { data } = await supabase.from('membros').select('id').eq('usuario', uid).maybeSingle();

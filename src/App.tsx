@@ -91,7 +91,7 @@ export default function App() {
   const recarregar = useCallback(async () => {
     if (!acesso) return;
     try {
-      setMembros(acesso.regente ? await listarMembros() : acesso.meuId ? await listarParaMembro(acesso.meuId) : []);
+      setMembros(acesso.regente ? await listarMembros(acesso.semAcessos) : acesso.meuId ? await listarParaMembro(acesso.meuId) : []);
       setErro('');
     } catch (e) {
       setErro('Não consegui carregar os membros. Verifique a internet.');
