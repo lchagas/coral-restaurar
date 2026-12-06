@@ -40,7 +40,7 @@ export function CorrenteDoCoral({ membros, destaque, so, aoTocar }: { membros: M
           </div>
           <div className="corrente-fila">
             {g.ordem.map((m, i) => (
-              <span key={m.id} className="corrente-item">
+              <span key={m.id} className="corrente-item" style={{ animationDelay: `${i * 70}ms` }}>
                 {i > 0 && <Elo a={g.ordem[i - 1]!} b={m} principal={ehPrincipal(pr, g.ordem[i - 1]!.id, m.id)} />}
                 <button
                   className={`corrente-nome ${naipeDe(m)} ${destaque === m.id ? 'eu' : ''}`}

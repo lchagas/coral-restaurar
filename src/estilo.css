@@ -725,3 +725,64 @@ button.match:disabled { opacity: 1; cursor: default; color: inherit; }
 .como-ler .traco { vertical-align: middle; margin-right: 6px; }
 .como-ler .traco.match { display: inline-block; width: 20px; height: 0; padding: 0; background: none; box-shadow: none; border: 0; border-top: 2.5px solid var(--verde); border-radius: 2px; }
 .elo b { white-space: nowrap; }
+
+/* ---- Exercícios: placar, exercício do dia, "Fiz!" ---- */
+.ex-placar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 4px; }
+.ex-placar div { background: linear-gradient(160deg, #fff, #eef4fc); border-radius: 16px; padding: 10px 6px; text-align: center; box-shadow: 0 2px 8px rgba(16,34,63,.07); animation: poder-entra .5s both; }
+.ex-placar div:nth-child(2) { animation-delay: .08s; } .ex-placar div:nth-child(3) { animation-delay: .16s; }
+.ex-placar b { display: block; font-size: 1.35rem; color: var(--marinho); }
+.ex-placar small { color: var(--suave); font-size: .75rem; }
+.ex-placar b.fogo { animation: fogo 1.6s ease-in-out infinite; }
+@keyframes fogo { 50% { transform: scale(1.12); text-shadow: 0 0 14px rgba(255,140,0,.55); } }
+.ex-do-dia { width: 100%; display: flex; gap: 12px; align-items: center; text-align: left; border: 0; font: inherit; cursor: pointer;
+  background: linear-gradient(135deg, #0b3b82, #1576c8 60%, #2fa84f); color: #fff; animation: poder-entra .5s .1s both; }
+.ex-do-dia small { display: block; color: #ffd166; font-weight: 800; letter-spacing: .03em; }
+.ex-do-dia strong { display: block; font-size: 1.1rem; }
+.ex-do-dia em { display: block; font-style: normal; opacity: .9; font-size: .88rem; margin-top: 2px; }
+.ex-do-dia-icone { font-size: 2.2rem; display: inline-block; animation: balanca 2.8s ease-in-out infinite; }
+.guiado-titulo .ex-do-dia-icone { font-size: 1.6rem; vertical-align: middle; }
+@keyframes balanca { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-8deg) scale(1.05); } 75% { transform: rotate(8deg) scale(1.05); } }
+.ex-icone { font-size: 1.7rem; width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-items: center; border-radius: 14px; background: #eef4fc; transition: transform .2s; }
+.ex-topo:active .ex-icone { transform: scale(.9); }
+.exercicio.aberto .ex-icone { transform: rotate(-6deg) scale(1.08); background: #fff4d1; }
+.ex-nome { flex: 1; }
+.exercicio.feito { background: linear-gradient(160deg, #fff, #effaf0); }
+.exercicio.feito .ex-icone { background: #dff3e2; }
+.ex-corpo { animation: abre .3s ease both; }
+@keyframes abre { from { opacity: 0; transform: translateY(-6px); } }
+.btn.fiz { width: 100%; margin-top: 10px; background: #fff; border: 2px solid var(--verde); color: #1d6b14; font-weight: 800; }
+.fiz-ok { margin: 10px 0 0; text-align: center; font-weight: 800; color: #1d6b14; background: #e3f6df; border-radius: 12px; padding: 10px; }
+.fiz-ok.agora { animation: festa .7s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes festa { from { transform: scale(.6); opacity: 0; } }
+.guiado-titulo { animation: abre .35s ease both; }
+
+/* ---- Movimento leve no app todo ---- */
+main section > .cartao, main section > div > .cartao { animation: surgir .45s ease both; }
+main section > .cartao:nth-of-type(2) { animation-delay: .05s; } main section > .cartao:nth-of-type(3) { animation-delay: .1s; } main section > .cartao:nth-of-type(n+4) { animation-delay: .15s; }
+.btn:active, .opcao:active, .filtros button:active { transform: scale(.97); }
+.btn, .opcao { transition: transform .12s, box-shadow .2s, background .2s; }
+
+/* ---- Mapa com movimento: as linhas se desenham, o coração bate ---- */
+.ligacao[pathLength] { stroke-dasharray: 1; stroke-dashoffset: 1; animation: desenha .8s ease-out forwards; }
+.ligacao.parecida { animation: aparece .6s .5s both; }
+@keyframes desenha { to { stroke-dashoffset: 0; } }
+@keyframes aparece { from { opacity: 0; } }
+.rotulo-ligacao { animation: aparece .4s 1s both; }
+.rotulo-ligacao .estrela-lig { transform-box: fill-box; transform-origin: center; animation: bate 1.4s ease-in-out infinite; }
+@keyframes bate { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.25); } 30% { transform: scale(1); } 45% { transform: scale(1.15); } }
+.ligacao.raro { animation: desenha .8s ease-out forwards, raro-brilha 2.4s 1.2s ease-in-out infinite; }
+@keyframes raro-brilha { 50% { filter: drop-shadow(0 0 7px rgba(155,107,255,.95)); } }
+.bolinha.sel .bolinha-anim circle:first-child { animation: anel 1.6s ease-in-out infinite; }
+@keyframes anel { 50% { stroke-width: 6; } }
+/* corrente: cada elo aparece em sequência e o coração bate */
+.corrente-item { animation: surgir .4s both; }
+.elo.principal b { animation: bate-leve 1.8s ease-in-out infinite; }
+@keyframes bate-leve { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.06); } 24% { transform: scale(1); } }
+.seu-lugar { animation: surgir .5s .15s both; }
+.seu-lugar strong .estrela-vermelha { display: inline-block; animation: bate 1.6s ease-in-out infinite; }
+.selo-raro { background-size: 200% 100%; background-image: linear-gradient(110deg, #6a2fd6 0%, #9b6bff 40%, #d9c6ff 50%, #9b6bff 60%, #6a2fd6 100%); animation: brilho-raro 3s linear infinite; }
+@keyframes brilho-raro { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

@@ -75,7 +75,7 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
               opacity={sel ? 0 : 1}
             />
           ))}
-          {mapa.ligacoes.map((l) => {
+          {mapa.ligacoes.map((l, i) => {
             const a = pos.get(l.a.id)!, b = pos.get(l.b.id)!;
             const apagada = sel && l.a.id !== sel && l.b.id !== sel;
             return (
@@ -87,6 +87,7 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
                 y2={b.y}
                 className={`ligacao ${l.principal ? 'principal' : l.nivel}`}
                 opacity={apagada ? 0 : 1}
+                {...(l.principal || l.nivel !== 'parecida' ? { pathLength: 1, style: { animationDelay: `${300 + i * 12}ms` } } : {})}
               />
             );
           })}

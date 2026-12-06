@@ -5,6 +5,38 @@ import { ANTES_DE_CANTAR, COMIDA_AMIGA, DIA_DA_APRESENTACAO, GRIPADO, MITOS, NO_
 import { AQUECIMENTO_RAPIDO, BASE_NAIPE, EXERCICIOS, exercicioPorId, GRUPOS, type Exercicio } from '../features/voz/exercicios';
 import { tocarAcorde, tocarSequencia } from '../features/voz/som';
 
+/** Um desenho para cada exercício: ajuda a achar e lembrar. */
+const ICONE: Record<string, string> = {
+  alongar: '🙆', bocejo: '🥱', respiracao: '🎈', cachorrinho: '🐶', vela: '🕯️', 'messa-di-voce': '📈', humming: '🐝',
+  'vibrar-labios': '🛵', lingua: '👅', sirene: '🚑', canudo: '🥤', mastigar: '🍬', 'escala-3': '🪜', escala: '🪜',
+  'nota-longa': '➖', ataque: '🎯', arpejo: '🎼', unissono: '🤝', acorde: '🎹', caretas: '🦁', postura: '🧍',
+  'flor-vela': '🌸', 'livro-barriga': '📖', 'contar-folego': '🔢', 'ss-zz': '🐍', risada: '🎅', sino: '🔔',
+  vogais: '🅰️', cavalinho: '🐴', 'trava-lingua': '🐭', 'boca-exagerada': '👄', 'pa-ta-ca': '🥁', eco: '⛰️',
+  'escala-desce': '⬇️', 'escala-8': '🎢', 'ouvir-vizinho': '👂', 'respirar-juntos': '🫁',
+};
+const iconeDe = (e: Exercicio) => ICONE[e.id] ?? '🎵';
+
+/** "Fiz!": guarda no aparelho quais exercícios a pessoa fez em cada dia (nada vai para a internet). */
+const CHAVE_FEITOS = 'coral:feitos';
+const hojeStr = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+function lerFeitos(): Record<string, string[]> {
+  try {
+    return JSON.parse(localStorage.getItem(CHAVE_FEITOS) ?? '{}') as Record<string, string[]>;
+  } catch {
+    return {};
+  }
+}
+function sequencia(f: Record<string, string[]>): number {
+  const d = new Date();
+  if (!f[hojeStr(d)]?.length) d.setDate(d.getDate() - 1); // ainda dá tempo de fazer hoje
+  let n = 0;
+  while (f[hojeStr(d)]?.length) {
+    n++;
+    d.setDate(d.getDate() - 1);
+  }
+  return n;
+}
+
 export default function Exercicios({ destaque, voz }: { destaque?: string; voz?: Naipe }) {
   const [naipe, setNaipe] = useState<Naipe>(voz ?? 'soprano');
   const [aba, setAba] = useState<'exercicios' | 'cuidados'>('exercicios');
@@ -12,6 +44,26 @@ export default function Exercicios({ destaque, voz }: { destaque?: string; voz?:
   const [aberto, setAberto] = useState<string | null>(destaque ?? null);
   const [filtro, setFiltro] = useState<string>('todos');
   const [guiado, setGuiado] = useState<number | null>(null);
+  const [feitos, setFeitos] = useState(lerFeitos);
+  const [acabou, setAcabou] = useState<string | null>(null);
+  const hoje = feitos[hojeStr()] ?? [];
+  const seq = sequencia(feitos);
+  function marcar(ids: string[]) {
+    const f = { ...lerFeitos() };
+    const dia = new Set(f[hojeStr()] ?? []);
+    ids.forEach((i) => dia.add(i));
+    f[hojeStr()] = [...dia];
+    // guarda só as últimas 8 semanas
+    const limite = new Date();
+    limite.setDate(limite.getDate() - 56);
+    for (const k of Object.keys(f)) {
+      const [a, m, d] = k.split('-').map(Number);
+      if (new Date(a!, m! - 1, d!) < limite) delete f[k];
+    }
+    localStorage.setItem(CHAVE_FEITOS, JSON.stringify(f));
+    setFeitos(f);
+  }
+  const doDia = EXERCICIOS[Math.floor(Date.now() / 86400000) % EXERCICIOS.length]!;
   const parar = useRef(false);
   const refDestaque = useRef<HTMLDivElement>(null);
   useEffect(() => refDestaque.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), []);
@@ -65,18 +117,34 @@ export default function Exercicios({ destaque, voz }: { destaque?: string; voz?:
     </span>
   );
 
+  const botaoFiz = (e: Exercicio) =>
+    hoje.includes(e.id) ? (
+      <p className={`fiz-ok ${acabou === e.id ? 'agora' : ''}`}>🌟 Feito hoje! Sua voz agradece.</p>
+    ) : (
+      <button className="btn fiz" onClick={() => { parar.current = true; marcar([e.id]); setAcabou(e.id); }}>
+        ✓ Fiz!
+      </button>
+    );
+
   const cartao = (e: Exercicio) => {
     const ab = aberto === e.id;
+    const feito = hoje.includes(e.id);
     return (
-      <div key={e.id} ref={e.id === destaque ? refDestaque : undefined} className={`cartao exercicio ${e.id === destaque ? 'destaque' : ''} ${ab ? 'aberto' : ''}`}>
+      <div key={e.id} id={`ex-${e.id}`} ref={e.id === destaque ? refDestaque : undefined} className={`cartao exercicio ${e.id === destaque ? 'destaque' : ''} ${ab ? 'aberto' : ''} ${feito ? 'feito' : ''}`}>
         <button className="ex-topo" onClick={() => setAberto(ab ? null : e.id)}>
-          <span>
+          <span className="ex-icone" aria-hidden>{feito ? '✅' : iconeDe(e)}</span>
+          <span className="ex-nome">
             <strong>{e.nome}</strong>
             {selos(e)}
           </span>
           <span className="ex-seta">{ab ? '▲' : '▼'}</span>
         </button>
-        {ab && corpo(e)}
+        {ab && (
+          <div className="ex-corpo">
+            {corpo(e)}
+            {botaoFiz(e)}
+          </div>
+        )}
       </div>
     );
   };
@@ -97,7 +165,36 @@ export default function Exercicios({ destaque, voz }: { destaque?: string; voz?:
 
       {aba === 'exercicios' ? (
         <>
-          <p className="sub">{EXERCICIOS.length} exercícios simples para fazer em casa ou no ensaio. Escolha a sua voz: o app toca as notas na altura certa para você. Toque num exercício para ver o passo a passo.</p>
+          <div className="ex-placar">
+            <div>
+              <b className={seq > 0 ? 'fogo' : ''}>🔥 {seq}</b>
+              <small>{seq === 1 ? 'dia seguido' : 'dias seguidos'}</small>
+            </div>
+            <div>
+              <b>✅ {hoje.length}</b>
+              <small>{hoje.length === 1 ? 'feito hoje' : 'feitos hoje'}</small>
+            </div>
+            <div>
+              <b>🎵 {EXERCICIOS.length}</b>
+              <small>exercícios</small>
+            </div>
+          </div>
+          <p className="sub">
+            {seq >= 3
+              ? `Que firmeza! ${seq} dias seguidos cuidando da voz. 💪`
+              : hoje.length
+                ? 'Muito bem! Cada exercício conta. Volte amanhã para manter o fogo aceso 🔥'
+                : 'Uns minutinhos por dia já fazem diferença. Toque em um exercício, faça e marque "Fiz!".'}
+          </p>
+          <button className="cartao ex-do-dia" onClick={() => { setFiltro('todos'); setAberto(doDia.id); setTimeout(() => document.getElementById(`ex-${doDia.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); }}>
+            <span className="ex-do-dia-icone">{iconeDe(doDia)}</span>
+            <span>
+              <small>✨ Exercício do dia</small>
+              <strong>{doDia.nome}</strong>
+              <em>{doDia.objetivo}</em>
+            </span>
+          </button>
+          <p className="sub">Escolha a sua voz: o app toca as notas na altura certa para você.</p>
           <div className="opcoes quatro">
             {ORDEM_PALCO.map((n) => (
               <button key={n} className={`opcao ${n} ${naipe === n ? 'sel' : ''}`} onClick={() => setNaipe(n)}>
@@ -126,7 +223,9 @@ export default function Exercicios({ destaque, voz }: { destaque?: string; voz?:
               <div className="guiado-barra">
                 <i style={{ width: `${((guiado + 1) / passosGuiado.length) * 100}%` }} />
               </div>
-              <h3>{passosGuiado[guiado]!.nome}</h3>
+              <h3 key={guiado} className="guiado-titulo">
+                <span className="ex-do-dia-icone">{iconeDe(passosGuiado[guiado]!)}</span> {passosGuiado[guiado]!.nome}
+              </h3>
               {corpo(passosGuiado[guiado]!)}
               <div className="guiado-botoes">
                 {guiado > 0 && (
@@ -134,7 +233,7 @@ export default function Exercicios({ destaque, voz }: { destaque?: string; voz?:
                     ‹ Voltar
                   </button>
                 )}
-                <button className="btn primario" onClick={() => { parar.current = true; setGuiado(guiado + 1); }}>
+                <button className="btn primario" onClick={() => { parar.current = true; if (guiado + 1 === passosGuiado.length) marcar(passosGuiado.map((x) => x.id)); setGuiado(guiado + 1); }}>
                   {guiado + 1 === passosGuiado.length ? 'Terminar ✓' : 'Próximo ›'}
                 </button>
               </div>
@@ -143,7 +242,7 @@ export default function Exercicios({ destaque, voz }: { destaque?: string; voz?:
             <div className="cartao aquec-fim">
               <p className="fim-emoji">🎉</p>
               <h3>Voz aquecida!</h3>
-              <p className="sub">Agora sim: pronto para cantar. Bom ensaio!</p>
+              <p className="sub">Agora sim: pronto para cantar. Bom ensaio!{seq > 1 ? ` 🔥 ${seq} dias seguidos!` : ''}</p>
               <button className="btn" onClick={() => setGuiado(null)}>
                 Fechar
               </button>
