@@ -1,4 +1,7 @@
-import type { Naipe, Resultado } from './classificar';
+import type { Naipe, Resultado, TipoVoz } from './classificar';
+
+/** O coral trabalha com 6 vozes (decisão do Luciano, 2026-12-06). */
+export type Voz = TipoVoz;
 
 export interface Membro {
   id: string;
@@ -18,11 +21,13 @@ export interface Membro {
 }
 
 /** Ordem no palco, da esquerda para a direita de quem olha o coro. */
-export const ORDEM_PALCO: Naipe[] = ['soprano', 'contralto', 'tenor', 'baixo'];
-export const NOME_NAIPE: Record<Naipe, string> = {
+export const ORDEM_PALCO: Voz[] = ['soprano', 'mezzo', 'contralto', 'tenor', 'baritono', 'baixo'];
+export const NOME_NAIPE: Record<Voz, string> = {
   soprano: 'Sopranos',
+  mezzo: 'Mezzos',
   contralto: 'Contraltos',
   tenor: 'Tenores',
+  baritono: 'Barítonos',
   baixo: 'Baixos',
 };
 
@@ -39,12 +44,13 @@ export interface Coleta {
 /** Arredonda as alturas para guardar pouco no banco (0,05 semitom = 5 cents, bem abaixo do que o ouvido percebe). */
 export const compactar = (xs: number[]) => xs.map((x) => Math.round(x * 20) / 20);
 
-export const NAIPE_SINGULAR: Record<Naipe, string> = { soprano: 'Soprano', contralto: 'Contralto', tenor: 'Tenor', baixo: 'Baixo' };
+export const NAIPE_SINGULAR: Record<Voz, string> = { soprano: 'Soprano', mezzo: 'Mezzo-soprano', contralto: 'Contralto', tenor: 'Tenor', baritono: 'Barítono', baixo: 'Baixo' };
 
-export const naipeDe = (m: Membro): Naipe | undefined => m.naipeConfirmado ?? m.resultado?.naipe;
+/** A voz da pessoa (uma das 6). */
+export const naipeDe = (m: Membro): Voz | undefined => m.resultado?.tipo;
 
 export interface Grupo {
-  naipe: Naipe;
+  naipe: Voz;
   membros: Membro[]; // já na ordem sugerida para ficarem lado a lado
   subdivisao?: { primeira: Membro[]; segunda: Membro[] }; // 1ª (mais aguda) e 2ª (mais grave)
 }
@@ -97,7 +103,7 @@ export function agrupar(membros: Membro[]): { grupos: Grupo[]; alertas: Alerta[]
  * - quem está "na fronteira" com o naipe vizinho fica longe da divisa, para não ser puxado;
  * - quem ainda tem afinação insegura fica entre duas pessoas firmes (âncoras), nunca ao lado de outro inseguro.
  */
-function ordenarLadoALado(ms: Membro[], naipe: Naipe, alertas: Alerta[]): Membro[] {
+function ordenarLadoALado(ms: Membro[], naipe: Voz, alertas: Alerta[]): Membro[] {
   const i = ORDEM_PALCO.indexOf(naipe);
   const esquerda = ORDEM_PALCO[i - 1];
   const direita = ORDEM_PALCO[i + 1];
@@ -139,11 +145,8 @@ function ordenarLadoALado(ms: Membro[], naipe: Naipe, alertas: Alerta[]): Membro
   return [...fronteiraDir, ...meio, ...fronteiraEsq];
 }
 
-function fronteiraCom(m: Membro, vizinho: Naipe | undefined): boolean {
-  if (!vizinho || !m.resultado?.fronteira) return false;
-  const f = m.resultado.fronteira;
-  const mapa: Record<string, Naipe> = { mezzo: m.resultado.naipe === 'soprano' ? 'contralto' : 'soprano', baritono: m.resultado.naipe === 'tenor' ? 'baixo' : 'tenor' };
-  return (mapa[f] ?? f) === vizinho;
+function fronteiraCom(m: Membro, vizinho: Voz | undefined): boolean {
+  return !!vizinho && m.resultado?.fronteira === vizinho;
 }
 
 function vizinhoFirme(fila: Membro[], m: Membro, ancoras: Membro[]): string | undefined {

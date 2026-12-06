@@ -10,6 +10,8 @@
   --soprano: #e0457b;
   --contralto: #8a56d6;
   --tenor: #1f8fd6;
+  --mezzo: #e0702f;
+  --baritono: #0f9a8e;
   --baixo: #2e9b3a;
   --raio: 18px;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -83,7 +85,7 @@ main { padding: 16px; max-width: 640px; margin: 0 auto; }
 .quem { color: var(--suave); font-weight: 600; margin: 0 0 4px; }
 
 .opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.opcoes.quatro { grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+.opcoes.quatro { grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
 .opcao { border: 2px solid var(--borda); background: #fff; border-radius: 14px; padding: 14px 4px; font-weight: 600; font-size: 0.9rem; }
 .opcao.sel { border-color: var(--marinho); background: #e8f1fb; color: var(--marinho); }
 .opcao.soprano.sel { border-color: var(--soprano); background: #fde9ef; color: var(--soprano); }
@@ -488,3 +490,27 @@ details.tecnico[open] summary { margin-bottom: 8px; }
 .tabela-vozes td:last-child { text-align: right; white-space: nowrap; font-weight: 700; color: var(--marinho); }
 .tabela-vozes tr.eu td { background: #fff4cc; }
 .conheca-fecho { font-weight: 800; font-size: 1.05rem; color: var(--marinho); }
+.onde-canta { display: inline-block; margin: 2px 0 8px; padding: 5px 12px; border-radius: 99px; background: var(--marinho); color: #fff; font-weight: 700; font-size: .92rem; }
+.onde-canta-texto { background: #eef3fa; border-radius: 12px; padding: 10px 12px; }
+.cartao-voz small + strong + small { font-size: .78rem; }
+
+/* 6 vozes */
+.opcao.mezzo.sel { border-color: var(--mezzo); background: #fdeee4; color: var(--mezzo); }
+.opcao.baritono.sel { border-color: var(--baritono); background: #e2f5f3; color: var(--baritono); }
+.chip-naipe.mezzo { border-color: var(--mezzo); }
+.chip-naipe.baritono { border-color: var(--baritono); }
+.avatar.mezzo { background: var(--mezzo); }
+.avatar.baritono { background: var(--baritono); }
+.resultado.mezzo { border-color: var(--mezzo); }
+.resultado.baritono { border-color: var(--baritono); }
+.coluna.mezzo { border-color: var(--mezzo); }
+.coluna.baritono { border-color: var(--baritono); }
+.grupo-parecido.mezzo { border-color: var(--mezzo); }
+.grupo-parecido.baritono { border-color: var(--baritono); }
+.etiqueta.mezzo { color: var(--mezzo); }
+.etiqueta.baritono { color: var(--baritono); }
+.lugar.mezzo { background: var(--mezzo); }
+.lugar.baritono { background: var(--baritono); }
+.conheca.mezzo { border-color: var(--mezzo); }
+.conheca.baritono { border-color: var(--baritono); }
+.resumo-naipes { grid-template-columns: repeat(3, 1fr); }

@@ -1,4 +1,5 @@
-import type { Membro } from './agrupar';
+import { NOME_NAIPE, type Membro } from './agrupar';
+import { NOME_TIPO } from './classificar';
 import type { Genero, TipoVoz } from './classificar';
 
 /**
@@ -262,4 +263,22 @@ export function fortesETreinar(m: Membro): { fortes: string[]; treinar: { texto:
   }
   if (!treinar.length) treinar.push({ texto: 'Manter a voz aquecida e saudável', exercicio: 'humming' });
   return { fortes: fortes.slice(0, 4), treinar: treinar.slice(0, 3) };
+}
+
+/**
+ * O app descobre 6 tipos de voz, mas o coral canta em 4 naipes.
+ * Quando o tipo não tem naipe próprio (mezzo, barítono), explica com quem a pessoa canta.
+ */
+export function ondeCanta(m: Membro): { curto: string; texto: string } | null {
+  const r = m.resultado;
+  if (!r || (r.tipo as string) === r.naipe) return null;
+  const tipo = NOME_TIPO[r.tipo];
+  const grupo = NOME_NAIPE[r.naipe].toLowerCase();
+  const masc = r.naipe === 'baixo' || r.naipe === 'tenor';
+  const art = masc ? 'os' : 'as';
+  const outro = r.tipo === 'baritono' ? (r.naipe === 'baixo' ? 'tenores' : 'baixos') : r.naipe === 'soprano' ? 'contraltos' : 'sopranos';
+  return {
+    curto: `Nas músicas a 4 vozes, você canta com ${art} ${grupo}`,
+    texto: `Muitas músicas de coral são escritas para 4 vozes: soprano, contralto, tenor e baixo. ${tipo} é uma voz do meio: nessas músicas, você reforça ${art} ${grupo}, porque sua voz ficou mais perto ${masc ? 'deles' : 'delas'}. Se precisar, também pode ajudar ${art} ${outro}.`,
+  };
 }

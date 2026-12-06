@@ -1,4 +1,4 @@
-import type { Naipe } from './classificar';
+import type { TipoVoz as Naipe } from './classificar';
 
 export interface Exercicio {
   id: string;
@@ -28,7 +28,7 @@ export const GRUPOS: { id: Grupo; nome: string }[] = [
 export const AQUECIMENTO_RAPIDO = ['alongar', 'respiracao', 'humming', 'vibrar-labios', 'sirene', 'escala-3'];
 
 /** Nota onde cada naipe começa os vocalizes (confortável, região média-grave). */
-export const BASE_NAIPE: Record<Naipe, number> = { soprano: 62, contralto: 57, tenor: 50, baixo: 45 };
+export const BASE_NAIPE: Record<Naipe, number> = { soprano: 62, mezzo: 59, contralto: 57, tenor: 50, baritono: 47, baixo: 45 };
 
 export const EXERCICIOS: Exercicio[] = [
   { id: 'alongar', nome: 'Soltar pescoço e ombros', objetivo: 'Tirar a tensão do corpo. Corpo duro deixa a voz dura.', passos: ['Gire os ombros para trás, devagar, 5 vezes.', 'Deite a cabeça para um lado, conte até 5, e depois para o outro.', 'Com as pontas dos dedos, massageie as bochechas e perto da orelha, onde a boca abre.'], certo: 'Você sente o pescoço e o rosto mais leves.', padrao: [], repeticoes: 0, grupo: 'relaxar' },

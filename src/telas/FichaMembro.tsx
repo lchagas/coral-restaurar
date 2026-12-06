@@ -1,9 +1,9 @@
-import { CONHECA, explicarVoz, fortesETreinar, SOBRE_O_TIPO, TABELA_VOZES } from '../features/voz/simples';
+import { CONHECA, explicarVoz, fortesETreinar, ondeCanta, SOBRE_O_TIPO, TABELA_VOZES } from '../features/voz/simples';
 import { exercicioPorId } from '../features/voz/exercicios';
 import { montarPalco, nivelProximidade } from '../features/voz/palco';
 import { useState } from 'react';
 import type { Tela } from '../App';
-import { naipeDe, NAIPE_SINGULAR, type Membro } from '../features/voz/agrupar';
+import { naipeDe, type Membro } from '../features/voz/agrupar';
 import { NOME_TIPO } from '../features/voz/classificar';
 import { ehSuper, matchesDe } from '../features/voz/matching';
 import { detalhesDoTeste, porQue } from '../features/voz/detalhes';
@@ -24,7 +24,8 @@ export function CartaoResultado({ membro }: { membro: Membro }) {
         {membro.nome}
         {membro.idade ? `, ${membro.idade} anos` : ''} · voz {membro.genero === 'feminino' ? 'feminina' : 'masculina'}
       </p>
-      <div className="naipe-grande">{NAIPE_SINGULAR[n]}</div>
+      <div className="naipe-grande">{NOME_TIPO[r.tipo]}</div>
+      {ondeCanta(membro) && <p className="onde-canta">🎵 {ondeCanta(membro)!.curto}</p>}
       <p className="tipo-simples">
         <strong>{SOBRE_O_TIPO[r.tipo].curto}.</strong> {SOBRE_O_TIPO[r.tipo].texto}
       </p>
@@ -60,6 +61,11 @@ export function VozExplicada({ membro, ir }: { membro: Membro; ir: (t: Tela) => 
         <p className="conheca-def">
           <strong>{nomeTipo}</strong> {k.definicao}
         </p>
+        {ondeCanta(membro) && (
+          <p className="onde-canta-texto">
+            <strong>🎵 {ondeCanta(membro)!.curto}.</strong> {ondeCanta(membro)!.texto}
+          </p>
+        )}
         <p>{fem ? 'Uma mulher' : 'Um homem'} {nomeTipo.toLowerCase()} geralmente tem:</p>
         <ul className="conheca-lista">
           {k.caracteristicas.map(([t, d]) => (

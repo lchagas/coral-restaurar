@@ -1,5 +1,4 @@
-import { naipeDe, NOME_NAIPE, ORDEM_PALCO, type Membro } from './agrupar';
-import type { Naipe } from './classificar';
+import { type Voz, naipeDe, NOME_NAIPE, ORDEM_PALCO, type Membro } from './agrupar';
 import { nomeNota } from './pitch';
 
 /**
@@ -30,7 +29,8 @@ function proximidade(d: number, limite: number): number {
 
 export function compararVozes(a: Membro, b: Membro): Match | null {
   const na = naipeDe(a), nb = naipeDe(b);
-  if (!na || na !== nb || !a.resultado || !b.resultado) return null;
+  // mesma voz ou vozes vizinhas do mesmo gênero (ex.: mezzo e contralto) podem dar match
+  if (!na || !nb || a.genero !== b.genero || !a.resultado || !b.resultado) return null;
   const ma = a.resultado.medidas, mb = b.resultado.medidas;
   const motivos: string[] = [];
   let pts = 0, max = 0;
@@ -85,7 +85,7 @@ export function matchesDe(m: Membro, todos: Membro[], minimo = 55): Match[] {
 }
 
 export interface GrupoParecido {
-  naipe: Naipe;
+  naipe: Voz;
   membros: Membro[];
   afinidade: number; // média dos pontos entre os pares do grupo
   motivo: string;

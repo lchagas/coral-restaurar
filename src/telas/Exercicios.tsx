@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NOME_NAIPE, ORDEM_PALCO } from '../features/voz/agrupar';
-import type { Naipe } from '../features/voz/classificar';
+import type { TipoVoz as Naipe } from '../features/voz/classificar';
 import { ANTES_DE_CANTAR, DIA_DA_APRESENTACAO, NO_DIA_A_DIA, type Cuidado } from '../features/voz/cuidados';
 import { AQUECIMENTO_RAPIDO, BASE_NAIPE, EXERCICIOS, exercicioPorId, GRUPOS, type Exercicio } from '../features/voz/exercicios';
 import { tocarAcorde, tocarSequencia } from '../features/voz/som';

@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { naipeDe, NAIPE_SINGULAR, NOME_NAIPE, type Membro } from '../features/voz/agrupar';
-import { NOME_TIPO, type Naipe } from '../features/voz/classificar';
+import { naipeDe, NOME_NAIPE, type Membro } from '../features/voz/agrupar';
+import { NOME_TIPO, type TipoVoz as Naipe } from '../features/voz/classificar';
 import { matchesDe } from '../features/voz/matching';
-import { CONHECA, COR_DA_VOZ, posicaoDaVoz } from '../features/voz/simples';
+import { CONHECA, COR_DA_VOZ, ondeCanta, posicaoDaVoz } from '../features/voz/simples';
 
 const VISUAL: Record<Naipe, { icone: string; cor1: string; cor2: string }> = {
   soprano: { icone: '🕊️', cor1: '#e0457b', cor2: '#f59bb8' },
+  mezzo: { icone: '🌸', cor1: '#d0611f', cor2: '#f4a261' },
   contralto: { icone: '🌿', cor1: '#6a3fb5', cor2: '#a77ce8' },
   tenor: { icone: '☀️', cor1: '#0f6fb8', cor2: '#4fb0ef' },
+  baritono: { icone: '🌳', cor1: '#0b7d73', cor2: '#3cc2b4' },
   baixo: { icone: '⛰️', cor1: '#1f7a2b', cor2: '#5cc06a' },
 };
 
@@ -93,6 +95,20 @@ async function gerarImagem(m: Membro, n: Naipe, todos: Membro[]): Promise<Blob |
     for (const l of quebrar(c, `${nomeTipo} ${k.definicao}`, larg)) {
       c.fillText(l, W / 2, y);
       y += 50;
+    }
+    const onde = ondeCanta(m);
+    if (onde) {
+      y += 14;
+      c.font = `bold 36px ${F}`;
+      const t = `🎵 ${onde.curto}`;
+      const w = Math.min(larg + 40, c.measureText(t).width + 60);
+      c.fillStyle = v.cor1;
+      caixa(c, W / 2 - w / 2, y - 44, w, 64, 32);
+      c.fill();
+      c.fillStyle = '#fff';
+      c.fillText(t, W / 2, y, larg + 10);
+      y += 50;
+      c.fillStyle = '#10223f';
     }
 
     // régua grave -> agudo
@@ -242,7 +258,7 @@ export function CartaoVoz({ membro, todos = [] }: { membro: Membro; todos?: Memb
   async function compartilhar() {
     setMsg('');
     const blob = await gerarImagem(membro, n!, todos);
-    const texto = `🎉 ${membro.nome.split(' ')[0]}, você descobriu a sua voz: ${NAIPE_SINGULAR[n!]}! Que alegria ter você no Coral Restaurar. 🎶`;
+    const texto = `🎉 ${membro.nome.split(' ')[0]}, você descobriu a sua voz: ${NOME_TIPO[membro.resultado!.tipo]}! Que alegria ter você no Coral Restaurar. 🎶`;
     if (blob) {
       const arq = new File([blob], `voz-${membro.nome}.png`, { type: 'image/png' });
       if (navigator.canShare?.({ files: [arq] })) {
@@ -268,7 +284,8 @@ export function CartaoVoz({ membro, todos = [] }: { membro: Membro; todos?: Memb
       <span className="cv-icone">{v.icone}</span>
       <div>
         <small>{membro.nome}</small>
-        <strong>{NAIPE_SINGULAR[n]}</strong>
+        <strong>{NOME_TIPO[membro.resultado.tipo]}</strong>
+        {ondeCanta(membro) && <small>🎵 a 4 vozes: com {membro.genero === 'feminino' ? 'as' : 'os'} {NOME_NAIPE[membro.resultado.naipe].toLowerCase()}</small>}
       </div>
       <button className="cv-botao" onClick={() => void compartilhar()}>
         📤 Enviar cartão

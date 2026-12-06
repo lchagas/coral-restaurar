@@ -1,5 +1,4 @@
-import { naipeDe, ORDEM_PALCO, type Membro } from './agrupar';
-import type { Naipe } from './classificar';
+import { type Voz, naipeDe, ORDEM_PALCO, type Membro } from './agrupar';
 import { compararVozes, SUPER_MATCH } from './matching';
 
 /**
@@ -26,7 +25,7 @@ export function nivelProximidade(pontos: number | null | undefined): Nivel {
 
 export interface Lugar {
   membro: Membro;
-  naipe: Naipe;
+  naipe: Voz;
   coluna: number; // 0 = esquerda do palco (vista da plateia)
   fileira: number; // 0 = fileira de trás
 }
@@ -53,11 +52,8 @@ function tabela(ms: Membro[]): number[][] {
   return ms.map((a, i) => ms.map((b, j) => (i === j ? 0 : (compararVozes(a, b)?.pontos ?? 0))));
 }
 
-function fronteiraCom(m: Membro, vizinho: Naipe | undefined): boolean {
-  if (!vizinho || !m.resultado?.fronteira) return false;
-  const f = m.resultado.fronteira;
-  const mapa: Record<string, Naipe> = { mezzo: m.resultado.naipe === 'soprano' ? 'contralto' : 'soprano', baritono: m.resultado.naipe === 'tenor' ? 'baixo' : 'tenor' };
-  return (mapa[f] ?? f) === vizinho;
+function fronteiraCom(m: Membro, vizinho: Voz | undefined): boolean {
+  return !!vizinho && m.resultado?.fronteira === vizinho;
 }
 
 /**
@@ -66,7 +62,7 @@ function fronteiraCom(m: Membro, vizinho: Naipe | undefined): boolean {
  *  + quem ainda está inseguro na afinação fica ao lado de quem segura bem;
  *  - quem tem voz "entre dois naipes" não fica na divisa com o naipe vizinho, para não ser puxado para a outra linha.
  */
-export function ordenarNaipe(ms: Membro[], naipe: Naipe): Membro[] {
+export function ordenarNaipe(ms: Membro[], naipe: Voz): Membro[] {
   const n = ms.length;
   if (n <= 2) return [...ms];
   const p = tabela(ms);

@@ -1,5 +1,5 @@
 import { NAIPE_SINGULAR } from '../features/voz/agrupar';
-import type { Naipe } from '../features/voz/classificar';
+import type { TipoVoz as Naipe } from '../features/voz/classificar';
 import { nomeNota } from '../features/voz/pitch';
 
 const BRANCAS = [0, 2, 4, 5, 7, 9, 11];
@@ -7,8 +7,8 @@ const INICIO = 36; // Dó1 (C2)
 const FIM = 84; // Dó5 (C6)
 
 /** Faixa típica de cada naipe num coro amador (MIDI). */
-export const FAIXA_NAIPE: Record<Naipe, [number, number]> = { soprano: [60, 81], contralto: [53, 74], tenor: [48, 69], baixo: [40, 62] };
-const COR: Record<Naipe, string> = { soprano: '#e0457b', contralto: '#8a56d6', tenor: '#1f8fd6', baixo: '#2e9b3a' };
+export const FAIXA_NAIPE: Record<Naipe, [number, number]> = { soprano: [60, 81], mezzo: [57, 77], contralto: [53, 74], tenor: [48, 69], baritono: [45, 65], baixo: [40, 62] };
+const COR: Record<Naipe, string> = { soprano: '#e0457b', mezzo: '#e0702f', contralto: '#8a56d6', tenor: '#1f8fd6', baritono: '#0f9a8e', baixo: '#2e9b3a' };
 
 /**
  * Teclado de piano (SVG leve, sem imagem) mostrando:

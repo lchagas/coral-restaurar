@@ -1,5 +1,4 @@
-import { naipeDe, ORDEM_PALCO, type Membro } from './agrupar';
-import type { Naipe } from './classificar';
+import { type Voz, naipeDe, ORDEM_PALCO, type Membro } from './agrupar';
 import { compararVozes, SUPER_MATCH } from './matching';
 import { PODE_PERTO } from './palco';
 
@@ -17,7 +16,7 @@ export const NOME_FORMACAO: Record<Formacao, string> = {
 
 export interface Bolinha {
   membro: Membro;
-  naipe: Naipe;
+  naipe: Voz;
   x: number;
   y: number;
 }
@@ -28,7 +27,7 @@ export interface Ligacao {
   super: boolean;
 }
 export interface Setor {
-  naipe: Naipe;
+  naipe: Voz;
   x: number;
   y: number;
   w: number;
@@ -55,9 +54,9 @@ const AREA = (2.9 * RAIO) ** 2; // espaço de cada pessoa no palco
 const TOPO = 16; // espaço do nome do naipe
 
 /** Divide o palco em setores com área proporcional ao número de pessoas. */
-function setores(contagem: Record<Naipe, number>, formacao: Formacao): { sets: Setor[]; W: number; H: number } {
+function setores(contagem: Record<Voz, number>, formacao: Formacao): { sets: Setor[]; W: number; H: number } {
   const total = ORDEM_PALCO.reduce((s, n) => s + contagem[n], 0);
-  const faixa = (naipes: Naipe[], y: number, h: number, W: number): Setor[] => {
+  const faixa = (naipes: Voz[], y: number, h: number, W: number): Setor[] => {
     const ns = naipes.filter((n) => contagem[n] > 0);
     const larg = ns.map((n) => Math.max(2.8 * RAIO, (contagem[n] * AREA) / (h - TOPO)));
     const soma = larg.reduce((s, w) => s + w, 0);
@@ -71,7 +70,7 @@ function setores(contagem: Record<Naipe, number>, formacao: Formacao): { sets: S
     });
   };
   const W = 360;
-  const tras: Naipe[] = ['tenor', 'baixo'], frente: Naipe[] = ['soprano', 'contralto'];
+  const tras: Voz[] = ['tenor', 'baritono', 'baixo'], frente: Voz[] = ['soprano', 'mezzo', 'contralto'];
   const nT = tras.reduce((s, n) => s + contagem[n], 0), nF = frente.reduce((s, n) => s + contagem[n], 0);
   if (formacao === 'frente-tras' && nT > 0 && nF > 0) {
     const hT = Math.max(3.4 * RAIO + TOPO, (nT * AREA) / W + TOPO);
@@ -88,7 +87,7 @@ export function montarMapa(membros: Membro[], formacao: Formacao = 'frente-tras'
   const ms = membros.filter((m) => naipeDe(m) && m.resultado);
   const n = ms.length;
   const r = RAIO;
-  const contagem = Object.fromEntries(ORDEM_PALCO.map((x) => [x, ms.filter((m) => naipeDe(m) === x).length])) as Record<Naipe, number>;
+  const contagem = Object.fromEntries(ORDEM_PALCO.map((x) => [x, ms.filter((m) => naipeDe(m) === x).length])) as Record<Voz, number>;
   const { sets, W, H } = setores(contagem, formacao);
   const setorDe = new Map(sets.map((s) => [s.naipe, s]));
 

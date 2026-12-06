@@ -5,7 +5,7 @@ import { matchesDe } from '../features/voz/matching';
 import { montarMapa, NOME_FORMACAO, type Formacao } from '../features/voz/mapa';
 import { frasePar, montarPalco, nivelProximidade } from '../features/voz/palco';
 
-const COR: Record<string, string> = { soprano: 'var(--soprano)', contralto: 'var(--contralto)', tenor: 'var(--tenor)', baixo: 'var(--baixo)' };
+const COR: Record<string, string> = { soprano: 'var(--soprano)', mezzo: 'var(--mezzo)', contralto: 'var(--contralto)', tenor: 'var(--tenor)', baritono: 'var(--baritono)', baixo: 'var(--baixo)' };
 const curto = (nome: string) => {
   const p = nome.split(' ')[0]!;
   return p.length > 8 ? `${p.slice(0, 7)}.` : p;
