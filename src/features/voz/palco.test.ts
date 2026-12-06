@@ -58,13 +58,13 @@ describe('mapa do palco', () => {
 
 import { montarMapa } from './mapa';
 describe('mapa de bolinhas', () => {
-  it('ninguém fica em cima de ninguém e cada um fica no setor do naipe', () => {
+  it('ninguém fica em cima de ninguém e cada um fica no setor do seu grupo', () => {
     for (const f of ['frente-tras', 'blocos'] as const) {
       const m = montarMapa(coral40(), f);
       expect(m.bolinhas).toHaveLength(40);
       for (let i = 0; i < m.bolinhas.length; i++) {
         const b = m.bolinhas[i]!;
-        const s = m.setores.find((x) => x.naipe === b.naipe)!;
+        const s = m.setores.find((x) => x.naipe === b.setor)!;
         expect(b.x).toBeGreaterThanOrEqual(s.x);
         expect(b.x).toBeLessThanOrEqual(s.x + s.w);
         for (let j = i + 1; j < m.bolinhas.length; j++) {
@@ -81,5 +81,25 @@ describe('mapa de bolinhas', () => {
     const d = (a: string, b: string) => Math.hypot(p(a).x - p(b).x, p(a).y - p(b).y);
     expect(d('Maria', 'Paula')).toBeLessThan(d('Maria', 'Ana'));
     expect(m.ligacoes.some((l) => l.super)).toBe(true);
+  });
+});
+
+import { filasDoCoral, lugarNaFila } from './palco';
+describe('ordem no palco', () => {
+  it('dentro do grupo, do mais agudo (esquerda) ao mais grave (direita)', () => {
+    for (const fila of filasDoCoral(coral40()))
+      for (const g of fila) {
+        const c = g.ordem.map((m) => m.resultado!.medidas.centro);
+        expect(c[0]!).toBeGreaterThanOrEqual(c[c.length - 1]!);
+      }
+  });
+  it('barítono sozinho fica colado no grupo mais parecido e entre duas pessoas', () => {
+    const coro = [pessoa('Tiago', 59, 3, 'masculino'), pessoa('Tomé', 60, 3, 'masculino'), pessoa('Beto', 47, 3, 'masculino'), pessoa('Bruno', 46, 3, 'masculino')];
+    const bar = pessoa('Pedro', 54, 3, 'masculino');
+    expect(bar.resultado!.tipo).toBe('baritono');
+    const l = lugarNaFila([...coro, bar], bar)!;
+    expect(l.colado).toBe(true);
+    expect(l.grupo).toBe(bar.resultado!.naipe);
+    expect(l.antes && l.depois).toBeTruthy();
   });
 });

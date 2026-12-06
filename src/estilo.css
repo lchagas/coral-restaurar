@@ -543,3 +543,20 @@ details.tecnico[open] summary { margin-bottom: 8px; }
 .rv-faixa small { font-size: .8rem; }
 .cv-botoes { display: flex; gap: 8px; width: 100%; flex-wrap: wrap; }
 .cv-botoes .cv-botao { flex: 1; min-width: 140px; }
+
+.seu-lugar { display: flex; flex-direction: column; gap: 3px; margin: 4px 0 10px; padding: 10px 12px; border-radius: 12px; background: #e6f2ec; border-left: 4px solid var(--verde, #2a9d6f); }
+.seu-lugar strong { color: var(--marinho); }
+.seu-lugar span { font-size: .92rem; color: #33445e; }
+
+.fila-palco { fill: none; stroke: #10223f; stroke-width: 2; stroke-dasharray: 2 5; stroke-linecap: round; opacity: .55; }
+.ordem-palco .fila-lista { margin: 10px 0; }
+.fila-titulo { display: block; font-weight: 700; color: var(--marinho); margin-bottom: 6px; }
+.fila-nomes { display: flex; flex-wrap: wrap; gap: 4px 0; align-items: center; }
+.fila-nomes > span { display: inline-flex; align-items: center; }
+.fila-nomes i { color: #8a97ab; font-style: normal; margin: 0 3px; }
+.chip-voz { border: 0; border-radius: 99px; padding: 4px 9px; font-size: .82rem; font-weight: 700; color: #fff; cursor: pointer; }
+.chip-voz.soprano { background: var(--soprano); } .chip-voz.mezzo { background: var(--mezzo); } .chip-voz.contralto { background: var(--contralto); }
+.chip-voz.tenor { background: var(--tenor); } .chip-voz.baritono { background: var(--baritono); } .chip-voz.baixo { background: var(--baixo); }
+.vozes-meio { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #d5dce7; }
+.vozes-meio h4 { margin: 0 0 6px; }
+.vozes-meio p { margin: 6px 0; font-size: .92rem; }

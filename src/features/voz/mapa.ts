@@ -1,11 +1,12 @@
 import { type Voz, naipeDe, ORDEM_PALCO, type Membro } from './agrupar';
 import { compararVozes, SUPER_MATCH } from './matching';
-import { PODE_PERTO } from './palco';
+import { filasDoCoral, gruposNoPalco, PODE_PERTO } from './palco';
 
 /**
- * Mapa de concerto: cada pessoa é uma bolinha dentro do setor do seu naipe.
- * Vozes parecidas se atraem (ficam coladas) e vozes diferentes ficam mais longe,
- * com uma simulação de "molas" bem leve e determinística (a mesma entrada dá o mesmo mapa).
+ * Mapa de concerto: cada pessoa é uma bolinha dentro do setor do seu grupo de voz.
+ * Os grupos ficam do mais agudo (esquerda) ao mais grave (direita) e, dentro de cada um,
+ * as pessoas seguem a ordem do palco: vozes parecidas lado a lado e quem é mais grave
+ * do lado do grupo mais grave.
  */
 
 export type Formacao = 'frente-tras' | 'blocos';
@@ -16,7 +17,8 @@ export const NOME_FORMACAO: Record<Formacao, string> = {
 
 export interface Bolinha {
   membro: Membro;
-  naipe: Voz;
+  naipe: Voz; // voz da pessoa (cor)
+  setor: Voz; // grupo onde fica no palco
   x: number;
   y: number;
 }
@@ -32,6 +34,7 @@ export interface Setor {
   y: number;
   w: number;
   h: number;
+  colados?: Voz; // mezzos/barítonos (poucos) colados neste grupo
 }
 export interface Mapa {
   largura: number;
@@ -40,15 +43,10 @@ export interface Mapa {
   bolinhas: Bolinha[];
   ligacoes: Ligacao[];
   setores: Setor[];
+  filas: string[][]; // ordem da esquerda para a direita, uma fila por gênero
 }
 
 export const RAIO = 19;
-
-function hash(s: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-  return ((h >>> 0) % 10000) / 10000;
-}
 
 const AREA = (2.9 * RAIO) ** 2; // espaço de cada pessoa no palco
 const TOPO = 16; // espaço do nome do naipe
@@ -56,9 +54,18 @@ const TOPO = 16; // espaço do nome do naipe
 /** Divide o palco em setores com área proporcional ao número de pessoas. */
 function setores(contagem: Record<Voz, number>, formacao: Formacao): { sets: Setor[]; W: number; H: number } {
   const total = ORDEM_PALCO.reduce((s, n) => s + contagem[n], 0);
+  // linhas de bolinhas que cabem num setor e a largura mínima para não encostar
+  const linhas = (h: number, k: number) => Math.max(1, Math.min(k, Math.floor((h - TOPO) / (2 * RAIO + 10))));
+  const minimo = (h: number, k: number) => Math.max(2.8 * RAIO, Math.ceil(k / linhas(h, k)) * (2 * RAIO + 8));
+  /** Altura da faixa: cresce até todo mundo caber na largura do palco. */
+  const alturaQueCabe = (naipes: Voz[], h0: number, W: number) => {
+    let h = h0;
+    while (naipes.reduce((s, n) => s + (contagem[n] ? minimo(h, contagem[n]) : 0), 0) > W && h < 2000) h += 4;
+    return h;
+  };
   const faixa = (naipes: Voz[], y: number, h: number, W: number): Setor[] => {
     const ns = naipes.filter((n) => contagem[n] > 0);
-    const larg = ns.map((n) => Math.max(2.8 * RAIO, (contagem[n] * AREA) / (h - TOPO)));
+    const larg = ns.map((n) => Math.max(minimo(h, contagem[n]), (contagem[n] * AREA) / (h - TOPO)));
     const soma = larg.reduce((s, w) => s + w, 0);
     const f = soma < W ? W / soma : 1;
     let x = 0;
@@ -73,12 +80,12 @@ function setores(contagem: Record<Voz, number>, formacao: Formacao): { sets: Set
   const tras: Voz[] = ['tenor', 'baritono', 'baixo'], frente: Voz[] = ['soprano', 'mezzo', 'contralto'];
   const nT = tras.reduce((s, n) => s + contagem[n], 0), nF = frente.reduce((s, n) => s + contagem[n], 0);
   if (formacao === 'frente-tras' && nT > 0 && nF > 0) {
-    const hT = Math.max(3.4 * RAIO + TOPO, (nT * AREA) / W + TOPO);
-    const hF = Math.max(3.4 * RAIO + TOPO, (nF * AREA) / W + TOPO);
+    const hT = alturaQueCabe(tras, Math.max(3.4 * RAIO + TOPO, (nT * AREA) / W + TOPO), W);
+    const hF = alturaQueCabe(frente, Math.max(3.4 * RAIO + TOPO, (nF * AREA) / W + TOPO), W);
     const sets = [...faixa(tras, 0, hT, W), ...faixa(frente, hT, hF, W)];
     return { sets, W: Math.max(...sets.map((s) => s.x + s.w)), H: hT + hF };
   }
-  const H = Math.max(3.4 * RAIO + TOPO, (total * AREA) / W + TOPO);
+  const H = alturaQueCabe(ORDEM_PALCO, Math.max(3.4 * RAIO + TOPO, (total * AREA) / W + TOPO), W);
   const sets = faixa(ORDEM_PALCO, 0, H, W);
   return { sets, W: Math.max(...sets.map((s) => s.x + s.w)), H };
 }
@@ -87,11 +94,17 @@ export function montarMapa(membros: Membro[], formacao: Formacao = 'frente-tras'
   const ms = membros.filter((m) => naipeDe(m) && m.resultado);
   const n = ms.length;
   const r = RAIO;
-  const contagem = Object.fromEntries(ORDEM_PALCO.map((x) => [x, ms.filter((m) => naipeDe(m) === x).length])) as Record<Voz, number>;
+  const grupo = gruposNoPalco(ms);
+  const contagem = Object.fromEntries(ORDEM_PALCO.map((x) => [x, ms.filter((m) => grupo.get(m.id) === x).length])) as Record<Voz, number>;
   const { sets, W, H } = setores(contagem, formacao);
+  for (const s of sets) {
+    const de = ms.filter((m) => grupo.get(m.id) === s.naipe);
+    const outros = de.filter((m) => naipeDe(m) !== s.naipe);
+    if (outros.length) s.colados = naipeDe(outros[0]!);
+  }
   const setorDe = new Map(sets.map((s) => [s.naipe, s]));
 
-  // pontos de afinidade entre pessoas do mesmo naipe
+  // pontos de afinidade entre pessoas
   const pts: number[][] = ms.map(() => Array<number>(n).fill(-1));
   for (let i = 0; i < n; i++)
     for (let j = i + 1; j < n; j++) {
@@ -99,64 +112,30 @@ export function montarMapa(membros: Membro[], formacao: Formacao = 'frente-tras'
       if (v !== undefined) pts[i]![j] = pts[j]![i] = v;
     }
 
-  const pos = ms.map((m) => {
-    const s = setorDe.get(naipeDe(m)!)!;
-    return { x: s.x + s.w * (0.2 + 0.6 * hash(m.id)), y: s.y + TOPO + (s.h - TOPO) * (0.2 + 0.6 * hash(m.id + '#')) };
-  });
-  const limitar = (i: number) => {
-    const s = setorDe.get(naipeDe(ms[i]!)!)!;
-    const p = pos[i]!;
-    const mx = Math.min(r + 4, s.w / 2), my = Math.min(r + 4, (s.h - TOPO) / 2);
-    p.x = Math.min(s.x + s.w - mx, Math.max(s.x + mx, p.x));
-    p.y = Math.min(s.y + s.h - my, Math.max(s.y + TOPO + my, p.y));
-  };
-
-  for (let it = 0; it < 350; it++) {
-    const passo = 0.5 * (1 - it / 350) + 0.05;
-    const d = pos.map(() => ({ x: 0, y: 0 }));
-    for (let i = 0; i < n; i++)
-      for (let j = i + 1; j < n; j++) {
-        let dx = pos[j]!.x - pos[i]!.x, dy = pos[j]!.y - pos[i]!.y;
-        let dist = Math.hypot(dx, dy);
-        if (dist < 0.01) [dx, dy, dist] = [hash(ms[i]!.id + ms[j]!.id) - 0.5, 0.3, 0.6];
-        const ux = dx / dist, uy = dy / dist;
-        let f = 0;
-        const p = pts[i]![j]!;
-        if (p >= 0) {
-          // mola: quanto mais parecido, mais perto (Super Match quase encostado)
-          const alvo = 2 * r + 3 + (100 - p) * 1.1;
-          const peso = p >= SUPER_MATCH ? 0.09 : p >= PODE_PERTO ? 0.05 : 0.015;
-          f += peso * (dist - alvo);
-        }
-        const min = 2 * r + 4;
-        if (dist < min) f -= 0.6 * (min - dist); // não deixa uma bolinha em cima da outra
-        d[i]!.x += f * ux; d[i]!.y += f * uy;
-        d[j]!.x -= f * ux; d[j]!.y -= f * uy;
-      }
-    for (let i = 0; i < n; i++) {
-      pos[i]!.x += Math.max(-12, Math.min(12, d[i]!.x * passo));
-      pos[i]!.y += Math.max(-12, Math.min(12, d[i]!.y * passo));
-      limitar(i);
+  // cada grupo na ordem certinha, em "zigue-zague" (desce uma coluna, sobe a próxima),
+  // assim quem é vizinho na fila fica sempre encostado no mapa
+  const posDe = new Map<string, { x: number; y: number }>();
+  const filas: string[][] = [];
+  for (const fila of filasDoCoral(ms)) {
+    const ids: string[] = [];
+    for (const g of fila) {
+      const s = setorDe.get(g.grupo)!;
+      const k = g.ordem.length;
+      const alto = s.h - TOPO;
+      const rr = Math.max(1, Math.min(k, Math.floor(alto / (2 * r + 10))));
+      const cols = Math.ceil(k / rr);
+      g.ordem.forEach((m, i) => {
+        const c = Math.floor(i / rr);
+        const naCol = c === cols - 1 ? k - c * rr : rr; // a última coluna pode ter menos gente
+        const f0 = i % rr;
+        const f = c % 2 === 0 ? f0 : naCol - 1 - f0;
+        posDe.set(m.id, { x: s.x + ((c + 0.5) * s.w) / cols, y: s.y + TOPO + ((f + 0.5) * alto) / naCol });
+        ids.push(m.id);
+      });
     }
+    filas.push(ids);
   }
-
-  // acabamento: separa bolinhas que ainda se encostam
-  for (let it = 0; it < 150; it++) {
-    let mexeu = false;
-    for (let i = 0; i < n; i++)
-      for (let j = i + 1; j < n; j++) {
-        const dx = pos[j]!.x - pos[i]!.x, dy = pos[j]!.y - pos[i]!.y;
-        const dist = Math.hypot(dx, dy) || 0.01;
-        const min = 2 * r + 3;
-        if (dist >= min) continue;
-        const k = (min - dist) / 2 / dist;
-        pos[i]!.x -= dx * k; pos[i]!.y -= dy * k;
-        pos[j]!.x += dx * k; pos[j]!.y += dy * k;
-        mexeu = true;
-      }
-    for (let i = 0; i < n; i++) limitar(i);
-    if (!mexeu) break;
-  }
+  const pos = ms.map((m) => posDe.get(m.id)!);
 
   // ligações: para cada pessoa, até 2 melhores matches (65%+) do mesmo naipe
   const lig = new Map<string, Ligacao>();
@@ -177,7 +156,8 @@ export function montarMapa(membros: Membro[], formacao: Formacao = 'frente-tras'
     largura: W,
     altura: H,
     raio: r,
-    bolinhas: ms.map((m, i) => ({ membro: m, naipe: naipeDe(m)!, x: pos[i]!.x, y: pos[i]!.y })),
+    bolinhas: ms.map((m, i) => ({ membro: m, naipe: naipeDe(m)!, setor: grupo.get(m.id)!, x: pos[i]!.x, y: pos[i]!.y })),
+    filas,
     ligacoes: [...lig.values()].sort((x, y) => Number(x.super) - Number(y.super)),
     setores: sets,
   };

@@ -1,4 +1,5 @@
-import { NOME_NAIPE, type Membro } from './agrupar';
+import { naipeDe, NOME_NAIPE, type Membro } from './agrupar';
+import { lugarNaFila } from './palco';
 import { NOME_TIPO } from './classificar';
 import type { Genero, TipoVoz } from './classificar';
 
@@ -325,7 +326,38 @@ export function ondeCanta(m: Membro): { curto: string; texto: string } | null {
   const art = masc ? 'os' : 'as';
   const outro = r.tipo === 'baritono' ? (r.naipe === 'baixo' ? 'tenores' : 'baixos') : r.naipe === 'soprano' ? 'contraltos' : 'sopranos';
   return {
-    curto: `Nas músicas a 4 vozes, você canta com ${art} ${grupo}`,
-    texto: `Muitas músicas de coral são escritas para 4 vozes: soprano, contralto, tenor e baixo. ${tipo} é uma voz do meio: nessas músicas, você reforça ${art} ${grupo}, porque sua voz ficou mais perto ${masc ? 'deles' : 'delas'}. Se precisar, também pode ajudar ${art} ${outro}.`,
+    curto: `No coral, você fica do lado d${art} ${NOME_NAIPE[r.naipe]} ${INSTRUMENTO[r.naipe].icone}`,
+    texto: `Muitas músicas de coral são escritas para 4 vozes: soprano, contralto, tenor e baixo. ${tipo} é uma voz do meio: nessas músicas, você reforça ${art} ${grupo}, porque sua voz ficou mais perto ${masc ? 'deles' : 'delas'}. Por isso, no coral, você fica do lado ${masc ? 'deles' : 'delas'}. Se precisar, também pode ajudar ${art} ${outro}.`,
+  };
+}
+
+const primeiro = (m: Membro) => m.nome.split(' ')[0]!;
+
+/** "Fique entre João e Pedro": o lugar da pessoa no coral, em palavras simples. */
+export function fraseLugar(m: Membro, todos: Membro[]): { titulo: string; texto: string } | null {
+  const l = lugarNaFila(todos, m);
+  const r = m.resultado;
+  if (!l || !r) return null;
+  const viz = [l.antes, l.depois].filter((x): x is Membro => !!x);
+  if (!viz.length) return null;
+  const titulo = viz.length === 2 ? `Fique entre ${primeiro(viz[0]!)} e ${primeiro(viz[1]!)}` : `Fique ao lado de ${primeiro(viz[0]!)}`;
+  const v = naipeDe(m)!;
+  const fem = v === 'mezzo';
+  if (v === 'mezzo' || v === 'baritono') {
+    const lado = r.naipe;
+    const art = lado === 'baixo' || lado === 'tenor' ? 'os' : 'as';
+    const grupo = `${NOME_NAIPE[lado]} ${INSTRUMENTO[lado].icone}`;
+    const mesmos = todos.filter((x) => naipeDe(x) === v).length;
+    const nome = fem ? 'mezzo' : 'barítono';
+    if (l.colado && mesmos === 1)
+      return { titulo, texto: `Você é ${fem ? 'a única' : 'o único'} ${nome} do coral, então fica ${fem ? 'colada' : 'colado'} n${art} ${grupo}: sua voz é mais parecida com a ${fem ? 'delas' : 'deles'}.` };
+    if (l.colado)
+      return { titulo, texto: `Vocês são só ${mesmos} ${fem ? 'mezzos' : 'barítonos'}, então ficam ${fem ? 'coladas' : 'colados'} n${art} ${grupo}, que têm a voz mais parecida com a sua.` };
+    const outros = fem ? 'as sopranos e as contraltos' : 'os tenores e os baixos';
+    return { titulo, texto: `${fem ? 'As mezzos' : 'Os barítonos'} ficam entre ${outros}. Sua voz puxa mais para ${art} ${grupo}, então você fica do lado ${art === 'os' ? 'deles' : 'delas'}.` };
+  }
+  return {
+    titulo,
+    texto: viz.length === 2 ? `${viz.every((x) => x.genero === 'feminino') ? 'Elas' : 'Eles'} têm as vozes mais parecidas com a sua nessa parte do coral. Lado a lado, um ajuda o outro a cantar mais seguro.` : `É a voz mais parecida com a sua nessa parte do coral. Lado a lado, um ajuda o outro a cantar mais seguro.`,
   };
 }

@@ -52,26 +52,43 @@ function tabela(ms: Membro[]): number[][] {
   return ms.map((a, i) => ms.map((b, j) => (i === j ? 0 : (compararVozes(a, b)?.pontos ?? 0))));
 }
 
-function fronteiraCom(m: Membro, vizinho: Voz | undefined): boolean {
-  return !!vizinho && m.resultado?.fronteira === vizinho;
+/** Altura confortável da voz (para ordenar do mais agudo ao mais grave). */
+const centroDe = (m: Membro) => m.resultado?.medidas.centro ?? 0;
+
+const FEMININAS: Voz[] = ['soprano', 'mezzo', 'contralto'];
+const MASCULINAS: Voz[] = ['tenor', 'baritono', 'baixo'];
+const DO_MEIO: Partial<Record<Voz, true>> = { mezzo: true, baritono: true };
+
+/**
+ * Em que grupo cada pessoa fica no palco. Mezzos e barítonos têm o seu próprio grupo,
+ * entre os dois vizinhos; se forem só 1 ou 2, ficam colados no grupo vizinho
+ * mais parecido com a voz deles (o mesmo das músicas a 4 vozes).
+ */
+export function gruposNoPalco(membros: Membro[]): Map<string, Voz> {
+  const ms = membros.filter((m) => naipeDe(m) && m.resultado);
+  const conta = (v: Voz) => ms.filter((m) => naipeDe(m) === v).length;
+  const out = new Map<string, Voz>();
+  for (const m of ms) {
+    const v = naipeDe(m)!;
+    const lado = m.resultado!.naipe as Voz;
+    out.set(m.id, DO_MEIO[v] && conta(v) <= 2 && lado !== v && conta(lado) > 0 ? lado : v);
+  }
+  return out;
 }
 
 /**
  * Ordem dentro do naipe. Nota da sequência:
  *  + afinidade entre vizinhos (vozes parecidas lado a lado; Super Match vale mais);
  *  + quem ainda está inseguro na afinação fica ao lado de quem segura bem;
- *  - quem tem voz "entre dois naipes" não fica na divisa com o naipe vizinho, para não ser puxado para a outra linha.
+ *  + da esquerda para a direita, do mais agudo ao mais grave: quem é mais grave fica do lado do grupo mais grave.
  */
-export function ordenarNaipe(ms: Membro[], naipe: Voz): Membro[] {
+export function ordenarNaipe(ms: Membro[]): Membro[] {
   const n = ms.length;
-  if (n <= 2) return [...ms];
+  if (n <= 2) return [...ms].sort((a, b) => centroDe(b) - centroDe(a));
   const p = tabela(ms);
-  const idx = ORDEM_PALCO.indexOf(naipe);
-  const esq = ORDEM_PALCO[idx - 1], dir = ORDEM_PALCO[idx + 1];
+  const alt = ms.map(centroDe);
   const inseguro = ms.map((m) => m.notaAfinacao !== undefined && m.notaAfinacao < INSEGURO);
   const ancora = ms.map((m) => (m.notaAfinacao ?? -1) >= ANCORA);
-  const frEsq = ms.map((m) => fronteiraCom(m, esq));
-  const frDir = ms.map((m) => fronteiraCom(m, dir));
 
   const nota = (o: number[]) => {
     let s = 0;
@@ -81,9 +98,10 @@ export function ordenarNaipe(ms: Membro[], naipe: Voz): Membro[] {
       s += v + (v >= SUPER_MATCH ? 15 : 0);
       if (inseguro[a] && inseguro[b]) s -= 40;
       if ((inseguro[a] && ancora[b]) || (inseguro[b] && ancora[a])) s += 10;
+      // da esquerda para a direita, do mais agudo para o mais grave (perto do grupo mais parecido)
+      const sobe = alt[b]! - alt[a]!;
+      if (sobe > 0) s -= 6 * sobe;
     }
-    if (frEsq[o[0]!]) s -= 30;
-    if (frDir[o[n - 1]!]) s -= 30;
     return s;
   };
 
@@ -131,10 +149,11 @@ export function montarPalco(membros: Membro[], fileiras = fileirasSugeridas(memb
   const lugares: Lugar[] = [];
   const vizinhos: Vizinhos[] = [];
   let coluna0 = 0;
+  const grupo = gruposNoPalco(membros);
   for (const naipe of ORDEM_PALCO) {
-    const ms = membros.filter((m) => naipeDe(m) === naipe && m.resultado);
+    const ms = membros.filter((m) => grupo.get(m.id) === naipe);
     if (!ms.length) continue;
-    const ordem = ordenarNaipe(ms, naipe);
+    const ordem = ordenarNaipe(ms);
     const r = Math.min(R, ordem.length);
     ordem.forEach((m, k) => {
       const c = Math.floor(k / r);
@@ -170,3 +189,34 @@ export function frasePar(v: Vizinhos): string {
   return `${nomes} ficam lado a lado`;
 }
 
+
+/**
+ * A fila do coral, da esquerda para a direita (vista da plateia): as mulheres numa fila
+ * (sopranos, mezzos, contraltos) e os homens noutra (tenores, barítonos, baixos).
+ * Cada grupo já vem na ordem certinha, e quem fica na ponta encosta no grupo vizinho.
+ */
+export function filasDoCoral(membros: Membro[]): { grupo: Voz; ordem: Membro[] }[][] {
+  const grupo = gruposNoPalco(membros);
+  return [FEMININAS, MASCULINAS].map((vs) =>
+    vs
+      .map((v) => ({ grupo: v, ordem: ordenarNaipe(membros.filter((m) => grupo.get(m.id) === v)) }))
+      .filter((g) => g.ordem.length > 0),
+  );
+}
+
+export interface LugarNaFila {
+  antes?: Membro; // à esquerda
+  depois?: Membro; // à direita
+  grupo: Voz; // grupo onde fica no palco
+  colado: boolean; // voz do meio que, por serem poucos, fica colada no grupo vizinho
+}
+
+export function lugarNaFila(membros: Membro[], m: Membro): LugarNaFila | null {
+  for (const fila of filasDoCoral(membros)) {
+    const seq = fila.flatMap((g) => g.ordem.map((x) => ({ x, g: g.grupo })));
+    const i = seq.findIndex((e) => e.x.id === m.id);
+    if (i < 0) continue;
+    return { antes: seq[i - 1]?.x, depois: seq[i + 1]?.x, grupo: seq[i]!.g, colado: seq[i]!.g !== naipeDe(m) };
+  }
+  return null;
+}

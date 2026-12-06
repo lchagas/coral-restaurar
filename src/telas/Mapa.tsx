@@ -1,10 +1,10 @@
-import { INSTRUMENTO } from '../features/voz/simples';
+import { fraseLugar, INSTRUMENTO } from '../features/voz/simples';
 import { useMemo, useState } from 'react';
 import type { Tela } from '../App';
 import { naipeDe, NAIPE_SINGULAR, NOME_NAIPE, ORDEM_PALCO, type Membro } from '../features/voz/agrupar';
 import { matchesDe } from '../features/voz/matching';
 import { montarMapa, NOME_FORMACAO, type Formacao } from '../features/voz/mapa';
-import { frasePar, montarPalco, nivelProximidade } from '../features/voz/palco';
+import { frasePar, lugarNaFila, montarPalco, nivelProximidade } from '../features/voz/palco';
 
 const COR: Record<string, string> = { soprano: 'var(--soprano)', mezzo: 'var(--mezzo)', contralto: 'var(--contralto)', tenor: 'var(--tenor)', baritono: 'var(--baritono)', baixo: 'var(--baixo)' };
 const curto = (nome: string) => {
@@ -28,13 +28,17 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
 
   const escolhido = membros.find((m) => m.id === sel);
   const ligadas = (id: string) => mapa.ligacoes.filter((l) => l.a.id === id || l.b.id === id);
-  const destacadas = sel ? new Set(ligadas(sel).flatMap((l) => [l.a.id, l.b.id])) : null;
+  const lugarSel = escolhido ? lugarNaFila(membros, escolhido) : null;
+  const destacadas = sel ? new Set([...ligadas(sel).flatMap((l) => [l.a.id, l.b.id]), lugarSel?.antes?.id, lugarSel?.depois?.id]) : null;
+  const porId = new Map(membros.map((m) => [m.id, m]));
+  const ordemFila = new Map(mapa.filas.flat().map((id, i) => [id, i]));
+  const meio = mapa.bolinhas.filter((b) => b.naipe === 'mezzo' || b.naipe === 'baritono').sort((a, b) => ordemFila.get(a.membro.id)! - ordemFila.get(b.membro.id)!);
   const pos = new Map(mapa.bolinhas.map((b) => [b.membro.id, b]));
 
   return (
     <section>
       <h2>🗺️ Mapa do coral</h2>
-      <p className="sub">Cada bolinha é uma pessoa, na cor do naipe. Vozes parecidas ficam coladas. O mapa se atualiza a cada teste feito.</p>
+      <p className="sub">Cada bolinha é uma pessoa, na cor da sua voz. Os grupos vão do mais agudo (esquerda) ao mais grave (direita), e dentro de cada grupo as vozes parecidas ficam lado a lado. Siga a linha pontilhada: é a ordem certinha de quem fica do lado de quem.</p>
       <div className="abas-seg">
         {(Object.keys(NOME_FORMACAO) as Formacao[]).map((f) => (
           <button key={f} className={formacao === f ? 'sel' : ''} onClick={() => setFormacao(f)}>
@@ -57,8 +61,17 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
               <rect x={s.x + 3} y={s.y + 3} width={s.w - 6} height={s.h - 6} rx={16} fill={COR[s.naipe]} opacity={0.08} />
               <text x={s.x + s.w / 2} y={s.y + 14} textAnchor="middle" className="setor-nome" fill={COR[s.naipe]}>
                 {NOME_NAIPE[s.naipe].toUpperCase()}
+                {s.colados ? ` + ${INSTRUMENTO[s.colados].icone}` : ''}
               </text>
             </g>
+          ))}
+          {mapa.filas.map((f, k) => (
+            <polyline
+              key={`fila-${k}`}
+              className="fila-palco"
+              points={f.map((id) => `${pos.get(id)!.x},${pos.get(id)!.y}`).join(' ')}
+              opacity={sel ? 0.25 : 1}
+            />
           ))}
           {mapa.ligacoes.map((l) => {
             const a = pos.get(l.a.id)!, b = pos.get(l.b.id)!;
@@ -121,6 +134,12 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
           <h3>
             {escolhido.nome} <small>· {NAIPE_SINGULAR[naipeDe(escolhido)!]}</small>
           </h3>
+          {fraseLugar(escolhido, membros) && (
+            <div className="seu-lugar">
+              <strong>📍 {fraseLugar(escolhido, membros)!.titulo}</strong>
+              <span>{fraseLugar(escolhido, membros)!.texto}</span>
+            </div>
+          )}
           {matchesDe(escolhido, membros, 0)
             .slice(0, 4)
             .map((m) => {
@@ -141,6 +160,50 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
       ) : (
         <p className="dica">👆 Toque numa bolinha para ver com quem a pessoa canta perto.</p>
       )}
+
+      <div className="cartao ordem-palco">
+        <h3>📋 Ordem no palco</h3>
+        <p className="sub">Da esquerda para a direita, olhando da plateia.</p>
+        {mapa.filas.map((f, k) => (
+          <div key={k} className="fila-lista">
+            <span className="fila-titulo">{porId.get(f[0]!)?.genero === 'feminino' ? (formacao === 'frente-tras' ? '👩 Mulheres (na frente)' : '👩 Mulheres') : formacao === 'frente-tras' ? '👨 Homens (atrás)' : '👨 Homens'}</span>
+            <div className="fila-nomes">
+              {f.map((id, i) => {
+                const b = pos.get(id)!;
+                return (
+                  <span key={id}>
+                    {i > 0 && <i>›</i>}
+                    <button className={`chip-voz ${b.naipe}`} onClick={() => setSel(id)}>
+                      {INSTRUMENTO[b.naipe].icone} {curto(b.membro.nome)}
+                    </button>
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+        {meio.length > 0 && (
+          <div className="vozes-meio">
+            <h4>🎸🎹 Barítonos e mezzos: de que lado ficam</h4>
+            <p className="sub">Ficam entre os dois grupos vizinhos, mais perto do grupo com a voz mais parecida.</p>
+            {meio.map((b) => {
+              const l = lugarNaFila(membros, b.membro);
+              const lado = b.membro.resultado!.naipe;
+              const art = lado === 'soprano' || lado === 'contralto' ? 'das' : 'dos';
+              const viz = [l?.antes, l?.depois].filter((x): x is Membro => !!x).map((x) => curto(x.nome));
+              return (
+                <p key={b.membro.id}>
+                  <strong>
+                    {INSTRUMENTO[b.naipe].icone} {b.membro.nome}
+                  </strong>{' '}
+                  → {l?.colado ? `colad${b.naipe === 'mezzo' ? 'a' : 'o'} ${art === 'das' ? 'nas' : 'nos'}` : `do lado ${art}`} {NOME_NAIPE[lado]} {INSTRUMENTO[lado].icone}
+                  {viz.length ? <small> · entre {viz.join(' e ')}</small> : null}
+                </p>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       <div className="cartao destaque-match">
         <h3>🤝 Quem fica perto de quem</h3>

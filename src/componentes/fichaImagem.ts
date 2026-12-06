@@ -3,7 +3,7 @@ import { NOME_TIPO } from '../features/voz/classificar';
 import { ANTES_DE_CANTAR } from '../features/voz/cuidados';
 import { exercicioPorId } from '../features/voz/exercicios';
 import { matchesDe } from '../features/voz/matching';
-import { CONHECA, explicarVoz, fortesETreinar, INSTRUMENTO, ondeCanta, selosSimples } from '../features/voz/simples';
+import { CONHECA, explicarVoz, fortesETreinar, fraseLugar, INSTRUMENTO, ondeCanta, selosSimples } from '../features/voz/simples';
 
 const COR: Record<string, [string, string]> = {
   soprano: ['#e0457b', '#f59bb8'],
@@ -88,7 +88,7 @@ export async function gerarFichaImagem(m: Membro, todos: Membro[]): Promise<Blob
     c.fillText(nomeTipo.toUpperCase(), W / 2, 460, L);
     const onde = ondeCanta(m);
     c.font = `32px ${F}`;
-    c.fillText(onde ? `🎵 ${onde.curto}` : `Grupo dos ${NOME_NAIPE[r.tipo]}`, W / 2, 520, L);
+    c.fillText(onde ? `📍 ${onde.curto}` : `Grupo dos ${NOME_NAIPE[r.tipo]}`, W / 2, 520, L);
 
     let y = 620;
     const titulo = (t: string) => {
@@ -189,6 +189,16 @@ export async function gerarFichaImagem(m: Membro, todos: Membro[]): Promise<Blob
       titulo(`🎯 Afinação: ${m.avaliacao.notaAfinacao} de 100`);
       const d = m.avaliacao.dicas[0];
       if (d) paragrafo(d.titulo, { fonte: 30 });
+    }
+
+    // Seu lugar no coral
+    const lugar = fraseLugar(m, todos);
+    if (lugar) {
+      titulo('🗺️ Seu lugar no coral');
+      caixaTexto('#e6f2ec', () => {
+        paragrafo(lugar.titulo, { negrito: true, fonte: 34, cor: '#10223f' });
+        paragrafo(lugar.texto, { fonte: 31 });
+      });
     }
 
     // Quem canta perto

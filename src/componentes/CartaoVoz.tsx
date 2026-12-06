@@ -101,7 +101,7 @@ async function gerarImagem(m: Membro, n: Naipe, todos: Membro[]): Promise<Blob |
     if (onde) {
       y += 14;
       c.font = `bold 36px ${F}`;
-      const t = `🎵 ${onde.curto}`;
+      const t = `📍 ${onde.curto}`;
       const w = Math.min(larg + 40, c.measureText(t).width + 60);
       c.fillStyle = v.cor1;
       caixa(c, W / 2 - w / 2, y - 44, w, 64, 32);

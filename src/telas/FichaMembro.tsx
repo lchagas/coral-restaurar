@@ -1,6 +1,6 @@
-import { CONHECA, explicarVoz, fortesETreinar, INSTRUMENTO, ondeCanta, SOBRE_O_TIPO, TABELA_VOZES } from '../features/voz/simples';
+import { CONHECA, explicarVoz, fortesETreinar, fraseLugar, INSTRUMENTO, ondeCanta, SOBRE_O_TIPO, TABELA_VOZES } from '../features/voz/simples';
 import { exercicioPorId } from '../features/voz/exercicios';
-import { montarPalco, nivelProximidade } from '../features/voz/palco';
+import { lugarNaFila, nivelProximidade } from '../features/voz/palco';
 import { useState } from 'react';
 import type { Tela } from '../App';
 import { naipeDe, type Membro } from '../features/voz/agrupar';
@@ -14,7 +14,7 @@ import { ReguaVozes } from '../componentes/ReguaVozes';
 import { ETAPAS } from './etapas';
 import { removerMembro } from '../lib/dados';
 
-export function CartaoResultado({ membro }: { membro: Membro }) {
+export function CartaoResultado({ membro, todos = [] }: { membro: Membro; todos?: Membro[] }) {
   const r = membro.resultado;
   if (!r) return <div className="cartao">Ainda sem teste de voz.</div>;
   const n = naipeDe(membro)!;
@@ -28,7 +28,7 @@ export function CartaoResultado({ membro }: { membro: Membro }) {
       <div className="naipe-grande">
         {INSTRUMENTO[r.tipo].icone} {NOME_TIPO[r.tipo]}
       </div>
-      {ondeCanta(membro) && <p className="onde-canta">🎵 {ondeCanta(membro)!.curto}</p>}
+      {fraseLugar(membro, todos) ? <SeuLugar membro={membro} todos={todos} /> : ondeCanta(membro) && <p className="onde-canta">📍 {ondeCanta(membro)!.curto}</p>}
       <p className="tipo-simples">
         <strong>{SOBRE_O_TIPO[r.tipo].curto}.</strong> {SOBRE_O_TIPO[r.tipo].texto}
       </p>
@@ -69,7 +69,7 @@ export function VozExplicada({ membro, ir }: { membro: Membro; ir: (t: Tela) => 
         </p>
         {ondeCanta(membro) && (
           <p className="onde-canta-texto">
-            <strong>🎵 {ondeCanta(membro)!.curto}.</strong> {ondeCanta(membro)!.texto}
+            <strong>📍 {ondeCanta(membro)!.curto}.</strong> {ondeCanta(membro)!.texto}
           </p>
         )}
         <p>{fem ? 'Uma mulher' : 'Um homem'} {nomeTipo.toLowerCase()} geralmente tem:</p>
@@ -215,10 +215,21 @@ export function DetalhesTeste({ membro }: { membro: Membro }) {
   );
 }
 
+function SeuLugar({ membro, todos }: { membro: Membro; todos: Membro[] }) {
+  const l = fraseLugar(membro, todos);
+  if (!l) return null;
+  return (
+    <div className="seu-lugar">
+      <strong>🗺️ Seu lugar no coral: {l.titulo.replace(/^F/, 'f')}</strong>
+      <span>{l.texto}</span>
+    </div>
+  );
+}
+
 export function CombinaCom({ membro, todos, ir }: { membro: Membro; todos: Membro[]; ir: (t: Tela) => void }) {
   const ms = matchesDe(membro, todos).slice(0, 5);
-  const palco = montarPalco(todos);
-  const perto = palco.vizinhos.filter((v) => v.a.id === membro.id || v.b.id === membro.id).map((v) => (v.a.id === membro.id ? v.b : v.a));
+  const lugar = lugarNaFila(todos, membro);
+  const perto = [lugar?.antes, lugar?.depois].filter((x): x is Membro => !!x);
   return (
     <div className="cartao">
       <h3>💞 Quem canta perto de {membro.nome.split(' ')[0]}</h3>
@@ -260,7 +271,7 @@ export default function FichaMembro({ membro, todos, ir, aoSalvar }: { membro: M
         ‹ Pessoas
       </button>
       <CartaoVoz membro={membro} todos={todos} />
-      <CartaoResultado membro={membro} />
+      <CartaoResultado membro={membro} todos={todos} />
 
       <VozExplicada membro={membro} ir={ir} />
       <DetalhesTeste membro={membro} />
