@@ -6,11 +6,13 @@ import { naipeDe, NAIPE_SINGULAR, NOME_NAIPE, ORDEM_PALCO, type Membro } from '.
 import { NOME_TIPO } from '../features/voz/classificar';
 import { removerMembro } from '../lib/dados';
 import { ConvidarCoral } from '../componentes/Acessos';
+import { EditarDados } from '../componentes/EditarDados';
 
 export default function Inicio({ membros, ir, aoSalvar, eu }: { membros: Membro[]; ir: (t: Tela) => void; aoSalvar: () => Promise<void>; eu?: Membro }) {
   const [busca, setBusca] = useState('');
   const [menu, setMenu] = useState<Membro | null>(null);
   const [excluir, setExcluir] = useState<Membro | null>(null);
+  const [editar, setEditar] = useState<Membro | null>(null);
   const contagem = ORDEM_PALCO.map((n) => ({ n, q: membros.filter((m) => naipeDe(m) === n).length }));
   const sem = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const ordenados = [...membros]
@@ -91,6 +93,9 @@ export default function Inicio({ membros, ir, aoSalvar, eu }: { membros: Membro[
             <button className="btn" onClick={() => ir({ nome: 'ficha', id: menu.id })}>
               👤 Ver ficha
             </button>
+            <button className="btn" onClick={() => { setEditar(menu); setMenu(null); }}>
+              ✏️ Corrigir dados
+            </button>
             <button className="btn" onClick={() => ir({ nome: 'refazer', membro: menu })}>
               🔁 Refazer teste de voz
             </button>
@@ -114,6 +119,7 @@ export default function Inicio({ membros, ir, aoSalvar, eu }: { membros: Membro[
           </div>
         </div>
       )}
+      {editar && <EditarDados membro={editar} regente aoFechar={() => setEditar(null)} aoSalvar={aoSalvar} />}
       {excluir && (
         <Confirmar
           titulo={`Excluir ${excluir.nome}?`}

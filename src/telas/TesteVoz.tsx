@@ -10,6 +10,7 @@ import { analisarFolego, detectarPassagem, type Folego } from '../features/voz/m
 import { estaveis, midiParaHz, nomeNota, percentil, serieAlturas } from '../features/voz/pitch';
 import { analisarTimbre } from '../features/voz/timbre';
 import { novoId, salvarMembro } from '../lib/dados';
+import { naipe4 } from '../componentes/EditarDados';
 import { CartaoVoz } from '../componentes/CartaoVoz';
 import { soltarConfete } from '../componentes/confete';
 import { CartaoResultado, CombinaCom, DetalhesTeste, VozExplicada } from './FichaMembro';
@@ -138,7 +139,9 @@ export default function TesteVoz({
       nome: nome.trim(),
       genero,
       idade: idadeN,
-      resultado,
+      // regente corrigiu a voz: refazer uma etapa não desfaz a escolha dele
+      resultado: apenas && existente?.vozEscolhida ? { ...resultado, tipo: existente.vozEscolhida, naipe: naipe4(existente.vozEscolhida, resultado.naipe), fronteira: null } : resultado,
+      vozEscolhida: apenas ? existente?.vozEscolhida : undefined,
       timbre,
       volumeFala,
       coleta,

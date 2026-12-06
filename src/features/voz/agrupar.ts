@@ -11,6 +11,7 @@ export interface Membro {
   timbre?: import('./timbre').Timbre;
   resultado?: Resultado;
   naipeConfirmado?: Naipe; // decisão do regente (vale mais que a sugestão)
+  vozEscolhida?: Voz; // voz (das 6) corrigida pelo regente; vale até o próximo teste completo
   /** 0..100 vindo do teste de desempenho (afinação). Sem teste = indefinido. */
   notaAfinacao?: number;
   volumeFala?: number; // régua de volume medida na leitura do texto

@@ -15,6 +15,7 @@ import { ETAPAS } from './etapas';
 import { removerMembro } from '../lib/dados';
 import { useAcesso } from '../lib/acesso';
 import { AcessoDaPessoa } from '../componentes/Acessos';
+import { EditarDados } from '../componentes/EditarDados';
 import { Curiosidades, DesafioDaSemana, OucaSuaVoz, ProximoTeste, Superpoderes } from '../componentes/FichaViva';
 import { CorrenteDoCoral } from '../componentes/Corrente';
 
@@ -236,15 +237,24 @@ export function CombinaCom({ membro, todos, ir }: { membro: Membro; todos: Membr
 
 export default function FichaMembro({ membro, todos, ir, aoSalvar }: { membro: Membro; todos: Membro[]; ir: (t: Tela) => void; aoSalvar: () => Promise<void> }) {
   const [excluindo, setExcluindo] = useState(false);
+  const [editando, setEditando] = useState(false);
   const { regente } = useAcesso();
   const av = membro.avaliacao;
   return (
     <section>
-      {regente && (
-        <button className="link voltar" onClick={() => ir({ nome: 'inicio' })}>
-          ‹ Pessoas
+      <div className="ficha-topo-acoes">
+        {regente ? (
+          <button className="link voltar" onClick={() => ir({ nome: 'inicio' })}>
+            ‹ Pessoas
+          </button>
+        ) : (
+          <span />
+        )}
+        <button className="btn-corrigir" onClick={() => setEditando(true)}>
+          ✏️ Corrigir dados
         </button>
-      )}
+      </div>
+      {editando && <EditarDados membro={membro} regente={regente} aoFechar={() => setEditando(false)} aoSalvar={aoSalvar} />}
       <CartaoVoz membro={membro} todos={todos} />
       <CartaoResultado membro={membro} todos={todos} />
 
