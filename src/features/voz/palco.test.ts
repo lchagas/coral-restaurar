@@ -45,8 +45,8 @@ describe('mapa do palco', () => {
     for (const v of p.vizinhos) expect(vizinhosDe(p, v.a).map((l) => l.membro.id)).toContain(v.b.id);
   });
   it('níveis sem linguagem negativa', () => {
-    expect(nivelProximidade(90).texto).toBe('Tem que cantar perto');
-    expect(nivelProximidade(70).texto).toBe('Pode cantar perto');
+    expect(nivelProximidade(90).texto).toBe('Super Match: cantam bem perto');
+    expect(nivelProximidade(70).texto).toBe('Match: ficam perto');
     expect(nivelProximidade(20).texto).not.toMatch(/não/i);
   });
   it('é rápido para 40 pessoas', () => {

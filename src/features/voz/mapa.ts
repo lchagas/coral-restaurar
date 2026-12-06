@@ -1,5 +1,5 @@
 import { type Voz, naipeDe, ORDEM_PALCO, type Membro } from './agrupar';
-import { compararVozes, SUPER_MATCH } from './matching';
+import { compararVozes, MATCH_RARO, SUPER_MATCH } from './matching';
 import { ehPrincipal, filasDoCoral, gruposNoPalco, PODE_PERTO, principaisDoCoral } from './palco';
 
 /**
@@ -27,8 +27,8 @@ export interface Ligacao {
   b: Membro;
   pontos: number;
   super: boolean;
-  nivel: 'super' | 'match' | 'parecida';
-  principal: boolean; // dupla principal (estrela vermelha)
+  nivel: 'raro' | 'super' | 'match' | 'parecida';
+  principal: boolean; // ❤️ Voz Gêmea: dupla principal (linha vermelha)
 }
 
 /** A partir daqui as vozes já são parecidas (linha fininha tracejada). */
@@ -153,7 +153,7 @@ export function montarMapa(membros: Membro[], formacao: Formacao = 'frente-tras'
     for (const j of melhores) {
       const [a, b] = i < j ? [i, j] : [j, i];
       const p = pts[a]![b]!;
-      lig.set(`${a}|${b}`, { a: ms[a]!, b: ms[b]!, pontos: p, super: p >= SUPER_MATCH, nivel: p >= SUPER_MATCH ? 'super' : p >= PODE_PERTO ? 'match' : 'parecida', principal: false });
+      lig.set(`${a}|${b}`, { a: ms[a]!, b: ms[b]!, pontos: p, super: p >= SUPER_MATCH, nivel: p >= MATCH_RARO ? 'raro' : p >= SUPER_MATCH ? 'super' : p >= PODE_PERTO ? 'match' : 'parecida', principal: false });
     }
   }
   // dupla principal de cada pessoa: sempre aparece, em vermelho
@@ -164,7 +164,7 @@ export function montarMapa(membros: Membro[], formacao: Formacao = 'frente-tras'
     const [a, b] = i < j ? [i, j] : [j, i];
     const p = Math.max(0, pts[a]![b]!);
     const k = `${a}|${b}`;
-    const nivel: Ligacao['nivel'] = p >= SUPER_MATCH ? 'super' : p >= PODE_PERTO ? 'match' : 'parecida';
+    const nivel: Ligacao['nivel'] = p >= MATCH_RARO ? 'raro' : p >= SUPER_MATCH ? 'super' : p >= PODE_PERTO ? 'match' : 'parecida';
     lig.set(k, { ...(lig.get(k) ?? { a: ms[a]!, b: ms[b]!, pontos: p, super: p >= SUPER_MATCH, nivel }), principal: ehPrincipal(pr, ms[a]!.id, ms[b]!.id) });
   }
 

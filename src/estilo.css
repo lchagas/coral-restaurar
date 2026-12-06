@@ -611,10 +611,10 @@ button.match:disabled { opacity: 1; cursor: default; color: inherit; }
 .elo { display: flex; align-items: center; gap: 6px; margin-left: 16px; height: 26px; }
 .elo i { width: 0; height: 100%; border-left: 3px dotted #b9c3d3; }
 .elo b { font-size: .72rem; font-weight: 800; border-radius: 99px; padding: 1px 7px; color: #8a97ab; font-weight: 600; }
-.elo.super i { border-left: 5px solid var(--ouro); }
-.elo.super b { background: #ffd166; color: #10223f; font-weight: 800; }
-.elo.match i { border-left: 3px solid var(--verde); }
-.elo.match b { background: #e3f6df; color: #1d6b14; font-weight: 800; }
+.elo.e-super i { border-left: 5px solid var(--ouro); }
+.elo.e-super b { background: #ffd166; color: #10223f; font-weight: 800; }
+.elo.e-match i { border-left: 3px solid var(--verde); }
+.elo.e-match b { background: #e3f6df; color: #1d6b14; font-weight: 800; }
 .corrente-legenda { grid-column: 1 / -1; font-size: .8rem; color: #4a5a72; margin-top: 6px; }
 /* ---- Ficha viva ---- */
 .poderes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -707,3 +707,21 @@ button.match:disabled { opacity: 1; cursor: default; color: inherit; }
 .lugar-grupo { margin-top: 4px; font-style: italic; }
 .rotulo-ligacao .estrela-ouro { font-size: 13px; }
 .corrente-nome .pos { font-size: .68rem; opacity: .85; font-weight: 700; }
+
+/* 💎 Match Raro: roxo, entre o Super Match e a Voz Gêmea */
+.ligacao.raro { stroke: #7b3fe4; stroke-width: 6.5; filter: drop-shadow(0 0 3px rgba(123,63,228,.6)); }
+.traco.raro { border-top: 5px solid #7b3fe4; }
+.rotulo-ligacao .r-raro { fill: #7b3fe4; stroke: #fff; }
+.rotulo-ligacao .r-raro + text { fill: #fff; }
+.selo-raro { background: linear-gradient(135deg, #9b6bff, #6a2fd6); color: #fff; font-weight: 800; border-radius: 999px; padding: 3px 10px; font-size: .78rem; white-space: nowrap; box-shadow: 0 2px 10px rgba(123,63,228,.4); }
+.par-linha .selo-raro { margin-left: auto; }
+.par-match.raro { background: linear-gradient(135deg, #f1e9ff, #e2d3ff); box-shadow: 0 0 0 2px #7b3fe4 inset; }
+.match.raro { background: #f3ecff; outline: 2px solid #7b3fe4; }
+.cartao-raro { border-top: 4px solid #7b3fe4; }
+.elo.e-raro i { border-left: 5px solid #7b3fe4; }
+.elo.e-raro b { background: #7b3fe4; color: #fff; font-weight: 800; }
+.como-ler-titulo { font-weight: 700; margin-bottom: 2px; }
+.como-ler p { display: block; line-height: 1.45; }
+.como-ler .traco { vertical-align: middle; margin-right: 6px; }
+.como-ler .traco.match { display: inline-block; width: 20px; height: 0; padding: 0; background: none; box-shadow: none; border: 0; border-top: 2.5px solid var(--verde); border-radius: 2px; }
+.elo b { white-space: nowrap; }

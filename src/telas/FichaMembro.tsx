@@ -5,7 +5,7 @@ import { useState } from 'react';
 import type { Tela } from '../App';
 import { naipeDe, type Membro } from '../features/voz/agrupar';
 import { NOME_TIPO } from '../features/voz/classificar';
-import { ehSuper, matchesDe } from '../features/voz/matching';
+import { ehRaro, ehSuper, matchesDe } from '../features/voz/matching';
 import { detalhesDoTeste, porQue } from '../features/voz/detalhes';
 import { CartaoVoz } from '../componentes/CartaoVoz';
 import { Confirmar } from '../componentes/Confirmar';
@@ -189,7 +189,7 @@ function SeuLugar({ membro, todos }: { membro: Membro; todos: Membro[] }) {
   return (
     <div className="seu-lugar">
       <strong>
-        <span className="estrela-vermelha">★</span> {l.titulo}
+        <span className="estrela-vermelha">❤️</span> {l.titulo}
       </strong>
       <span>{l.lado}</span>
       {l.outro && <span>{l.outro}</span>}
@@ -212,7 +212,7 @@ export function CombinaCom({ membro, todos, ir }: { membro: Membro; todos: Membr
         ms.map((m) => {
           const nv = nivelProximidade(m.pontos);
           return (
-            <button key={m.b.id} className={`match ${ehSuper(m.pontos) ? 'super' : ''}`} disabled={!podeAbrir(m.b.id)} onClick={() => ir({ nome: 'ficha', id: m.b.id })}>
+            <button key={m.b.id} className={`match ${ehRaro(m.pontos) ? 'raro' : ehSuper(m.pontos) ? 'super' : ''}`} disabled={!podeAbrir(m.b.id)} onClick={() => ir({ nome: 'ficha', id: m.b.id })}>
               <div className={`avatar ${naipeDe(m.b) ?? ''}`}>{m.b.nome.slice(0, 1).toUpperCase()}</div>
               <div className="info-match">
                 <strong>{m.b.nome}</strong>
@@ -221,7 +221,7 @@ export function CombinaCom({ membro, todos, ir }: { membro: Membro; todos: Membr
                   {m.motivos.length ? ` · ${m.motivos[0]}` : ''}
                 </small>
               </div>
-              {ehSuper(m.pontos) ? <span className="selo-super">⭐ {m.pontos}%</span> : <span className={`pct ${m.pontos >= 75 ? 'alto' : ''}`}>{m.pontos}%</span>}
+              {ehRaro(m.pontos) ? <span className="selo-raro">💎 {m.pontos}%</span> : ehSuper(m.pontos) ? <span className="selo-super">⭐ {m.pontos}%</span> : <span className={`pct ${m.pontos >= 75 ? 'alto' : ''}`}>{m.pontos}%</span>}
             </button>
           );
         })

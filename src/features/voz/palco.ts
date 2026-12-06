@@ -1,5 +1,5 @@
 import { type Voz, naipeDe, ORDEM_PALCO, type Membro } from './agrupar';
-import { compararVozes, SUPER_MATCH } from './matching';
+import { compararVozes, MATCH_RARO, SUPER_MATCH } from './matching';
 
 /**
  * Mapa do palco: todo mundo canta junto, mas cada pessoa fica ao lado das vozes
@@ -18,9 +18,10 @@ export interface Nivel {
 
 export function nivelProximidade(pontos: number | null | undefined): Nivel {
   const p = pontos ?? 0;
-  if (p >= SUPER_MATCH) return { icone: '⭐', texto: 'Tem que cantar perto', classe: 'tem' };
-  if (p >= PODE_PERTO) return { icone: '👍', texto: 'Pode cantar perto', classe: 'pode' };
-  return { icone: '🎵', texto: 'Cantam bem no conjunto', classe: 'conjunto' };
+  if (p >= MATCH_RARO) return { icone: '💎', texto: 'Match Raro: vozes quase iguais', classe: 'tem' };
+  if (p >= SUPER_MATCH) return { icone: '⭐', texto: 'Super Match: cantam bem perto', classe: 'tem' };
+  if (p >= PODE_PERTO) return { icone: '👍', texto: 'Match: ficam perto', classe: 'pode' };
+  return { icone: '🎵', texto: p >= 55 ? 'Vozes parecidas' : 'Cantam bem no conjunto', classe: 'conjunto' };
 }
 
 export interface Lugar {

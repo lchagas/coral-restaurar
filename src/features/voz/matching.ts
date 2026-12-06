@@ -19,6 +19,26 @@ export interface Match {
 /** A partir desta afinidade, as vozes são quase iguais: "Super Match". */
 export const SUPER_MATCH = 85;
 export const ehSuper = (pontos: number | null | undefined) => (pontos ?? 0) >= SUPER_MATCH;
+/** A partir desta afinidade, as vozes são praticamente iguais e difíceis de achar: "Match Raro". */
+export const MATCH_RARO = 93;
+export const ehRaro = (pontos: number | null | undefined) => (pontos ?? 0) >= MATCH_RARO;
+
+/**
+ * Escada de ligações entre duas vozes (do mais fraco ao mais forte):
+ * 🎵 parecidas (55+) · 👍 Match (65+) · ⭐ Super Match (85+) · 💎 Match Raro (93+).
+ * O topo, ❤️ Voz Gêmea, não é por porcentagem: é a dupla principal de cada pessoa (no máximo 1).
+ */
+export type NivelMatch = 'raro' | 'super' | 'match' | 'parecida';
+export function nivelMatch(pontos: number | null | undefined): NivelMatch | null {
+  const p = pontos ?? 0;
+  if (p >= MATCH_RARO) return 'raro';
+  if (p >= SUPER_MATCH) return 'super';
+  if (p >= 65) return 'match';
+  if (p >= 55) return 'parecida';
+  return null;
+}
+export const ICONE_NIVEL: Record<NivelMatch, string> = { raro: '💎', super: '⭐', match: '👍', parecida: '🎵' };
+export const NOME_NIVEL: Record<NivelMatch, string> = { raro: 'Match Raro', super: 'Super Match', match: 'Match', parecida: 'Vozes parecidas' };
 
 const PESOS = { tessitura: 40, extensao: 20, timbre: 20, sustentacao: 10, fala: 10 };
 
@@ -170,7 +190,7 @@ export function todasAsDuplas(membros: Membro[]): Dupla[] {
         out.push({ a, b, pontos: null, rotulo: 'Naipes diferentes', motivos: [`${a.nome}: ${NOME_NAIPE[naipeDe(a)!].toLowerCase()} · ${b.nome}: ${NOME_NAIPE[naipeDe(b)!].toLowerCase()}`] });
         continue;
       }
-      const rotulo = mt.pontos >= SUPER_MATCH ? '⭐ Super Match: têm que cantar perto' : mt.pontos >= 65 ? '👍 Match: podem cantar perto' : 'Mesmo naipe, vozes diferentes';
+      const rotulo = mt.pontos >= MATCH_RARO ? '💎 Match Raro: vozes quase iguais' : mt.pontos >= SUPER_MATCH ? '⭐ Super Match: têm que cantar perto' : mt.pontos >= 65 ? '👍 Match: podem cantar perto' : 'Mesmo naipe, vozes diferentes';
       const motivos = mt.motivos.length ? mt.motivos : mt.pontos < 60 ? ['regiões confortáveis ou timbres diferentes'] : [];
       out.push({ a, b, pontos: mt.pontos, rotulo, motivos });
     }

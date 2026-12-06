@@ -343,7 +343,7 @@ export interface FraseLugar {
 
 const art = (x: Membro) => (x.genero === 'feminino' ? 'a' : 'o');
 
-/** "Fique colado no Eduardo (à sua direita)": o lugar da pessoa no coral, em palavras simples. */
+/** "Sua Voz Gêmea: Eduardo (à sua direita)": o lugar da pessoa no coral, em palavras simples. */
 export function fraseLugar(m: Membro, todos: Membro[]): FraseLugar | null {
   const l = lugarNaFila(todos, m);
   const r = m.resultado;
@@ -355,8 +355,9 @@ export function fraseLugar(m: Membro, todos: Membro[]): FraseLugar | null {
   // a fila é contada de quem olha da plateia: quem vem antes fica à DIREITA de quem está cantando
   const ladoPr = pr.id === l.antes?.id ? 'direita' : 'esquerda';
   const outroM = viz.find((x) => x.id !== pr.id);
-  const titulo = `Fique ${eu} n${art(pr)} ${primeiro(pr)}`;
-  const lado = `${art(pr).toUpperCase()} ${primeiro(pr)} fica à sua ${ladoPr} (de frente para a plateia). É a voz que mais combina com a sua: cantem bem juntinhos.`;
+  const titulo = `Sua Voz Gêmea: ${primeiro(pr)}`;
+  const juntos = m.genero === 'feminino' && pr.genero === 'feminino' ? 'separadas' : 'separados';
+  const lado = `Fique ${eu} n${art(pr)} ${primeiro(pr)}: ${art(pr) === 'a' ? 'ela' : 'ele'} fica à sua ${ladoPr} (de frente para a plateia). É a voz que mais combina com a sua no coral. Vocês não podem cantar ${juntos} de jeito nenhum!`;
   const outro = outroM
     ? `À sua ${ladoPr === 'direita' ? 'esquerda' : 'direita'} fica ${art(outroM)} ${primeiro(outroM)}: perto também, mas sem a mesma prioridade.`
     : undefined;

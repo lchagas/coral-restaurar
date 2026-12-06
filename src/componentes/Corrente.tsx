@@ -1,21 +1,20 @@
 import type { Membro, Voz } from '../features/voz/agrupar';
 import { naipeDe, NOME_NAIPE } from '../features/voz/agrupar';
-import { compararVozes, SUPER_MATCH } from '../features/voz/matching';
+import { compararVozes, MATCH_RARO, SUPER_MATCH } from '../features/voz/matching';
 import { ehPrincipal, filasDoCoral, PODE_PERTO, principaisDoCoral } from '../features/voz/palco';
 import { INSTRUMENTO } from '../features/voz/simples';
 
 const primeiro = (n: string) => n.split(' ')[0]!;
 
-/** Ligação entre dois vizinhos da fila: ⭐ grudadinhos, 👍 pertinho ou só lado a lado. */
+/** Ligação entre dois vizinhos da fila: ❤️ Voz Gêmea, 💎 Match Raro, ⭐ Super Match, 👍 Match ou só lado a lado. */
 function Elo({ a, b, principal }: { a: Membro; b: Membro; principal: boolean }) {
   const p = compararVozes(a, b)?.pontos ?? 0;
-  const nivel = p >= SUPER_MATCH ? 'super' : p >= PODE_PERTO ? 'match' : 'lado';
+  const nivel = p >= MATCH_RARO ? 'raro' : p >= SUPER_MATCH ? 'super' : p >= PODE_PERTO ? 'match' : 'lado';
   return (
-    <span className={`elo ${nivel} ${principal ? 'principal' : ''}`}>
+    <span className={`elo ${principal ? "principal" : `e-${nivel}`}`}>
       <i />
       <b>
-        {principal && <span className="estrela-vermelha">★</span>}
-        {principal ? ` colados ${p}%` : nivel === 'super' ? `⭐ ${p}%` : nivel === 'match' ? `👍 ${p}%` : 'lado a lado'}
+        {principal ? `❤️ Voz Gêmea ${p}%` : nivel === 'raro' ? `💎 ${p}%` : nivel === 'super' ? `⭐ ${p}%` : nivel === 'match' ? `👍 ${p}%` : 'lado a lado'}
       </b>
     </span>
   );
@@ -57,7 +56,7 @@ export function CorrenteDoCoral({ membros, destaque, so, aoTocar }: { membros: M
         </div>
       ))}
       <p className="corrente-legenda">
-        <span className="estrela-vermelha">★</span> colados = dupla principal, não podem cantar separadas · ⭐ Super Match, vozes quase iguais · 👍 Match, vozes parecidas · 1º = primeiro da esquerda, olhando da plateia
+        ❤️ Voz Gêmea = dupla principal, não podem cantar separadas · 💎 Match Raro, vozes quase iguais · ⭐ Super Match, muito parecidas · 👍 Match, parecidas · 1º = primeiro da esquerda, olhando da plateia
       </p>
     </div>
   );

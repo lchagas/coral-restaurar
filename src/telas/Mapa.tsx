@@ -94,20 +94,21 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
             const a = pos.get(l.a.id)!, b = pos.get(l.b.id)!;
             const minha = sel && (l.a.id === sel || l.b.id === sel);
             if ((sel && !minha) || (!l.principal && !l.super && !minha)) return null;
+            const ic = l.principal ? '❤️' : l.nivel === 'raro' ? '💎' : l.super ? '⭐' : '';
             const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
             return (
               <g key={`r-${l.a.id}-${l.b.id}`} className="rotulo-ligacao" transform={`translate(${mx} ${my})`} pointerEvents="none">
                 {minha ? (
                   <>
-                    <rect x={-19} y={-9} width={38} height={18} rx={9} className={l.principal ? 'r-principal' : `r-${l.nivel}`} />
+                    <rect x={-22} y={-9} width={44} height={18} rx={9} className={l.principal ? 'r-principal' : `r-${l.nivel}`} />
                     <text textAnchor="middle" dy="0.35em">
-                      {l.principal ? '★' : l.super ? '⭐' : ''}
+                      {ic}
                       {l.pontos}%
                     </text>
                   </>
                 ) : (
                   <text textAnchor="middle" dy="0.36em" className={l.principal ? 'estrela-lig' : 'estrela-ouro'}>
-                    {l.principal ? '★' : '⭐'}
+                    {ic}
                   </text>
                 )}
               </g>
@@ -148,17 +149,21 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
         ))}
       </div>
       <div className="como-ler">
+        <p className="como-ler-titulo">Do mais forte para o mais fraco:</p>
         <p>
-          <b className="traco principal" /> <strong><span className="estrela-vermelha">★</span> Vermelha:</strong> dupla principal. Não podem cantar separadas de jeito nenhum!
+          <b className="traco principal" /> <strong>❤️ Voz Gêmea</strong> (vermelha grossa): a dupla principal de cada pessoa, só uma. Não podem cantar separadas de jeito nenhum!
         </p>
         <p>
-          <b className="traco super" /> <strong>⭐ Dourada grossa:</strong> Super Match, vozes quase iguais. Cantam bem perto.
+          <b className="traco raro" /> <strong>💎 Match Raro</strong> (roxa grossa): vozes quase iguais, coisa difícil de achar. Cantam coladas.
         </p>
         <p>
-          <b className="traco match" /> <strong>Reta verde:</strong> Match, vozes parecidas. Ficam perto.
+          <b className="traco super" /> <strong>⭐ Super Match</strong> (dourada grossa): vozes muito parecidas. Cantam bem perto.
         </p>
         <p>
-          <b className="traco parecida" /> <strong>Tracejada:</strong> vozes com algo em comum. Podem ficar próximas.
+          <b className="traco match" /> <strong>👍 Match</strong> (reta verde fina): vozes parecidas. Ficam perto.
+        </p>
+        <p>
+          <b className="traco parecida" /> <strong>🎵 Vozes parecidas</strong> (tracejada): têm algo em comum. Podem ficar próximas.
         </p>
         <p>
           <b className="traco fila" /> <strong>Fila:</strong> a ordem de quem fica do lado de quem no palco.
@@ -201,7 +206,7 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
           {fraseLugar(escolhido, membros) && (
             <div className="seu-lugar">
               <strong>
-                <span className="estrela-vermelha">★</span> {fraseLugar(escolhido, membros)!.titulo}
+                <span className="estrela-vermelha">❤️</span> {fraseLugar(escolhido, membros)!.titulo}
               </strong>
               <span>{fraseLugar(escolhido, membros)!.lado}</span>
               {fraseLugar(escolhido, membros)!.outro && <span>{fraseLugar(escolhido, membros)!.outro}</span>}

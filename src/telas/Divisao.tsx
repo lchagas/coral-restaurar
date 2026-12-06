@@ -3,7 +3,7 @@ import { CorrenteDoCoral } from '../componentes/Corrente';
 import { INSTRUMENTO } from '../features/voz/simples';
 import type { Tela } from '../App';
 import { agrupar, naipeDe, NOME_NAIPE, type Membro } from '../features/voz/agrupar';
-import { ehSuper, gruposParecidos, todasAsDuplas, type Dupla } from '../features/voz/matching';
+import { ehRaro, ehSuper, gruposParecidos, todasAsDuplas, type Dupla } from '../features/voz/matching';
 
 const Bola = ({ m }: { m: Membro }) => (
   <span className={`par-bola ${naipeDe(m) ?? ''}`}>
@@ -15,13 +15,14 @@ const Bola = ({ m }: { m: Membro }) => (
 /** Uma dupla: as duas bolinhas, o selo e o porquê em palavras simples. */
 function Par({ d }: { d: Dupla }) {
   const sup = ehSuper(d.pontos);
+  const raro = ehRaro(d.pontos);
   return (
-    <div className={`par-match ${sup ? 'super' : ''}`}>
+    <div className={`par-match ${raro ? 'raro' : sup ? 'super' : ''}`}>
       <div className="par-linha">
         <Bola m={d.a} />
-        <span className="par-liga">{sup ? '⭐' : '👍'}</span>
+        <span className="par-liga">{raro ? '💎' : sup ? '⭐' : '👍'}</span>
         <Bola m={d.b} />
-        <span className={sup ? 'selo-super' : 'pct alto'}>{d.pontos}%</span>
+        <span className={raro ? 'selo-raro' : sup ? 'selo-super' : 'pct alto'}>{d.pontos}%</span>
       </div>
       {d.motivos.length > 0 && <small>{d.motivos.join(', ')}</small>}
     </div>
@@ -42,7 +43,8 @@ export default function Divisao({ membros, ir }: { membros: Membro[]; ir: (t: Te
     );
   const parecidos = gruposParecidos(membros);
   const duplas = todasAsDuplas(membros);
-  const supers = duplas.filter((d) => (d.pontos ?? 0) >= 85);
+  const raros = duplas.filter((d) => (d.pontos ?? 0) >= 93);
+  const supers = duplas.filter((d) => (d.pontos ?? 0) >= 85 && (d.pontos ?? 0) < 93);
   const matches = duplas.filter((d) => (d.pontos ?? 0) >= 65 && (d.pontos ?? 0) < 85);
   const meu = meuId ? membros.find((m) => m.id === meuId) : undefined;
   const minhas = meu ? duplas.filter((d) => (d.a.id === meuId || d.b.id === meuId) && (d.pontos ?? 0) >= 65) : [];
@@ -71,11 +73,21 @@ export default function Divisao({ membros, ir }: { membros: Membro[]; ir: (t: Te
         <CorrenteDoCoral membros={membros} destaque={meuId} />
       </div>
 
+      {raros.length > 0 && (
+        <div className="cartao cartao-raro">
+          <h3>💎 Match Raro: vozes quase iguais</h3>
+          <p className="sub">93% ou mais. É difícil de achar! Lado a lado, as duas viram uma voz só.</p>
+          {raros.map((d) => (
+            <Par key={`${d.a.id}-${d.b.id}`} d={d} />
+          ))}
+        </div>
+      )}
+
       <div className="cartao">
-        <h3>⭐ Super Match: têm que cantar coladas</h3>
-        <p className="sub">Vozes quase iguais (85% ou mais). Lado a lado, uma segura a outra e o grupo soa como uma voz só.</p>
+        <h3>⭐ Super Match: cantam bem perto</h3>
+        <p className="sub">Vozes muito parecidas (de 85% a 92%). Lado a lado, uma segura a outra.</p>
         {supers.length === 0 ? (
-          <p className="sub">Ainda nenhum Super Match. Ele aparece quando duas vozes são quase iguais.</p>
+          <p className="sub">Ainda nenhum Super Match. Ele aparece quando duas vozes são muito parecidas.</p>
         ) : (
           <>
             {supers.slice(0, 8).map((d) => (
@@ -138,7 +150,7 @@ export default function Divisao({ membros, ir }: { membros: Membro[]; ir: (t: Te
             </div>
           ))
         )}
-        <p className="rodape-cartao">⭐ Super Match = 85% ou mais: vozes quase iguais, ideais para cantar lado a lado. Afinidade = região confortável, extensão, timbre e jeito de sustentar a nota. Toque num nome para ver a ficha.</p>
+        <p className="rodape-cartao">💎 Match Raro = 93% ou mais · ⭐ Super Match = 85% a 92% · 👍 Match = 65% a 84%. A ❤️ Voz Gêmea (dupla principal de cada um) aparece no Mapa e na corrente. Afinidade = região confortável, extensão, timbre e jeito de sustentar a nota. Toque num nome para ver a ficha.</p>
       </div>
 
       {grupos.some((g) => g.subdivisao) && (
