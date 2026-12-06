@@ -3,6 +3,22 @@
 --  * Membro: lê e altera só a própria ficha. Dos outros, recebe apenas o necessário
 --    para o Mapa e o Match (nome, tipo de voz e medidas da voz), pela função coral_publico().
 -- Rode este arquivo inteiro UMA vez no SQL Editor do Supabase, antes de convidar o coral.
+-- Quem tem login neste momento vira regente. Se quiser apagar logins antigos, apague DEPOIS de rodar
+-- (as fichas ficam guardadas e o login apagado deixa de ser regente).
+
+-- Apagar um usuário NÃO apaga mais as fichas que ele criou (antes apagava junto).
+alter table public.membros alter column dono drop not null;
+do $$
+declare c text;
+begin
+  for c in select con.conname from pg_constraint con
+    join pg_attribute a on a.attrelid = con.conrelid and a.attnum = any (con.conkey)
+    where con.conrelid = 'public.membros'::regclass and con.contype = 'f' and a.attname = 'dono'
+  loop
+    execute format('alter table public.membros drop constraint %I', c);
+  end loop;
+end $$;
+alter table public.membros add constraint membros_dono_fkey foreign key (dono) references auth.users (id) on delete set null;
 
 -- Regentes: quem já tinha login antes desta mudança (o regente) vira regente.
 create table if not exists public.regentes (
