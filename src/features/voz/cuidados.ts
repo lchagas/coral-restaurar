@@ -20,7 +20,7 @@ export const ANTES_DE_CANTAR: Cuidado[] = [
 ];
 
 export const NO_DIA_A_DIA: Cuidado[] = [
-  { icone: '🔥', titulo: 'Sempre aqueça antes', texto: 'Uns 10 minutos de aquecimento (humming, sirene, vibrar os lábios) antes de ensaiar ou cantar. Voz fria se machuca mais fácil.' },
+  { icone: '🔥', titulo: 'Sempre aqueça antes', texto: 'Uns 10 minutos de aquecimento (boca fechada "mmm", sirene, vibrar os lábios) antes de ensaiar ou cantar. Voz fria se machuca mais fácil.' },
   { icone: '🤫', titulo: 'Não grite e não pigarreie', texto: 'Gritar e "limpar a garganta" com força batem uma prega na outra. Prefira engolir em seco ou tomar um gole de água.' },
   { icone: '🌫️', titulo: 'Vapor ajuda', texto: 'Respirar o vapor do banho quente ou de uma bacia de água quente por alguns minutos hidrata a garganta por dentro.' },
   { icone: '🚭', titulo: 'Fumo e ambientes secos', texto: 'Cigarro e ar-condicionado muito forte ressecam e inflamam as pregas vocais.' },
@@ -54,7 +54,7 @@ export const DICAS_TIPO: Record<TipoVoz, DicaNaipe> = {
   mezzo: {
     como: 'Voz feminina intermediária, entre a soprano e a contralto. Tem cor mais quente que a soprano.',
     ondeManter: 'Sua região mais bonita é a média. Pode ajudar as sopranos ou as contraltos conforme a música, sem forçar os extremos.',
-    cuidados: ['Na passagem do peito para a cabeça (por volta de Mi3/Fá3, E4/F4) cante mais leve para a voz não "quebrar".', 'Não tente soar como soprano nos agudos: use sua cor natural.'],
+    cuidados: ['Quando a voz for trocar de "marcha" (do peito para a cabeça), cante mais leve para ela não "quebrar".', 'Não tente soar como soprano nos agudos: use sua cor natural.'],
     papel: 'Coringa: reforça sopranos ou contraltos.',
   },
   contralto: {
@@ -66,13 +66,13 @@ export const DICAS_TIPO: Record<TipoVoz, DicaNaipe> = {
   tenor: {
     como: 'Voz masculina mais aguda do coro. Brilhante, aparece com facilidade.',
     ondeManter: 'Use a região média-aguda com voz leve e aberta. Nos agudos, misture com a voz de cabeça (voz mista) em vez de gritar com o peito.',
-    cuidados: ['Perto de Sol3 (G4) a voz costuma querer "virar": cante mais leve e com a boca mais redonda.', 'Tenor alto demais domina o coro: ouça os baixos e as contraltos.', 'Nunca force agudo frio: aqueça bem antes.'],
+    cuidados: ['Quando a música sobe e a voz quer "virar", cante mais leve e com a boca mais redonda.', 'Tenor alto demais domina o coro: ouça os baixos e as contraltos.', 'Nunca force agudo frio: aqueça bem antes.'],
     papel: 'Harmonia masculina aguda; às vezes dobra a melodia.',
   },
   baritono: {
     como: 'Voz masculina intermediária, a mais comum entre os homens. Som cheio e confortável.',
     ondeManter: 'Sua região de ouro é a média. Conforme a necessidade do coral, pode cantar com os tenores (mais leve) ou com os baixos (mais apoiado).',
-    cuidados: ['Não empurre para soar como tenor nem engrosse para soar como baixo.', 'Por volta de Mi3 (E4) a voz começa a apertar: alivie o volume.'],
+    cuidados: ['Não empurre para soar como tenor nem engrosse para soar como baixo.', 'Quando a voz começar a apertar no agudo, diminua o volume.'],
     papel: 'Coringa masculino: reforça tenores ou baixos.',
   },
   baixo: {
@@ -82,3 +82,26 @@ export const DICAS_TIPO: Record<TipoVoz, DicaNaipe> = {
     papel: 'Base harmônica do coro.',
   },
 };
+
+export const COMIDA_AMIGA: Cuidado[] = [
+  { icone: '🍉', titulo: 'Frutas cheias de água', texto: 'Melancia, melão, pera, laranja e uva ajudam a hidratar. São ótimas no lanche antes do ensaio.' },
+  { icone: '🍵', titulo: 'Chá morno (não quente)', texto: 'Chá de camomila, erva-doce ou hortelã, morninho, acalma a garganta. Evite chá preto e mate perto de cantar: eles ressecam um pouco, como o café.' },
+  { icone: '🍯', titulo: 'Mel: um carinho, não um remédio', texto: 'Uma colher de mel ou mel no chá morno dá uma sensação boa na garganta. Ajuda no conforto, mas não substitui água nem aquecimento.' },
+  { icone: '🥗', titulo: 'Comida de verdade', texto: 'Arroz, feijão, legumes, verduras e frutas dão energia para cantar. Cantar gasta energia: não vá ao ensaio de estômago vazio.' },
+  { icone: '🌶️', titulo: 'Pegue leve no picante e no ácido', texto: 'Pimenta, comidas muito temperadas e muito ácidas podem dar azia e refluxo, que irritam a garganta, principalmente à noite.' },
+];
+
+export const GRIPADO: Cuidado[] = [
+  { icone: '🤧', titulo: 'Resfriado leve', texto: 'Pode cantar baixinho e por pouco tempo, se não doer. Beba ainda mais água e faça vapor.' },
+  { icone: '🛑', titulo: 'Rouco ou com dor: descanse', texto: 'Se a voz está rouca ou dói, não cante. Falar pouco e beber água é o melhor remédio. Ela volta mais rápido.' },
+  { icone: '🙊', titulo: 'Não cochiche', texto: 'Parece que cochichar descansa a voz, mas força mais do que falar baixinho. Fale baixo e calmo, sem sussurrar.' },
+  { icone: '🍬', titulo: 'Cuidado com pastilhas que "adormecem"', texto: 'Pastilhas que anestesiam a garganta escondem a dor, e aí a pessoa força sem perceber. Prefira água e descanso.' },
+];
+
+export const MITOS: Cuidado[] = [
+  { icone: '🧊', titulo: '"Gelado estraga a voz"', texto: 'Mais ou menos. Um gole gelado não estraga a voz, mas logo antes de cantar pode dar desconforto. Na dúvida, prefira água natural.' },
+  { icone: '🥚', titulo: '"Gema de ovo deixa a voz bonita"', texto: 'Mito. O que você engole não passa pelas pregas vocais (as cordinhas da voz). Quem deixa a voz bonita é o treino!' },
+  { icone: '🍋', titulo: '"Limão com sal limpa a voz"', texto: 'Mito. Pode até ressecar e irritar. Água é melhor.' },
+  { icone: '🎤', titulo: '"Quem canta bem nasceu pronto"', texto: 'Mito! Afinação e voz se treinam como um músculo. Com 5 minutinhos por dia você nota a diferença em poucas semanas.' },
+  { icone: '😮‍💨', titulo: '"Cantar alto é cantar bem"', texto: 'Mito. No coral, o bonito é soar junto. Cantar ouvindo quem está do lado vale mais do que cantar forte.' },
+];

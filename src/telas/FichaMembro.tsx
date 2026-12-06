@@ -1,4 +1,4 @@
-import { CONHECA, explicarVoz, fortesETreinar, fraseLugar, INSTRUMENTO, ondeCanta, SOBRE_O_TIPO, TABELA_VOZES } from '../features/voz/simples';
+import { CONHECA, explicarVoz, fortesETreinar, fraseLugar, INSTRUMENTO, ondeCanta, TABELA_VOZES } from '../features/voz/simples';
 import { exercicioPorId } from '../features/voz/exercicios';
 import { lugarNaFila, nivelProximidade } from '../features/voz/palco';
 import { useState } from 'react';
@@ -15,6 +15,8 @@ import { ETAPAS } from './etapas';
 import { removerMembro } from '../lib/dados';
 import { useAcesso, usePodeAbrir } from '../lib/acesso';
 import { AcessoDaPessoa } from '../componentes/Acessos';
+import { Curiosidades, DesafioDaSemana, OucaSuaVoz, ProximoTeste, Superpoderes } from '../componentes/FichaViva';
+import { CorrenteDoCoral } from '../componentes/Corrente';
 
 export function CartaoResultado({ membro, todos = [] }: { membro: Membro; todos?: Membro[] }) {
   const r = membro.resultado;
@@ -23,17 +25,14 @@ export function CartaoResultado({ membro, todos = [] }: { membro: Membro; todos?
   const md = r.medidas;
   return (
     <div className={`cartao resultado ${n}`}>
-      <p className="quem">
-        {membro.nome}
-        {membro.idade ? `, ${membro.idade} anos` : ''} · voz {membro.genero === 'feminino' ? 'feminina' : 'masculina'}
-      </p>
-      <div className="naipe-grande">
-        {INSTRUMENTO[r.tipo].icone} {NOME_TIPO[r.tipo]}
-      </div>
+      <h3>📍 Sua voz no coral</h3>
       {fraseLugar(membro, todos) ? <SeuLugar membro={membro} todos={todos} /> : ondeCanta(membro) && <p className="onde-canta">📍 {ondeCanta(membro)!.curto}</p>}
-      <p className="tipo-simples">
-        <strong>{SOBRE_O_TIPO[r.tipo].curto}.</strong> {SOBRE_O_TIPO[r.tipo].texto}
-      </p>
+      {todos.length > 1 && lugarNaFila(todos, membro) && (
+        <details className="minha-corrente" open>
+          <summary>🔗 Seu grupo, na ordem do palco</summary>
+          <CorrenteDoCoral membros={todos} destaque={membro.id} so={lugarNaFila(todos, membro)!.grupo} />
+        </details>
+      )}
       {r.fronteira && (
         <p className="aviso">
           🤝 Sua voz fica entre {NOME_TIPO[r.tipo].toLowerCase()} e {NOME_TIPO[r.fronteira].toLowerCase()}: pode ajudar os dois grupos, conforme o coral precisar.
@@ -61,6 +60,8 @@ export function VozExplicada({ membro, ir }: { membro: Membro; ir: (t: Tela) => 
   const fem = membro.genero === 'feminino';
   return (
     <>
+      <Superpoderes membro={membro} />
+      <OucaSuaVoz membro={membro} />
       <div className={`cartao conheca ${naipeDe(membro) ?? ''}`}>
         <h3>🎶 Conheça sua voz</h3>
         <p className="conheca-def">
@@ -69,11 +70,6 @@ export function VozExplicada({ membro, ir }: { membro: Membro; ir: (t: Tela) => 
         <p className="instrumento">
           <span>{INSTRUMENTO[r.tipo].icone}</span> Sua voz lembra {INSTRUMENTO[r.tipo].nome}: {INSTRUMENTO[r.tipo].frase}.
         </p>
-        {ondeCanta(membro) && (
-          <p className="onde-canta-texto">
-            <strong>📍 {ondeCanta(membro)!.curto}.</strong> {ondeCanta(membro)!.texto}
-          </p>
-        )}
         <p>{fem ? 'Uma mulher' : 'Um homem'} {nomeTipo.toLowerCase()} geralmente tem:</p>
         <ul className="conheca-lista">
           {k.caracteristicas.map(([t, d]) => (
@@ -96,41 +92,11 @@ export function VozExplicada({ membro, ir }: { membro: Membro; ir: (t: Tela) => 
             ))}
           </tbody>
         </table>
-        <p>
-          <strong>✨ Uma curiosidade:</strong> {k.curiosidade}
-        </p>
-        <p className="famosos">
-          🌟 <strong>Vozes famosas do mesmo tipo:</strong> {k.famosos}
-        </p>
-        <div className="voce-sabia">
-          <strong>🤯 Você sabia?</strong>
-          <p>{k.voceSabia}</p>
-        </div>
-        <strong>📅 No seu dia a dia</strong>
-        <ul className="dia-a-dia">
-          {k.diaADia.map((d) => (
-            <li key={d}>{d}</li>
-          ))}
-        </ul>
+        <Curiosidades membro={membro} />
         <p>
           <strong>Para você, isso quer dizer que</strong> {k.paraVoce}
         </p>
         <p className="conheca-fecho">{k.fecho} ❤️</p>
-      </div>
-      <div className="cartao">
-        <h3>🔎 Sua voz, explicada</h3>
-        {itens.map((i) => (
-          <div key={i.titulo} className={`explica ${i.nivel ?? ''}`}>
-            <span className="explica-icone">{i.icone}</span>
-            <div>
-              <div className="explica-topo">
-                <span>{i.titulo}</span>
-                <strong>{i.valor}</strong>
-              </div>
-              <p>{i.texto}</p>
-            </div>
-          </div>
-        ))}
       </div>
       <div className="cartao fortes">
         <h3>💪 Seus pontos fortes</h3>
@@ -280,7 +246,9 @@ export default function FichaMembro({ membro, todos, ir, aoSalvar }: { membro: M
       <CartaoResultado membro={membro} todos={todos} />
 
       <VozExplicada membro={membro} ir={ir} />
-      <DetalhesTeste membro={membro} />
+      {membro.resultado && <DesafioDaSemana membro={membro} ir={ir} />}
+      {membro.resultado && <ProximoTeste membro={membro} ir={ir} />}
+      {regente && <DetalhesTeste membro={membro} />}
 
       {membro.resultado && <CombinaCom membro={membro} todos={todos} ir={ir} />}
 

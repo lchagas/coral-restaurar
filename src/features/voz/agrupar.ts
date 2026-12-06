@@ -18,6 +18,7 @@ export interface Membro {
   coleta?: Coleta;
   avaliacao?: import('./avaliar').Avaliacao; // último teste de desempenho
   criadoEm?: string;
+  testadoEm?: string; // data do último teste de voz completo
   temAcesso?: boolean; // já criou usuário e senha (só o regente vê)
   login?: string; // nome de usuário (só o regente vê)
 }

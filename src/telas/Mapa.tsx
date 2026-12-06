@@ -1,11 +1,12 @@
-import { usePodeAbrir } from '../lib/acesso';
+import { useAcesso, usePodeAbrir } from '../lib/acesso';
 import { fraseLugar, INSTRUMENTO } from '../features/voz/simples';
+import { CorrenteDoCoral } from '../componentes/Corrente';
 import { useMemo, useState } from 'react';
 import type { Tela } from '../App';
 import { naipeDe, NAIPE_SINGULAR, NOME_NAIPE, ORDEM_PALCO, type Membro } from '../features/voz/agrupar';
 import { matchesDe } from '../features/voz/matching';
 import { montarMapa, NOME_FORMACAO, type Formacao } from '../features/voz/mapa';
-import { frasePar, lugarNaFila, montarPalco, nivelProximidade } from '../features/voz/palco';
+import { lugarNaFila, nivelProximidade } from '../features/voz/palco';
 
 const COR: Record<string, string> = { soprano: 'var(--soprano)', mezzo: 'var(--mezzo)', contralto: 'var(--contralto)', tenor: 'var(--tenor)', baritono: 'var(--baritono)', baixo: 'var(--baixo)' };
 const curto = (nome: string) => {
@@ -16,9 +17,9 @@ const curto = (nome: string) => {
 export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela) => void }) {
   const [formacao, setFormacao] = useState<Formacao>('frente-tras');
   const podeAbrir = usePodeAbrir();
-  const [sel, setSel] = useState<string | null>(null);
+  const { meuId } = useAcesso();
+  const [sel, setSel] = useState<string | null>(meuId ?? null);
   const mapa = useMemo(() => montarMapa(membros, formacao), [membros, formacao]);
-  const palco = useMemo(() => montarPalco(membros), [membros]);
 
   if (mapa.bolinhas.length === 0)
     return (
@@ -32,7 +33,6 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
   const ligadas = (id: string) => mapa.ligacoes.filter((l) => l.a.id === id || l.b.id === id);
   const lugarSel = escolhido ? lugarNaFila(membros, escolhido) : null;
   const destacadas = sel ? new Set([...ligadas(sel).flatMap((l) => [l.a.id, l.b.id]), lugarSel?.antes?.id, lugarSel?.depois?.id]) : null;
-  const porId = new Map(membros.map((m) => [m.id, m]));
   const ordemFila = new Map(mapa.filas.flat().map((id, i) => [id, i]));
   const meio = mapa.bolinhas.filter((b) => b.naipe === 'mezzo' || b.naipe === 'baritono').sort((a, b) => ordemFila.get(a.membro.id)! - ordemFila.get(b.membro.id)!);
   const pos = new Map(mapa.bolinhas.map((b) => [b.membro.id, b]));
@@ -72,7 +72,7 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
               key={`fila-${k}`}
               className="fila-palco"
               points={f.map((id) => `${pos.get(id)!.x},${pos.get(id)!.y}`).join(' ')}
-              opacity={sel ? 0.25 : 1}
+              opacity={sel ? 0 : 1}
             />
           ))}
           {mapa.ligacoes.map((l) => {
@@ -85,9 +85,32 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
                 y1={a.y}
                 x2={b.x}
                 y2={b.y}
-                className={`ligacao ${l.super ? 'super' : 'match'}`}
+                className={`ligacao ${l.nivel}`}
                 opacity={apagada ? 0 : 1}
               />
+            );
+          })}
+          {mapa.ligacoes.map((l) => {
+            const a = pos.get(l.a.id)!, b = pos.get(l.b.id)!;
+            const minha = sel && (l.a.id === sel || l.b.id === sel);
+            if ((sel && !minha) || (!l.super && !minha)) return null;
+            const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+            return (
+              <g key={`r-${l.a.id}-${l.b.id}`} className="rotulo-ligacao" transform={`translate(${mx} ${my})`} pointerEvents="none">
+                {minha ? (
+                  <>
+                    <rect x={-17} y={-9} width={34} height={18} rx={9} className={`r-${l.nivel}`} />
+                    <text textAnchor="middle" dy="0.35em">
+                      {l.super ? '⭐' : ''}
+                      {l.pontos}%
+                    </text>
+                  </>
+                ) : (
+                  <text textAnchor="middle" dy="0.35em" className="estrela-lig">
+                    ⭐
+                  </text>
+                )}
+              </g>
             );
           })}
           {mapa.bolinhas.map((b, i) => {
@@ -123,13 +146,49 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
             {INSTRUMENTO[n].icone} {NOME_NAIPE[n]}
           </span>
         ))}
-        <span>
-          <b className="traco super" />⭐ Tem que cantar perto
-        </span>
-        <span>
-          <b className="traco match" />👍 Pode cantar perto
-        </span>
       </div>
+      <div className="como-ler">
+        <p>
+          <b className="traco super" /> <strong>⭐ Super Match:</strong> vozes quase iguais. Têm que cantar grudadas.
+        </p>
+        <p>
+          <b className="traco match" /> <strong>👍 Match:</strong> vozes bem parecidas. Cantam pertinho.
+        </p>
+        <p>
+          <b className="traco parecida" /> <strong>Parecidas:</strong> vozes com algo em comum. Podem ficar próximas.
+        </p>
+        <p>
+          <b className="traco fila" /> <strong>Fila:</strong> a ordem de quem fica do lado de quem no palco.
+        </p>
+      </div>
+
+      <div className="cartao ordem-palco">
+        <h3>🔗 Quem canta grudado em quem</h3>
+        <p className="sub">Cada grupo na ordem do palco, da esquerda para a direita (olhando da plateia). Cada pessoa canta grudada em quem está do lado dela.</p>
+        <CorrenteDoCoral membros={membros} destaque={meuId} aoTocar={(id) => setSel(id)} />
+        {meio.length > 0 && (
+          <div className="vozes-meio">
+            <h4>🎸🎹 Barítonos e mezzos: de que lado ficam</h4>
+            <p className="sub">Ficam entre os dois grupos vizinhos, mais perto do grupo com a voz mais parecida.</p>
+            {meio.map((b) => {
+              const l = lugarNaFila(membros, b.membro);
+              const lado = b.membro.resultado!.naipe;
+              const art = lado === 'soprano' || lado === 'contralto' ? 'das' : 'dos';
+              const viz = [l?.antes, l?.depois].filter((x): x is Membro => !!x).map((x) => curto(x.nome));
+              return (
+                <p key={b.membro.id}>
+                  <strong>
+                    {INSTRUMENTO[b.naipe].icone} {b.membro.nome}
+                  </strong>{' '}
+                  → {l?.colado ? `colad${b.naipe === 'mezzo' ? 'a' : 'o'} ${art === 'das' ? 'nas' : 'nos'}` : `do lado ${art}`} {NOME_NAIPE[lado]} {INSTRUMENTO[lado].icone}
+                  {viz.length ? <small> · entre {viz.join(' e ')}</small> : null}
+                </p>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
 
       {escolhido ? (
         <div className="cartao info-bolinha">
@@ -165,75 +224,6 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
         <p className="dica">👆 Toque numa bolinha para ver com quem a pessoa canta perto.</p>
       )}
 
-      <div className="cartao ordem-palco">
-        <h3>📋 Ordem no palco</h3>
-        <p className="sub">Da esquerda para a direita, olhando da plateia.</p>
-        {mapa.filas.map((f, k) => (
-          <div key={k} className="fila-lista">
-            <span className="fila-titulo">{porId.get(f[0]!)?.genero === 'feminino' ? (formacao === 'frente-tras' ? '👩 Mulheres (na frente)' : '👩 Mulheres') : formacao === 'frente-tras' ? '👨 Homens (atrás)' : '👨 Homens'}</span>
-            <div className="fila-nomes">
-              {f.map((id, i) => {
-                const b = pos.get(id)!;
-                return (
-                  <span key={id}>
-                    {i > 0 && <i>›</i>}
-                    <button className={`chip-voz ${b.naipe}`} onClick={() => setSel(id)}>
-                      {INSTRUMENTO[b.naipe].icone} {curto(b.membro.nome)}
-                    </button>
-                  </span>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-        {meio.length > 0 && (
-          <div className="vozes-meio">
-            <h4>🎸🎹 Barítonos e mezzos: de que lado ficam</h4>
-            <p className="sub">Ficam entre os dois grupos vizinhos, mais perto do grupo com a voz mais parecida.</p>
-            {meio.map((b) => {
-              const l = lugarNaFila(membros, b.membro);
-              const lado = b.membro.resultado!.naipe;
-              const art = lado === 'soprano' || lado === 'contralto' ? 'das' : 'dos';
-              const viz = [l?.antes, l?.depois].filter((x): x is Membro => !!x).map((x) => curto(x.nome));
-              return (
-                <p key={b.membro.id}>
-                  <strong>
-                    {INSTRUMENTO[b.naipe].icone} {b.membro.nome}
-                  </strong>{' '}
-                  → {l?.colado ? `colad${b.naipe === 'mezzo' ? 'a' : 'o'} ${art === 'das' ? 'nas' : 'nos'}` : `do lado ${art}`} {NOME_NAIPE[lado]} {INSTRUMENTO[lado].icone}
-                  {viz.length ? <small> · entre {viz.join(' e ')}</small> : null}
-                </p>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      <div className="cartao destaque-match">
-        <h3>🤝 Quem fica perto de quem</h3>
-        {palco.vizinhos.length === 0 && <p className="sub">Com 2 ou mais pessoas no mesmo naipe, as duplas aparecem aqui.</p>}
-        {ORDEM_PALCO.map((n) => {
-          const vs = palco.vizinhos.filter((v) => naipeDe(v.a) === n);
-          if (!vs.length) return null;
-          return (
-            <div key={n} className="bloco-vizinhos">
-              <span className={`etiqueta ${n}`}>{NOME_NAIPE[n]}</span>
-              {vs.map((v) => (
-                <div key={`${v.a.id}-${v.b.id}`} className={`par-mapa ${v.nivel.classe}`}>
-                  <span className="par-icone">{v.nivel.icone}</span>
-                  <div>
-                    <strong>{frasePar(v)}</strong>
-                    <small>
-                      {v.nivel.classe === 'tem' ? `Super Match ${v.pontos}%` : v.nivel.classe === 'pode' ? `Match ${v.pontos}%` : `${v.pontos}%: as vozes mais próximas que o naipe tem`}
-                    </small>
-                  </div>
-                </div>
-              ))}
-            </div>
-          );
-        })}
-        <p className="rodape-cartao">⭐ Têm que cantar juntos = Super Match (85% ou mais), vozes quase iguais. 👍 Podem ficar próximos = Match (65% ou mais).</p>
-      </div>
     </section>
   );
 }

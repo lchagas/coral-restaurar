@@ -27,7 +27,11 @@ export interface Ligacao {
   b: Membro;
   pontos: number;
   super: boolean;
+  nivel: 'super' | 'match' | 'parecida';
 }
+
+/** A partir daqui as vozes já são parecidas (linha fininha tracejada). */
+export const PARECIDA = 55;
 export interface Setor {
   naipe: Voz;
   x: number;
@@ -137,18 +141,18 @@ export function montarMapa(membros: Membro[], formacao: Formacao = 'frente-tras'
   }
   const pos = ms.map((m) => posDe.get(m.id)!);
 
-  // ligações: para cada pessoa, até 2 melhores matches (65%+) do mesmo naipe
+  // ligações: todo Super Match e, para cada pessoa, até 2 melhores matches (65%+)
   const lig = new Map<string, Ligacao>();
   for (let i = 0; i < n; i++) {
     const melhores = ms
       .map((_, j) => j)
-      .filter((j) => j !== i && pts[i]![j]! >= PODE_PERTO)
+      .filter((j) => j !== i && pts[i]![j]! >= PARECIDA)
       .sort((a, b) => pts[i]![b]! - pts[i]![a]!)
-      .slice(0, 2);
+      .filter((j, k) => k < 2 || pts[i]![j]! >= SUPER_MATCH);
     for (const j of melhores) {
       const [a, b] = i < j ? [i, j] : [j, i];
       const p = pts[a]![b]!;
-      lig.set(`${a}|${b}`, { a: ms[a]!, b: ms[b]!, pontos: p, super: p >= SUPER_MATCH });
+      lig.set(`${a}|${b}`, { a: ms[a]!, b: ms[b]!, pontos: p, super: p >= SUPER_MATCH, nivel: p >= SUPER_MATCH ? 'super' : p >= PODE_PERTO ? 'match' : 'parecida' });
     }
   }
 
@@ -158,7 +162,7 @@ export function montarMapa(membros: Membro[], formacao: Formacao = 'frente-tras'
     raio: r,
     bolinhas: ms.map((m, i) => ({ membro: m, naipe: naipeDe(m)!, setor: grupo.get(m.id)!, x: pos[i]!.x, y: pos[i]!.y })),
     filas,
-    ligacoes: [...lig.values()].sort((x, y) => Number(x.super) - Number(y.super)),
+    ligacoes: [...lig.values()].sort((x, y) => x.pontos - y.pontos),
     setores: sets,
   };
 }

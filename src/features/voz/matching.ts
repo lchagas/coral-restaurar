@@ -66,7 +66,8 @@ export function compararVozes(a: Membro, b: Membro): Match | null {
     if (va === vb) motivos.push(va ? 'as duas vozes têm uma ondinha natural' : 'as duas vozes são bem retas');
   }
 
-  if (!Number.isNaN(ma.fala) && !Number.isNaN(mb.fala)) {
+  // fala salva no banco sem medida vira null (JSON não guarda NaN): só compara quando as duas existem
+  if (Number.isFinite(ma.fala) && Number.isFinite(mb.fala)) {
     pts += PESOS.fala * proximidade(ma.fala - mb.fala, 4);
     max += PESOS.fala;
   }

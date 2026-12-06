@@ -171,7 +171,7 @@ export default function App() {
             <Relatorio membro={membro(tela.id)!} ir={ir} />
           </section>
         )}
-        {tela.nome === 'exercicios' && <Exercicios destaque={tela.destaque} />}
+        {tela.nome === 'exercicios' && <Exercicios destaque={tela.destaque} voz={eu?.resultado?.tipo} />}
       </main>
       <nav className="abas">
         {regente ? (

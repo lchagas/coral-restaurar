@@ -38,7 +38,7 @@ export default function TesteVoz({
   apenas?: EtapaId;
 }) {
   const anterior = apenas ? existente?.coleta : undefined;
-  const [passo, setPasso] = useState<Passo>(apenas ?? (existente ? 'leitura' : 'dados'));
+  const [passo, setPasso] = useState<Passo>(apenas ?? (existente?.resultado ? 'leitura' : 'dados'));
   const [nome, setNome] = useState(existente?.nome ?? '');
   const [genero, setGenero] = useState<Genero | ''>(existente?.genero ?? '');
   const [idade, setIdade] = useState(existente?.idade?.toString() ?? '');
@@ -142,6 +142,7 @@ export default function TesteVoz({
       timbre,
       volumeFala,
       coleta,
+      testadoEm: apenas ? (existente?.testadoEm ?? existente?.criadoEm) : new Date().toISOString(),
       // teste completo novo = nova sugestão; refazer uma etapa mantém a decisão do regente
       naipeConfirmado: apenas ? existente?.naipeConfirmado : undefined,
     };
@@ -161,7 +162,7 @@ export default function TesteVoz({
   if (passo === 'dados')
     return (
       <section className="cartao">
-        <h2>Nova pessoa</h2>
+        <h2>{existente ? "Vamos começar!" : "Nova pessoa"}</h2>
         <label>
           Nome
           <input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Marta" autoFocus />
@@ -179,7 +180,17 @@ export default function TesteVoz({
             👨 Masculina
           </button>
         </div>
-        <p className="dica">Dica: faça o teste num lugar silencioso, com o celular a um palmo da boca da pessoa.</p>
+        <div className="preparo">
+          <strong>Para o resultado sair certinho:</strong>
+          <ul>
+            <li>🤫 Lugar silencioso: sem TV, música ou ventilador ligado.</li>
+            <li>📱 Celular a um palmo da boca, sem fone de ouvido.</li>
+            <li>🔥 Aqueça 2 minutinhos antes: faça a "sirene" (uuu subindo e descendo).</li>
+            <li>🗣️ Cante no seu volume normal, sem gritar e sem cochichar.</li>
+            <li>💧 Beba um gole de água antes de começar.</li>
+          </ul>
+          <small>É com este teste que o app descobre quem canta grudado em quem. Quanto mais caprichado, melhor fica o seu lugar no coral!</small>
+        </div>
         <button className="btn primario grande" disabled={!nome.trim() || !genero} onClick={() => setPasso('leitura')}>
           Começar o teste →
         </button>

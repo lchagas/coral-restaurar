@@ -95,7 +95,7 @@ export function ordenarNaipe(ms: Membro[]): Membro[] {
     for (let k = 1; k < n; k++) {
       const a = o[k - 1]!, b = o[k]!;
       const v = p[a]![b]!;
-      s += v + (v >= SUPER_MATCH ? 15 : 0);
+      s += v + (v >= SUPER_MATCH ? 60 : 0); // Super Match quase sempre lado a lado
       if (inseguro[a] && inseguro[b]) s -= 40;
       if ((inseguro[a] && ancora[b]) || (inseguro[b] && ancora[a])) s += 10;
       // da esquerda para a direita, do mais agudo para o mais grave (perto do grupo mais parecido)

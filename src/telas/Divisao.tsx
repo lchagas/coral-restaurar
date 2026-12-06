@@ -1,10 +1,36 @@
-import { usePodeAbrir } from '../lib/acesso';
+import { useAcesso, usePodeAbrir } from '../lib/acesso';
+import { CorrenteDoCoral } from '../componentes/Corrente';
+import { INSTRUMENTO } from '../features/voz/simples';
 import type { Tela } from '../App';
-import { agrupar, NOME_NAIPE, type Membro } from '../features/voz/agrupar';
-import { ehSuper, gruposParecidos, todasAsDuplas } from '../features/voz/matching';
+import { agrupar, naipeDe, NOME_NAIPE, type Membro } from '../features/voz/agrupar';
+import { ehSuper, gruposParecidos, todasAsDuplas, type Dupla } from '../features/voz/matching';
+
+const Bola = ({ m }: { m: Membro }) => (
+  <span className={`par-bola ${naipeDe(m) ?? ''}`}>
+    <i>{INSTRUMENTO[naipeDe(m)!].icone}</i>
+    {m.nome.split(' ')[0]}
+  </span>
+);
+
+/** Uma dupla: as duas bolinhas, o selo e o porquê em palavras simples. */
+function Par({ d }: { d: Dupla }) {
+  const sup = ehSuper(d.pontos);
+  return (
+    <div className={`par-match ${sup ? 'super' : ''}`}>
+      <div className="par-linha">
+        <Bola m={d.a} />
+        <span className="par-liga">{sup ? '⭐' : '👍'}</span>
+        <Bola m={d.b} />
+        <span className={sup ? 'selo-super' : 'pct alto'}>{d.pontos}%</span>
+      </div>
+      {d.motivos.length > 0 && <small>{d.motivos.join(', ')}</small>}
+    </div>
+  );
+}
 
 export default function Divisao({ membros, ir }: { membros: Membro[]; ir: (t: Tela) => void; aoSalvar: () => Promise<void> }) {
   const podeAbrir = usePodeAbrir();
+  const { meuId } = useAcesso();
   const { grupos, alertas } = agrupar(membros);
 
   if (!grupos.length)
@@ -16,8 +42,10 @@ export default function Divisao({ membros, ir }: { membros: Membro[]; ir: (t: Te
     );
   const parecidos = gruposParecidos(membros);
   const duplas = todasAsDuplas(membros);
-  const mesmas = duplas.filter((d) => d.pontos !== null).slice(0, 12);
-  const diferentes = duplas.filter((d) => d.pontos === null);
+  const supers = duplas.filter((d) => (d.pontos ?? 0) >= 85);
+  const matches = duplas.filter((d) => (d.pontos ?? 0) >= 65 && (d.pontos ?? 0) < 85);
+  const meu = meuId ? membros.find((m) => m.id === meuId) : undefined;
+  const minhas = meu ? duplas.filter((d) => (d.a.id === meuId || d.b.id === meuId) && (d.pontos ?? 0) >= 65) : [];
   const observacoes = alertas.filter((a) => !a.texto.includes('cantam juntos:'));
   return (
     <section>
@@ -26,6 +54,60 @@ export default function Divisao({ membros, ir }: { membros: Membro[]; ir: (t: Te
       <button className="btn primario grande" onClick={() => ir({ nome: 'mapa' })}>
         🗺️ Ver o mapa do coral
       </button>
+      {meu && (
+        <div className="cartao meus-matches">
+          <h3>💖 Seus matches</h3>
+          {minhas.length === 0 ? (
+            <p className="sub">Ainda ninguém com a voz parecida com a sua. Quando mais pessoas fizerem o teste, seus matches aparecem aqui.</p>
+          ) : (
+            minhas.map((d) => <Par key={`${d.a.id}-${d.b.id}`} d={d} />)
+          )}
+        </div>
+      )}
+
+      <div className="cartao ordem-palco">
+        <h3>🔗 Quem canta grudado em quem</h3>
+        <p className="sub">Cada grupo na ordem do palco. Cada pessoa canta grudada em quem está do lado dela.</p>
+        <CorrenteDoCoral membros={membros} destaque={meuId} />
+      </div>
+
+      <div className="cartao">
+        <h3>⭐ Super Match: têm que cantar coladas</h3>
+        <p className="sub">Vozes quase iguais (85% ou mais). Lado a lado, uma segura a outra e o grupo soa como uma voz só.</p>
+        {supers.length === 0 ? (
+          <p className="sub">Ainda nenhum Super Match. Ele aparece quando duas vozes são quase iguais.</p>
+        ) : (
+          <>
+            {supers.slice(0, 8).map((d) => (
+              <Par key={`${d.a.id}-${d.b.id}`} d={d} />
+            ))}
+            {supers.length > 8 && (
+              <details className="lista-matches">
+                <summary>Ver mais {supers.length - 8}</summary>
+                {supers.slice(8).map((d) => (
+                  <Par key={`${d.a.id}-${d.b.id}`} d={d} />
+                ))}
+              </details>
+            )}
+          </>
+        )}
+      </div>
+
+      <div className="cartao">
+        <h3>👍 Match: podem cantar perto</h3>
+        <p className="sub">Vozes parecidas (de 65% a 84%). Ficam bem juntas, perto uma da outra.</p>
+        {matches.length === 0 ? (
+          <p className="sub">Ainda nenhum Match.</p>
+        ) : (
+          <details className="lista-matches">
+            <summary>Ver os {matches.length} matches</summary>
+            {matches.map((d) => (
+              <Par key={`${d.a.id}-${d.b.id}`} d={d} />
+            ))}
+          </details>
+        )}
+      </div>
+
       <div className="cartao">
         <h3>💞 Grupinhos de vozes parecidas</h3>
         {parecidos.length === 0 ? (
@@ -57,35 +139,6 @@ export default function Divisao({ membros, ir }: { membros: Membro[]; ir: (t: Te
           ))
         )}
         <p className="rodape-cartao">⭐ Super Match = 85% ou mais: vozes quase iguais, ideais para cantar lado a lado. Afinidade = região confortável, extensão, timbre e jeito de sustentar a nota. Toque num nome para ver a ficha.</p>
-      </div>
-
-      <div className="cartao">
-        <h3>👥 Match entre as pessoas</h3>
-        {duplas.length === 0 && <p className="sub">Teste pelo menos 2 pessoas para ver o match.</p>}
-        {mesmas.map((d) => (
-          <div key={`${d.a.id}-${d.b.id}`} className={`dupla ${ehSuper(d.pontos) ? 'super' : ''}`}>
-            <div className="dupla-topo">
-              <strong>
-                {d.a.nome} + {d.b.nome}
-              </strong>
-              {ehSuper(d.pontos) ? <span className="selo-super">⭐ {d.pontos}%</span> : <span className={`pct ${d.pontos! >= 75 ? 'alto' : ''}`}>{d.pontos}%</span>}
-            </div>
-            <small>
-              {d.rotulo}
-              {d.motivos.length ? `: ${d.motivos.join(', ')}` : ''}.
-            </small>
-          </div>
-        ))}
-        {diferentes.length > 0 && (
-          <details className="duplas-dif">
-            <summary>
-              {diferentes.length} {diferentes.length === 1 ? 'dupla' : 'duplas'} de naipes diferentes (não cantam a mesma linha)
-            </summary>
-            {diferentes.map((d) => (
-              <p key={`${d.a.id}-${d.b.id}`}>{d.motivos[0]}</p>
-            ))}
-          </details>
-        )}
       </div>
 
       {grupos.some((g) => g.subdivisao) && (
