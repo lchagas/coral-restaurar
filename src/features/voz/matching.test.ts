@@ -26,7 +26,7 @@ describe('matching', () => {
     expect(nomes).toContain('Juliana,Maria,Patrícia');
     expect(nomes).toContain('Carlos,Nelson');
     const jmp = g.find((x) => x.membros.length === 3)!;
-    expect(jmp.motivo).toMatch(/mesmo timbre \(escuro\)/);
+    expect(jmp.motivo).toMatch(/mesmo som de voz \(aveludado\)/);
   });
   it('não junta naipes diferentes', () => {
     expect(matchesDe(coro[0]!, coro).some((m) => m.b.nome === 'Nelson')).toBe(false);

@@ -2,15 +2,15 @@ import { useState } from 'react';
 import { naipeDe, NOME_NAIPE, type Membro } from '../features/voz/agrupar';
 import { NOME_TIPO, type TipoVoz as Naipe } from '../features/voz/classificar';
 import { matchesDe } from '../features/voz/matching';
-import { CONHECA, COR_DA_VOZ, ondeCanta, posicaoDaVoz } from '../features/voz/simples';
+import { CONHECA, INSTRUMENTO, ondeCanta, selosSimples } from '../features/voz/simples';
 
 const VISUAL: Record<Naipe, { icone: string; cor1: string; cor2: string }> = {
-  soprano: { icone: '🕊️', cor1: '#e0457b', cor2: '#f59bb8' },
-  mezzo: { icone: '🌸', cor1: '#d0611f', cor2: '#f4a261' },
-  contralto: { icone: '🌿', cor1: '#6a3fb5', cor2: '#a77ce8' },
-  tenor: { icone: '☀️', cor1: '#0f6fb8', cor2: '#4fb0ef' },
-  baritono: { icone: '🌳', cor1: '#0b7d73', cor2: '#3cc2b4' },
-  baixo: { icone: '⛰️', cor1: '#1f7a2b', cor2: '#5cc06a' },
+  soprano: { icone: '🎻', cor1: '#e0457b', cor2: '#f59bb8' },
+  mezzo: { icone: '🎹', cor1: '#d0611f', cor2: '#f4a261' },
+  contralto: { icone: '🎷', cor1: '#6a3fb5', cor2: '#a77ce8' },
+  tenor: { icone: '🎺', cor1: '#0f6fb8', cor2: '#4fb0ef' },
+  baritono: { icone: '🎸', cor1: '#0b7d73', cor2: '#3cc2b4' },
+  baixo: { icone: '🥁', cor1: '#1f7a2b', cor2: '#5cc06a' },
 };
 
 function quebrar(c: CanvasRenderingContext2D, texto: string, max: number): string[] {
@@ -82,10 +82,10 @@ async function gerarImagem(m: Membro, n: Naipe, todos: Membro[]): Promise<Blob |
   const conteudo = (c: CanvasRenderingContext2D): number => {
     c.textAlign = 'center';
     c.font = `90px ${F}`;
-    c.fillText(v.icone, W / 2, py + 110);
+    c.fillText(v.icone, W / 2, py + 100);
     c.fillStyle = '#5d6b80';
     c.font = `38px ${F}`;
-    c.fillText('Sua voz é', W / 2, py + 168);
+    c.fillText('Sua voz é', W / 2, py + 172);
     c.fillStyle = v.cor1;
     c.font = `bold 120px ${F}`;
     c.fillText(nomeTipo.toUpperCase(), W / 2, py + 280, pw - 60);
@@ -111,88 +111,93 @@ async function gerarImagem(m: Membro, n: Naipe, todos: Membro[]): Promise<Blob |
       c.fillStyle = '#10223f';
     }
 
-    // régua grave -> agudo
-    y += 36;
-    const bx = esq + 20, bw = larg - 40;
-    const gr = c.createLinearGradient(bx, 0, bx + bw, 0);
-    gr.addColorStop(0, '#1f7a2b');
-    gr.addColorStop(0.5, '#f2b50f');
-    gr.addColorStop(1, '#e0457b');
-    c.fillStyle = gr;
-    caixa(c, bx, y, bw, 22, 11);
-    c.fill();
-    const mx = bx + bw * posicaoDaVoz(m);
-    c.fillStyle = '#fff';
-    c.strokeStyle = v.cor1;
-    c.lineWidth = 8;
-    c.beginPath();
-    c.arc(mx, y + 11, 24, 0, Math.PI * 2);
-    c.fill();
-    c.stroke();
-    c.font = `bold 28px ${F}`;
-    c.fillStyle = v.cor1;
-    c.fillText('sua voz mora aqui', Math.min(bx + bw - 120, Math.max(bx + 120, mx)), y - 24);
-    c.fillStyle = '#5d6b80';
-    c.textAlign = 'left';
-    c.fillText('GRAVE', bx, y + 68);
-    c.textAlign = 'right';
-    c.fillText('AGUDO', bx + bw, y + 68);
-
-    // características
-    y += 124;
-    c.textAlign = 'left';
+    // instrumento que lembra a voz
+    const ins = INSTRUMENTO[r.tipo];
+    y += 26;
+    c.fillStyle = '#3b4a60';
+    c.font = `italic 34px ${F}`;
+    for (const l of quebrar(c, `Sua voz lembra ${ins.nome} ${ins.icone}: ${ins.frase}.`, larg)) {
+      c.fillText(l, W / 2, y);
+      y += 44;
+    }
     c.fillStyle = '#10223f';
-    c.font = `bold 36px ${F}`;
-    c.fillText(`${fem ? 'Uma mulher' : 'Um homem'} ${nomeTipo.toLowerCase()} geralmente tem:`, esq, y);
-    y += 22;
-    for (const [t, d] of k.caracteristicas) {
-      y += 52;
-      c.fillStyle = v.cor1;
-      c.font = `bold 34px ${F}`;
-      c.fillText(`●  ${t}`, esq, y);
-      c.fillStyle = '#3b4a60';
-      c.font = `32px ${F}`;
-      for (const l of quebrar(c, d.charAt(0).toUpperCase() + d.slice(1), larg - 46)) {
-        y += 42;
-        c.fillText(l, esq + 46, y);
-      }
+    c.font = `bold 30px ${F}`;
+    for (const l of quebrar(c, `🌟 Mesmo tipo de voz de ${k.famosos}`, larg)) {
+      c.fillText(l, W / 2, y + 6);
+      y += 42;
     }
 
-    // selos (só coisas boas)
-    y += 90;
+    // escada das vozes (do grave ao agudo), com a da pessoa em destaque
+    y += 20;
+    const escada = (fem ? ['contralto', 'mezzo', 'soprano'] : ['baixo', 'baritono', 'tenor']) as Naipe[];
+    const gap = 18, bw = (larg + 40 - gap * 2) / 3, bh = 130, bx0 = esq - 20;
+    escada.forEach((t, i) => {
+      const x = bx0 + i * (bw + gap);
+      const eu = t === r.tipo;
+      c.fillStyle = eu ? VISUAL[t].cor1 : '#f0f3f8';
+      caixa(c, x, y, bw, bh, 26);
+      c.fill();
+      if (eu) {
+        c.strokeStyle = '#f2b50f';
+        c.lineWidth = 6;
+        caixa(c, x, y, bw, bh, 26);
+        c.stroke();
+      }
+      c.textAlign = 'center';
+      c.font = `52px ${F}`;
+      c.globalAlpha = eu ? 1 : 0.55;
+      c.fillText(INSTRUMENTO[t].icone, x + bw / 2, y + 62);
+      c.globalAlpha = 1;
+      c.fillStyle = eu ? '#fff' : '#7b879a';
+      c.font = `bold ${eu ? 32 : 28}px ${F}`;
+      c.fillText(NOME_TIPO[t].replace('Mezzo-soprano', 'Mezzo'), x + bw / 2, y + 108, bw - 16);
+      if (eu) {
+        c.fillStyle = VISUAL[t].cor1;
+        c.font = `bold 30px ${F}`;
+        c.fillText('▲ VOCÊ', x + bw / 2, y + bh + 40);
+      }
+    });
+    y += bh + 40;
+    c.fillStyle = '#7b879a';
+    c.font = `bold 26px ${F}`;
+    c.textAlign = 'left';
+    c.fillText('◀ mais grave', bx0, y);
+    c.textAlign = 'right';
+    c.fillText('mais aguda ▶', bx0 + larg + 40, y);
     c.textAlign = 'center';
-    const selos: string[] = [];
-    const md = r.medidas;
-    if (m.timbre) selos.push(`🎨 ${COR_DA_VOZ[m.timbre.descricao].valor}`);
-    const ext = Math.round(md.util?.extensao ?? md.extensao);
-    if (ext >= 12) selos.push(`🪜 ${ext + 1} notas`);
-    if (md.folego && md.folego.segundos >= (fem ? 10 : 12)) selos.push(`🌬️ Fôlego ${Math.round(md.folego.segundos)}s`);
-    if (m.notaAfinacao !== undefined && m.notaAfinacao >= 60) selos.push(`🎯 Afinação ${m.notaAfinacao}`);
+
+    // selos (só coisas boas), em frases simples, quebrando em linhas
+    y += 100;
+    c.textAlign = 'center';
+    const selos = selosSimples(m);
     const pares = matchesDe(m, todos).filter((x) => x.pontos >= 65).slice(0, 2);
     if (pares.length) selos.push(`🤝 Combina com ${pares.map((x) => x.b.nome.split(' ')[0]).join(' e ')}`);
-    const lista = selos.slice(0, 3);
-    if (lista.length) {
-      let fonte = 32;
-      const medir = () => {
-        c.font = `bold ${fonte}px ${F}`;
-        return lista.map((t) => c.measureText(t).width + 44);
-      };
-      let lg = medir();
-      while (lg.reduce((a, b) => a + b, 0) + 16 * (lista.length - 1) > pw - 60 && fonte > 22) {
-        fonte -= 2;
-        lg = medir();
+    c.font = `bold 30px ${F}`;
+    const linhasSelos: string[][] = [[]];
+    let lw = 0;
+    for (const t of selos.slice(0, 4)) {
+      const w = c.measureText(t).width + 44;
+      if (lw + w > larg + 40 && linhasSelos[linhasSelos.length - 1]!.length) {
+        linhasSelos.push([]);
+        lw = 0;
       }
-      let sx = W / 2 - (lg.reduce((a, b) => a + b, 0) + 16 * (lista.length - 1)) / 2;
-      lista.forEach((t, i) => {
+      linhasSelos[linhasSelos.length - 1]!.push(t);
+      lw += w + 14;
+    }
+    for (const linha of linhasSelos.filter((l) => l.length)) {
+      const ws = linha.map((t) => Math.min(larg + 40, c.measureText(t).width + 44));
+      let sx = W / 2 - (ws.reduce((a2, b2) => a2 + b2, 0) + 14 * (linha.length - 1)) / 2;
+      linha.forEach((t, i) => {
         c.fillStyle = '#eef3fa';
-        caixa(c, sx, y - fonte - 12, lg[i]!, fonte + 34, (fonte + 34) / 2);
+        caixa(c, sx, y - 42, ws[i]!, 62, 31);
         c.fill();
         c.fillStyle = '#10223f';
-        c.fillText(t, sx + lg[i]! / 2, y);
-        sx += lg[i]! + 16;
+        c.fillText(t, sx + ws[i]! / 2, y, ws[i]! - 20);
+        sx += ws[i]! + 14;
       });
-      y += 50;
+      y += 76;
     }
+    y -= 26;
 
     // curiosidade
     c.font = `31px ${F}`;
@@ -240,7 +245,7 @@ async function gerarImagem(m: Membro, n: Naipe, todos: Membro[]): Promise<Blob |
   c.font = `bold 46px ${F}`;
   const fy = Math.max(py + ph + 85, H - 190);
   c.textAlign = 'center';
-  c.fillText(`${fem ? 'Bem-vinda' : 'Bem-vindo'} ao naipe ${fem ? 'das' : 'dos'} ${NOME_NAIPE[n]}! 💖`, W / 2, Math.min(fy, H - 150), W - 80);
+  c.fillText(`${fem ? 'Bem-vinda' : 'Bem-vindo'} ao grupo ${fem ? 'das' : 'dos'} ${NOME_NAIPE[n]}! 💖`, W / 2, Math.min(fy, H - 150), W - 80);
   c.font = `italic 34px ${F}`;
   c.fillText('"Cantarei ao Senhor enquanto eu viver."', W / 2, H - 85);
   c.font = `30px ${F}`;

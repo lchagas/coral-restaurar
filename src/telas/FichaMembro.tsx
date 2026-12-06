@@ -1,4 +1,4 @@
-import { CONHECA, explicarVoz, fortesETreinar, ondeCanta, SOBRE_O_TIPO, TABELA_VOZES } from '../features/voz/simples';
+import { CONHECA, explicarVoz, fortesETreinar, INSTRUMENTO, ondeCanta, SOBRE_O_TIPO, TABELA_VOZES } from '../features/voz/simples';
 import { exercicioPorId } from '../features/voz/exercicios';
 import { montarPalco, nivelProximidade } from '../features/voz/palco';
 import { useState } from 'react';
@@ -10,6 +10,7 @@ import { detalhesDoTeste, porQue } from '../features/voz/detalhes';
 import { CartaoVoz } from '../componentes/CartaoVoz';
 import { Confirmar } from '../componentes/Confirmar';
 import { Teclado } from '../componentes/Teclado';
+import { ReguaVozes } from '../componentes/ReguaVozes';
 import { ETAPAS } from './etapas';
 import { removerMembro } from '../lib/dados';
 
@@ -24,23 +25,25 @@ export function CartaoResultado({ membro }: { membro: Membro }) {
         {membro.nome}
         {membro.idade ? `, ${membro.idade} anos` : ''} · voz {membro.genero === 'feminino' ? 'feminina' : 'masculina'}
       </p>
-      <div className="naipe-grande">{NOME_TIPO[r.tipo]}</div>
+      <div className="naipe-grande">
+        {INSTRUMENTO[r.tipo].icone} {NOME_TIPO[r.tipo]}
+      </div>
       {ondeCanta(membro) && <p className="onde-canta">🎵 {ondeCanta(membro)!.curto}</p>}
       <p className="tipo-simples">
         <strong>{SOBRE_O_TIPO[r.tipo].curto}.</strong> {SOBRE_O_TIPO[r.tipo].texto}
       </p>
       {r.fronteira && (
         <p className="aviso">
-          🤝 Sua voz fica entre {NOME_TIPO[r.tipo].toLowerCase()} e {NOME_TIPO[r.fronteira].toLowerCase()}: pode ajudar os dois naipes, conforme o coral precisar.
+          🤝 Sua voz fica entre {NOME_TIPO[r.tipo].toLowerCase()} e {NOME_TIPO[r.fronteira].toLowerCase()}: pode ajudar os dois grupos, conforme o coral precisar.
         </p>
       )}
-      <Teclado
+      <ReguaVozes
+        genero={membro.genero}
         grave={md.grave}
         agudo={md.agudo}
         conforto={md.tessitura ? [md.tessitura.baixa, md.tessitura.alta] : [md.centro - 2, md.centro + 2]}
-        naipe={n}
+        tipo={r.tipo}
       />
-      <p className="rodape-cartao">No teclado: a faixa colorida é onde sua voz canta à vontade, e os pontos mostram até onde ela foi.</p>
     </div>
   );
 }
@@ -61,6 +64,9 @@ export function VozExplicada({ membro, ir }: { membro: Membro; ir: (t: Tela) => 
         <p className="conheca-def">
           <strong>{nomeTipo}</strong> {k.definicao}
         </p>
+        <p className="instrumento">
+          <span>{INSTRUMENTO[r.tipo].icone}</span> Sua voz lembra {INSTRUMENTO[r.tipo].nome}: {INSTRUMENTO[r.tipo].frase}.
+        </p>
         {ondeCanta(membro) && (
           <p className="onde-canta-texto">
             <strong>🎵 {ondeCanta(membro)!.curto}.</strong> {ondeCanta(membro)!.texto}
@@ -79,7 +85,9 @@ export function VozExplicada({ membro, ir }: { membro: Membro; ir: (t: Tela) => 
           <tbody>
             {TABELA_VOZES[membro.genero].map((l) => (
               <tr key={l.tipo} className={l.tipo === r.tipo ? 'eu' : ''}>
-                <td>{l.nome}</td>
+                <td>
+                  {INSTRUMENTO[l.tipo].icone} {l.nome}
+                </td>
                 <td>{l.texto}</td>
                 <td>{l.tipo === r.tipo ? '👈 você' : ''}</td>
               </tr>
@@ -89,6 +97,19 @@ export function VozExplicada({ membro, ir }: { membro: Membro; ir: (t: Tela) => 
         <p>
           <strong>✨ Uma curiosidade:</strong> {k.curiosidade}
         </p>
+        <p className="famosos">
+          🌟 <strong>Vozes famosas do mesmo tipo:</strong> {k.famosos}
+        </p>
+        <div className="voce-sabia">
+          <strong>🤯 Você sabia?</strong>
+          <p>{k.voceSabia}</p>
+        </div>
+        <strong>📅 No seu dia a dia</strong>
+        <ul className="dia-a-dia">
+          {k.diaADia.map((d) => (
+            <li key={d}>{d}</li>
+          ))}
+        </ul>
         <p>
           <strong>Para você, isso quer dizer que</strong> {k.paraVoce}
         </p>
@@ -141,6 +162,12 @@ export function DetalhesTeste({ membro }: { membro: Membro }) {
   return (
     <details className="cartao tecnico">
       <summary>🔧 Detalhes técnicos (para o regente)</summary>
+      <Teclado
+        grave={r.medidas.grave}
+        agudo={r.medidas.agudo}
+        conforto={r.medidas.tessitura ? [r.medidas.tessitura.baixa, r.medidas.tessitura.alta] : [r.medidas.centro - 2, r.medidas.centro + 2]}
+        naipe={r.tipo}
+      />
       <p className="sub">Confiança da análise: {Math.round(r.confianca * 100)}%{r.tipo !== naipeDe(membro) && ` · tipo de voz: ${NOME_TIPO[r.tipo]}`}</p>
       <div className="por-que">
         <strong>Por que {NOME_TIPO[r.tipo].toLowerCase()}?</strong>

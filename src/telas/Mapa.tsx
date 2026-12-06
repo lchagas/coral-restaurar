@@ -1,3 +1,4 @@
+import { INSTRUMENTO } from '../features/voz/simples';
 import { useMemo, useState } from 'react';
 import type { Tela } from '../App';
 import { naipeDe, NAIPE_SINGULAR, NOME_NAIPE, ORDEM_PALCO, type Membro } from '../features/voz/agrupar';
@@ -104,7 +105,7 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
         {ORDEM_PALCO.filter((n) => mapa.bolinhas.some((b) => b.naipe === n)).map((n) => (
           <span key={n}>
             <i style={{ background: COR[n] }} />
-            {NOME_NAIPE[n]}
+            {INSTRUMENTO[n].icone} {NOME_NAIPE[n]}
           </span>
         ))}
         <span>

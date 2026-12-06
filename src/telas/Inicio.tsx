@@ -1,3 +1,4 @@
+import { INSTRUMENTO } from '../features/voz/simples';
 import { useState } from 'react';
 import type { Tela } from '../App';
 import { Confirmar } from '../componentes/Confirmar';
@@ -45,7 +46,7 @@ export default function Inicio({ membros, ir, aoSalvar }: { membros: Membro[]; i
         <div className="resumo-naipes">
           {contagem.map(({ n, q }) => (
             <div key={n} className={`chip-naipe ${n}`}>
-              <strong>{q}</strong>
+              <strong>{INSTRUMENTO[n].icone} {q}</strong>
               <span>{NOME_NAIPE[n]}</span>
             </div>
           ))}

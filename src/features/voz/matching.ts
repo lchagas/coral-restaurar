@@ -1,5 +1,4 @@
 import { type Voz, naipeDe, NOME_NAIPE, ORDEM_PALCO, type Membro } from './agrupar';
-import { nomeNota } from './pitch';
 
 /**
  * "Match" de vozes: quanto duas pessoas soam parecidas.
@@ -39,8 +38,8 @@ export function compararVozes(a: Membro, b: Membro): Match | null {
   const pt = proximidade(dCentro, 5);
   pts += PESOS.tessitura * pt;
   max += PESOS.tessitura;
-  if (Math.abs(dCentro) <= 1.5) motivos.push(`cantam confortáveis na mesma região (perto de ${nomeNota((ma.centro + mb.centro) / 2).split(' ')[0]})`);
-  else if (Math.abs(dCentro) <= 3) motivos.push('região confortável próxima');
+  if (Math.abs(dCentro) <= 1.5) motivos.push('cantam à vontade na mesma altura');
+  else if (Math.abs(dCentro) <= 3) motivos.push('cantam à vontade em alturas parecidas');
 
   const ga = ma.util?.grave ?? ma.grave, aa = ma.util?.agudo ?? ma.agudo;
   const gb = mb.util?.grave ?? mb.grave, ab = mb.util?.agudo ?? mb.agudo;
@@ -49,13 +48,13 @@ export function compararVozes(a: Membro, b: Membro): Match | null {
   const sobrep = uniao > 0 ? Math.max(0, comum) / uniao : 0;
   pts += PESOS.extensao * sobrep;
   max += PESOS.extensao;
-  if (sobrep >= 0.75) motivos.push('alcançam praticamente as mesmas notas');
+  if (sobrep >= 0.75) motivos.push('alcançam quase as mesmas notas');
 
   if (a.timbre && b.timbre) {
     const pti = proximidade(a.timbre.brilho - b.timbre.brilho, 1.6);
     pts += PESOS.timbre * pti;
     max += PESOS.timbre;
-    if (a.timbre.descricao === b.timbre.descricao) motivos.push(`mesmo timbre (${a.timbre.descricao})`);
+    if (a.timbre.descricao === b.timbre.descricao) motivos.push(`mesmo som de voz (${{ escuro: 'aveludado', equilibrado: 'equilibrado', claro: 'brilhante' }[a.timbre.descricao]})`);
   }
 
   const fa = ma.folego, fb = mb.folego;
@@ -64,7 +63,7 @@ export function compararVozes(a: Membro, b: Membro): Match | null {
     const ps = va === vb ? 1 - Math.min(1, Math.abs(fa.estabilidade - fb.estabilidade) / 30) * 0.5 : 0.3;
     pts += PESOS.sustentacao * ps;
     max += PESOS.sustentacao;
-    if (va === vb) motivos.push(va ? 'as duas vozes têm vibrato' : 'as duas vozes são retas (sem vibrato)');
+    if (va === vb) motivos.push(va ? 'as duas vozes têm uma ondinha natural' : 'as duas vozes são bem retas');
   }
 
   if (!Number.isNaN(ma.fala) && !Number.isNaN(mb.fala)) {
@@ -133,7 +132,7 @@ export function gruposParecidos(membros: Membro[], limite = 70, maxTam = 5): Gru
           const mt = compararVozes(g[i]!, g[j]!)!;
           s += mt.pontos;
           n++;
-          for (const mo of mt.motivos) contagem.set(mo.replace(/ \(perto de .*\)/, ''), (contagem.get(mo.replace(/ \(perto de .*\)/, '')) ?? 0) + 1);
+          for (const mo of mt.motivos) contagem.set(mo, (contagem.get(mo) ?? 0) + 1);
         }
       // motivos que valem para a maioria dos pares do grupo
       const motivos = [...contagem.entries()].filter(([, c]) => c >= n / 2).map(([m]) => m.replace('as duas vozes', 'as vozes'));

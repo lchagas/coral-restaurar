@@ -514,3 +514,30 @@ details.tecnico[open] summary { margin-bottom: 8px; }
 .conheca.mezzo { border-color: var(--mezzo); }
 .conheca.baritono { border-color: var(--baritono); }
 .resumo-naipes { grid-template-columns: repeat(3, 1fr); }
+.instrumento { background: #f6f1ff; border-radius: 12px; padding: 8px 12px; font-style: italic; }
+.instrumento span { font-style: normal; font-size: 1.3rem; }
+.famosos { background: #fff8e1; border-radius: 12px; padding: 8px 12px; }
+.voce-sabia { background: linear-gradient(135deg, #e8f1fb, #f3ecff); border-radius: 14px; padding: 12px 14px; margin: 10px 0 14px; }
+.voce-sabia p { margin: 4px 0 0; }
+.dia-a-dia { padding-left: 20px; margin: 6px 0 10px; }
+.dia-a-dia li { margin: 6px 0; line-height: 1.45; }
+
+/* Régua das 6 vozes */
+.regua-vozes { margin: 12px 0 4px; }
+.rv-faixas { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; }
+.rv-faixa { border-radius: 10px; padding: 6px 2px 5px; text-align: center; color: #fff; opacity: .45; display: flex; flex-direction: column; align-items: center; }
+.rv-faixa span { font-size: 1.15rem; line-height: 1.2; }
+.rv-faixa small { font-size: .62rem; font-weight: 800; }
+.rv-faixa.eu { opacity: 1; box-shadow: 0 0 0 3px var(--ouro); transform: scale(1.06); }
+.rv-trilho { position: relative; height: 18px; margin-top: 8px; background: #edf1f7; border-radius: 9px; }
+.rv-alcance { position: absolute; top: 4px; height: 10px; border-radius: 5px; background: #b9c9e3; }
+.rv-conforto { position: absolute; top: 0; height: 18px; border-radius: 9px; background: var(--marinho); }
+.rv-pontas { display: flex; justify-content: space-between; font-size: .72rem; color: var(--suave); font-weight: 700; margin-top: 4px; }
+.rv-frase { margin: 8px 0 4px; line-height: 1.45; }
+.rv-legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: .78rem; color: var(--suave); }
+.rv-legenda i { display: inline-block; width: 18px; height: 10px; border-radius: 5px; vertical-align: middle; margin-right: 4px; }
+.l-conforto { background: var(--marinho); }
+.l-alcance { background: #b9c9e3; }
+.rv-faixas { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.rv-faixa span { font-size: 1.5rem; }
+.rv-faixa small { font-size: .8rem; }

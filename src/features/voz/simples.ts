@@ -18,7 +18,7 @@ export interface Explicacao {
 export const SOBRE_O_TIPO: Record<TipoVoz, { curto: string; texto: string; dica: string }> = {
   soprano: {
     curto: 'A voz mais aguda das mulheres',
-    texto: 'No coral, é quem costuma cantar a melodia: aquela parte que todo mundo reconhece e sai cantarolando.',
+    texto: 'No coral, é quem costuma cantar a parte principal da música: aquela que todo mundo reconhece e sai cantarolando.',
     dica: 'Nas notas altas, pense leve, como se a voz flutuasse. Agudo bonito é agudo solto, não gritado.',
   },
   mezzo: {
@@ -28,12 +28,12 @@ export const SOBRE_O_TIPO: Record<TipoVoz, { curto: string; texto: string; dica:
   },
   contralto: {
     curto: 'A voz mais grave e quentinha das mulheres',
-    texto: 'É a voz que dá o abraço na harmonia: sem ela a música fica "magrinha". Firmeza é o seu superpoder.',
+    texto: 'É a voz que abraça as outras vozes: sem ela a música fica "magrinha". Firmeza é o seu superpoder.',
     dica: 'Não engrosse a voz de propósito. Deixe sair natural, e quando a música subir, cante mais leve.',
   },
   tenor: {
     curto: 'A voz mais aguda dos homens',
-    texto: 'Voz brilhante, que aparece fácil e dá vida às músicas. Às vezes canta a melodia junto com as sopranos.',
+    texto: 'Voz brilhante, que aparece fácil e dá vida às músicas. Às vezes canta a parte principal da música junto com as sopranos.',
     dica: 'Quando subir, cante mais leve, sem gritar. Aqueça sempre antes de cantar.',
   },
   baritono: {
@@ -48,12 +48,41 @@ export const SOBRE_O_TIPO: Record<TipoVoz, { curto: string; texto: string; dica:
   },
 };
 
+/** Ícone de cada voz: um instrumento que lembra o som dela (igual em todo o app). */
+export const INSTRUMENTO: Record<TipoVoz, { icone: string; nome: string; frase: string }> = {
+  soprano: { icone: '🎻', nome: 'um violino', frase: 'aguda, leve e brilhante' },
+  mezzo: { icone: '🎹', nome: 'um piano', frase: 'versátil, vai bem no meio da música' },
+  contralto: { icone: '🎷', nome: 'um saxofone', frase: 'grave, quente e aveludada' },
+  tenor: { icone: '🎺', nome: 'um trompete', frase: 'aguda, forte e brilhante' },
+  baritono: { icone: '🎸', nome: 'um violão', frase: 'cheia e confortável de ouvir' },
+  baixo: { icone: '🥁', nome: 'um tambor', frase: 'grave e firme, a base de tudo' },
+};
+
+/** Selos do cartão em frases que qualquer pessoa entende (só o que é bom). */
+export function selosSimples(m: Membro): string[] {
+  const md = m.resultado?.medidas;
+  if (!md) return [];
+  const fem = m.genero === 'feminino';
+  const out: string[] = [];
+  if (m.timbre) out.push(`🎨 Som da voz: ${{ escuro: 'aveludado', equilibrado: 'equilibrado', claro: 'brilhante' }[m.timbre.descricao]}`);
+  const ext = md.util?.extensao ?? md.extensao;
+  if (ext >= 19) out.push('🪜 Alcance: ótimo');
+  else if (ext >= 12) out.push('🪜 Alcance: bom');
+  if (md.folego && md.folego.segundos >= (fem ? 15 : 20)) out.push('🌬️ Fôlego: muito bom');
+  else if (md.folego && md.folego.segundos >= (fem ? 10 : 12)) out.push('🌬️ Fôlego: bom');
+  if (m.notaAfinacao !== undefined && m.notaAfinacao >= 60) out.push(`🎯 Afinação: ${m.notaAfinacao} de 100`);
+  return out;
+}
+
 export interface Conheca {
   definicao: string;
   caracteristicas: [string, string][];
   curiosidade: string;
   paraVoce: string;
   fecho: string;
+  famosos: string;
+  voceSabia: string;
+  diaADia: string[];
 }
 
 /** "Conheça sua voz": explicação carinhosa de cada tipo, para quem nunca estudou música. */
@@ -62,73 +91,91 @@ export const CONHECA: Record<TipoVoz, Conheca> = {
     definicao: 'é o tipo de voz feminina mais aguda.',
     caracteristicas: [
       ['Voz mais aguda', 'alcança as notas altas com facilidade.'],
-      ['Timbre leve e brilhante', 'uma voz clara, que ilumina a música.'],
+      ['Som leve e brilhante', 'uma voz clara, que ilumina a música.'],
       ['Região aguda confortável', 'canta lá em cima sem precisar gritar.'],
-      ['Leva a melodia', 'quase sempre canta a parte que todo mundo conhece.'],
+      ['Canta a parte principal', 'quase sempre é a parte que todo mundo conhece.'],
     ],
     curiosidade: 'as sopranos são as vozes que o público mais escuta: quando alguém sai cantarolando uma música, quase sempre é a parte delas.',
-    paraVoce: 'você tem facilidade para cantar as partes mais altas da música e vai ajudar a levar a melodia do coral.',
+    paraVoce: 'você tem facilidade para cantar as partes mais altas da música e vai ajudar a levar a parte principal da música.',
     fecho: 'É uma voz linda, que enche o ambiente de luz!',
+    famosos: "Sarah Brightman e muitas cantoras de ópera",
+    voceSabia: "Nas notas mais agudas, as pregas vocais (as “cordinhas” da garganta que fazem o som) de uma soprano vibram cerca de 1.000 vezes por segundo! É bem mais rápido que as asas de um beija-flor.",
+    diaADia: ["Fale na sua altura natural: falar \"fininho\" o dia todo cansa a voz.", "Faça o \"mmm\" de boca fechada no banho: o vapor ajuda a aquecer."],
   },
   mezzo: {
     definicao: 'é a voz feminina do meio, entre a soprano e a contralto.',
     caracteristicas: [
       ['Voz intermediária', 'nem tão aguda, nem tão grave.'],
-      ['Timbre quente', 'mais encorpada que a soprano, mais leve que a contralto.'],
+      ['Som quente', 'mais encorpada que a soprano, mais leve que a contralto.'],
       ['Região média confortável', 'canta à vontade nas notas do meio.'],
       ['Versátil', 'pode ajudar as sopranos ou as contraltos.'],
     ],
-    curiosidade: 'a mezzo é a voz feminina mais comum. No coral, ela é uma coringa preciosa, que reforça o naipe que estiver precisando.',
+    curiosidade: 'a mezzo é a voz feminina mais comum. No coral, ela é uma coringa preciosa, que reforça o grupo que estiver precisando.',
     paraVoce: 'você se sente bem no meio da música e pode ajudar onde o coral mais precisar.',
     fecho: 'É uma voz calorosa e muito especial!',
+    famosos: "Adele e Beyoncé",
+    voceSabia: "A maioria das mulheres tem voz de mezzo. Por isso, muitas músicas do rádio ficam bem na sua região!",
+    diaADia: ["Cante junto com as músicas do rádio: são ótimas para treinar a sua voz.", "Quando cansar, faça uma pausa e beba um golinho de água."],
   },
   contralto: {
     definicao: 'é o tipo de voz feminina mais grave.',
     caracteristicas: [
       ['Voz mais grave', 'consegue cantar notas baixas com facilidade.'],
-      ['Timbre encorpado', 'uma voz mais cheia, profunda e marcante.'],
+      ['Som encorpado', 'uma voz mais cheia, profunda e marcante.'],
       ['Região grave confortável', 'não precisa fazer esforço para as notas baixas.'],
-      ['Sonoridade aveludada', 'muitas vezes uma voz mais escura e intensa.'],
+      ['Som aveludado', 'muitas vezes uma voz mais escura e intensa.'],
     ],
-    curiosidade: 'contraltos de verdade são relativamente raras! No coral, elas dão profundidade e sustentação à harmonia.',
+    curiosidade: 'contraltos de verdade são relativamente raras! No coral, elas dão profundidade e sustentam todas as vozes juntas.',
     paraVoce: 'você tem facilidade para cantar as partes mais graves da música e vai dar firmeza para as vozes femininas.',
     fecho: 'É uma voz muito bonita e especial!',
+    famosos: "Cássia Eller e Toni Braxton",
+    voceSabia: "Nas notas graves, as pregas vocais (as “cordinhas” da garganta que fazem o som) de uma contralto vibram umas 180 vezes por segundo: quase na altura da voz de um homem!",
+    diaADia: ["Não engrosse a voz para falar: deixe sair natural, sem apertar.", "Um chá morno (não quente) depois do ensaio relaxa a garganta."],
   },
   tenor: {
     definicao: 'é o tipo de voz masculina mais aguda.',
     caracteristicas: [
       ['Voz mais aguda', 'alcança as notas altas dos homens com facilidade.'],
-      ['Timbre brilhante', 'uma voz que aparece e dá vida à música.'],
+      ['Som brilhante', 'uma voz que aparece e dá vida à música.'],
       ['Região aguda confortável', 'canta no alto sem esforço.'],
-      ['Faz brilhar a harmonia', 'às vezes canta a melodia junto com as sopranos.'],
+      ['Faz o coral brilhar', 'às vezes canta a parte principal junto com as sopranos.'],
     ],
     curiosidade: 'tenores são procurados por todo coral, porque são mais raros que os barítonos. Uma boa voz de tenor faz o coral inteiro brilhar.',
     paraVoce: 'você tem facilidade para as partes mais altas dos homens e vai dar brilho ao som do coral.',
     fecho: 'É uma voz muito bonita e especial!',
+    famosos: "Luciano Pavarotti e Andrea Bocelli",
+    voceSabia: "No agudo, as pregas vocais (as “cordinhas” da garganta que fazem o som) de um tenor vibram mais de 400 vezes por segundo, e mesmo assim a voz precisa soar leve!",
+    diaADia: ["Evite gritar em jogo de futebol ou festa: o agudo do tenor é o primeiro a sentir.", "De manhã a voz acorda mais grave: aqueça antes de cantar."],
   },
   baritono: {
     definicao: 'é a voz masculina do meio, entre o tenor e o baixo.',
     caracteristicas: [
       ['Voz intermediária', 'nem tão aguda, nem tão grave.'],
-      ['Timbre cheio', 'uma voz confortável e agradável de ouvir.'],
+      ['Som cheio', 'uma voz confortável e agradável de ouvir.'],
       ['Região média confortável', 'canta à vontade nas notas do meio.'],
       ['Versátil', 'pode ajudar os tenores ou os baixos.'],
     ],
     curiosidade: 'o barítono é a voz masculina mais comum. No coral, ele é o coringa que deixa o som dos homens equilibrado.',
     paraVoce: 'você se sente bem no meio da música e pode reforçar os tenores ou os baixos.',
     fecho: 'É uma voz calorosa e muito especial!',
+    famosos: "Frank Sinatra e Elvis Presley",
+    voceSabia: "O barítono é a voz mais parecida com a fala dos homens. Por isso cantar é tão natural para você!",
+    diaADia: ["Leia a Bíblia ou um texto em voz alta: é um ótimo treino para a sua voz.", "Fale sem pressa e respire nas pausas: a voz agradece."],
   },
   baixo: {
     definicao: 'é o tipo de voz masculina mais grave.',
     caracteristicas: [
       ['Voz mais grave', 'consegue cantar notas bem baixas com facilidade.'],
-      ['Timbre profundo', 'uma voz forte, cheia e marcante.'],
+      ['Som profundo', 'uma voz forte, cheia e marcante.'],
       ['Região grave confortável', 'não precisa de esforço para as notas baixas.'],
       ['Alicerce do coral', 'é o chão em que todas as outras vozes se apoiam.'],
     ],
     curiosidade: 'baixos de verdade são raros! Mesmo cantando sem aparecer tanto, são eles que seguram a afinação de todo o coral.',
     paraVoce: 'você tem facilidade para as partes mais graves da música e vai dar base e segurança ao coral.',
     fecho: 'É uma voz muito bonita e especial!',
+    famosos: "Barry White e muitos cantores de quarteto gospel",
+    voceSabia: "Nas notas mais graves, as pregas vocais (as “cordinhas” da garganta que fazem o som) de um baixo vibram só umas 80 vezes por segundo: dá até para sentir o peito vibrar!",
+    diaADia: ["Ponha a mão no peito quando cantar grave: sentir a vibração mostra que a voz está apoiada.", "Não abaixe o queixo para alcançar o grave: deixe a cabeça reta."],
   },
 };
 
@@ -164,7 +211,7 @@ function regiaoEmPalavras(p: number): string {
 }
 
 export const COR_DA_VOZ: Record<'escuro' | 'equilibrado' | 'claro', { valor: string; texto: string }> = {
-  escuro: { valor: 'Aveludada e quentinha', texto: 'Uma voz "redonda" e cheia, como um chocolate quente ☕. Dá corpo ao naipe.' },
+  escuro: { valor: 'Aveludada e quentinha', texto: 'Uma voz "redonda" e cheia, como um chocolate quente ☕. Dá corpo ao seu grupo.' },
   equilibrado: { valor: 'Equilibrada', texto: 'Nem escura nem brilhante demais: mistura fácil com as outras vozes 🤝.' },
   claro: { valor: 'Brilhante', texto: 'Uma voz que aparece fácil, como uma luz acesa 💡. Lembre de ouvir quem está do lado para não sobressair.' },
 };
@@ -181,7 +228,7 @@ export function explicarVoz(m: Membro): Explicacao[] {
     icone: '🏠',
     titulo: 'Onde sua voz fica à vontade',
     valor: `${regiaoEmPalavras(pos).replace(/^./, (c) => c.toUpperCase())}`,
-    texto: 'É a parte da música onde você canta sem esforço, como andar no próprio bairro. Foi isso que mais pesou para descobrir seu naipe.',
+    texto: 'É a parte da música onde você canta sem esforço, como andar no próprio bairro. Foi isso que mais pesou para descobrir o seu tipo de voz.',
   });
 
   const ext = Math.round(md.util?.extensao ?? md.extensao);
@@ -228,7 +275,7 @@ export function explicarVoz(m: Membro): Explicacao[] {
       titulo: 'Firmeza da nota',
       valor: firme === 'bom' ? 'Bem firme' : firme === 'medio' ? 'Quase firme' : 'Balançando',
       texto: `${
-        firme === 'bom' ? 'Sua nota ficou reta como uma régua. Isso ajuda o naipe inteiro a ficar afinado.' : firme === 'medio' ? 'A nota balançou um pouquinho. O exercício "Nota longa e reta" deixa ela firme.' : 'A nota balançou bastante, o que é normal no começo. O exercício "Nota longa e reta" ajuda muito.'
+        firme === 'bom' ? 'Sua nota ficou reta como uma régua. Isso ajuda todo o seu grupo a ficar afinado.' : firme === 'medio' ? 'A nota balançou um pouquinho. O exercício "Nota longa e reta" deixa ela firme.' : 'A nota balançou bastante, o que é normal no começo. O exercício "Nota longa e reta" ajuda muito.'
       }${f.vibratoHz ? ' Sua voz também tem uma ondinha natural bonita (o vibrato).' : ''}`,
       nivel: firme,
     });
@@ -254,8 +301,8 @@ export function fortesETreinar(m: Membro): { fortes: string[]; treinar: { texto:
     else treinar.push({ texto: 'Deixar a nota mais firme', exercicio: 'nota-longa' });
     if (!f.vibratoHz) fortes.push('Voz reta, que mistura fácil no coral');
   }
-  if (m.timbre?.descricao === 'equilibrado') fortes.push('Timbre que combina com todo mundo');
-  if (m.timbre?.descricao === 'escuro') fortes.push('Voz cheia, que dá corpo ao naipe');
+  if (m.timbre?.descricao === 'equilibrado') fortes.push('Som de voz que combina com todo mundo');
+  if (m.timbre?.descricao === 'escuro') fortes.push('Voz cheia, que dá corpo ao seu grupo');
   if (m.timbre?.descricao === 'claro') fortes.push('Voz brilhante, que dá vida à música');
   if (m.notaAfinacao !== undefined) {
     if (m.notaAfinacao >= 80) fortes.push('Afinação muito boa');
