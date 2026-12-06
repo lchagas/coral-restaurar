@@ -1,8 +1,10 @@
+import { usePodeAbrir } from '../lib/acesso';
 import type { Tela } from '../App';
 import { agrupar, NOME_NAIPE, type Membro } from '../features/voz/agrupar';
 import { ehSuper, gruposParecidos, todasAsDuplas } from '../features/voz/matching';
 
 export default function Divisao({ membros, ir }: { membros: Membro[]; ir: (t: Tela) => void; aoSalvar: () => Promise<void> }) {
+  const podeAbrir = usePodeAbrir();
   const { grupos, alertas } = agrupar(membros);
 
   if (!grupos.length)
@@ -39,9 +41,13 @@ export default function Divisao({ membros, ir }: { membros: Membro[]; ir: (t: Te
                 {g.membros.map((m, i) => (
                   <span key={m.id}>
                     {i > 0 && (i === g.membros.length - 1 ? ' e ' : ', ')}
-                    <button className="link-nome" onClick={() => ir({ nome: 'ficha', id: m.id })}>
-                      {m.nome}
-                    </button>
+                    {podeAbrir(m.id) ? (
+                      <button className="link-nome" onClick={() => ir({ nome: 'ficha', id: m.id })}>
+                        {m.nome}
+                      </button>
+                    ) : (
+                      <strong>{m.nome}</strong>
+                    )}
                   </span>
                 ))}{' '}
                 {g.membros.every((m) => m.genero === 'feminino') ? 'cantam juntas.' : 'cantam juntos.'}

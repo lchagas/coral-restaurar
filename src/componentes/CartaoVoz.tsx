@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { gerarFichaImagem } from './fichaImagem';
 import { naipeDe, NOME_NAIPE, type Membro } from '../features/voz/agrupar';
 import { NOME_TIPO, type TipoVoz as Naipe } from '../features/voz/classificar';
@@ -251,30 +251,52 @@ async function gerarImagem(m: Membro, n: Naipe, todos: Membro[]): Promise<Blob |
   c.fillText('"Cantarei ao Senhor enquanto eu viver."', W / 2, H - 85);
   c.font = `30px ${F}`;
   c.fillText('Salmos 104:33', W / 2, H - 42);
-  return new Promise((res) => cv.toBlob((b) => res(b), 'image/png'));
+  return new Promise((res) => cv.toBlob((b) => res(b), 'image/jpeg', 0.9));
 }
+
+type Tipo = 'cartao' | 'ficha';
 
 /** Cartão bonito da voz, com botão para mandar no WhatsApp como imagem. */
 export function CartaoVoz({ membro, todos = [] }: { membro: Membro; todos?: Membro[] }) {
   const [msg, setMsg] = useState('');
+  const [gerando, setGerando] = useState<'' | Tipo>('');
+  // imagens já prontas: o celular só deixa abrir o "Compartilhar" logo depois do toque,
+  // então a imagem precisa estar pronta antes (senão o botão "não faz nada")
+  const [prontos, setProntos] = useState<Partial<Record<Tipo, File>>>({});
   const n = naipeDe(membro);
+  const chave = `${membro.id}|${membro.resultado?.tipo}|${todos.length}`;
+
+  const gerar = async (t: Tipo): Promise<File | null> => {
+    const blob = t === 'cartao' ? await gerarImagem(membro, n!, todos) : await gerarFichaImagem(membro, todos);
+    if (!blob) return null;
+    const ext = blob.type === 'image/png' ? 'png' : 'jpg';
+    return new File([blob], `${t === 'cartao' ? 'voz' : 'ficha'}-${membro.nome}.${ext}`, { type: blob.type });
+  };
+
+  // prepara o cartão em segundo plano, assim o primeiro toque já envia
+  useEffect(() => {
+    setProntos({});
+    if (!n || !membro.resultado) return;
+    let vivo = true;
+    const id = window.setTimeout(() => {
+      void gerar('cartao').then((f) => vivo && f && setProntos((p) => ({ ...p, cartao: f })));
+    }, 600);
+    return () => {
+      vivo = false;
+      window.clearTimeout(id);
+    };
+  }, [chave]);
+
   if (!n || !membro.resultado) return null;
   const v = VISUAL[n];
+  const primeiro = membro.nome.split(' ')[0];
+  const TEXTO: Record<Tipo, string> = {
+    cartao: `🎉 ${primeiro}, você descobriu a sua voz: ${NOME_TIPO[membro.resultado.tipo]}! Que alegria ter você no Coral Restaurar. 🎶`,
+    ficha: `📄 ${primeiro}, aqui está a ficha completa da sua voz no Coral Restaurar. 🎶`,
+  };
 
-  const [gerando, setGerando] = useState<'' | 'cartao' | 'ficha'>('');
-
-  async function enviar(blob: Blob | null, nomeArq: string, texto: string) {
-    if (!blob) return;
-    const arq = new File([blob], nomeArq, { type: blob.type });
-    if (navigator.canShare?.({ files: [arq] })) {
-      try {
-        await navigator.share({ files: [arq], text: texto });
-      } catch {
-        /* cancelado */
-      }
-      return;
-    }
-    const url = URL.createObjectURL(blob);
+  function baixar(arq: File) {
+    const url = URL.createObjectURL(arq);
     const a = document.createElement('a');
     a.href = url;
     a.download = arq.name;
@@ -283,23 +305,31 @@ export function CartaoVoz({ membro, todos = [] }: { membro: Membro; todos?: Memb
     setMsg('Imagem salva no celular. É só enviar pelo WhatsApp.');
   }
 
-  async function compartilhar() {
+  async function enviar(t: Tipo) {
     setMsg('');
-    setGerando('cartao');
-    const blob = await gerarImagem(membro, n!, todos);
-    setGerando('');
-    const texto = `🎉 ${membro.nome.split(' ')[0]}, você descobriu a sua voz: ${NOME_TIPO[membro.resultado!.tipo]}! Que alegria ter você no Coral Restaurar. 🎶`;
-    await enviar(blob, `voz-${membro.nome}.png`, texto);
+    const arq = prontos[t];
+    if (!arq) {
+      // ainda não está pronta: prepara e pede um toque para enviar
+      setGerando(t);
+      const f = await gerar(t);
+      setGerando('');
+      if (!f) return setMsg('Não consegui montar a imagem. Tente de novo.');
+      setProntos((p) => ({ ...p, [t]: f }));
+      setMsg('✅ Imagem pronta! Toque de novo para enviar.');
+      return;
+    }
+    if (navigator.canShare?.({ files: [arq] })) {
+      try {
+        await navigator.share({ files: [arq], text: TEXTO[t] });
+      } catch (e) {
+        if ((e as Error).name !== 'AbortError') baixar(arq); // sem permissão para compartilhar: salva a imagem
+      }
+      return;
+    }
+    baixar(arq);
   }
 
-  async function compartilharFicha() {
-    setMsg('');
-    setGerando('ficha');
-    const blob = await gerarFichaImagem(membro, todos);
-    setGerando('');
-    const texto = `📄 ${membro.nome.split(' ')[0]}, aqui está a ficha completa da sua voz no Coral Restaurar. 🎶`;
-    await enviar(blob, `ficha-${membro.nome}.jpg`, texto);
-  }
+  const rotulo = (t: Tipo, normal: string) => (gerando === t ? '⏳ Preparando…' : prontos[t] ? (t === 'ficha' ? '✅ Pronto! Toque para enviar' : `📤 ${normal}`) : t === 'ficha' ? `📄 ${normal}` : `📤 ${normal}`);
 
   return (
     <div className="cartao-voz" style={{ background: `linear-gradient(135deg, ${v.cor1}, ${v.cor2})` }}>
@@ -310,11 +340,11 @@ export function CartaoVoz({ membro, todos = [] }: { membro: Membro; todos?: Memb
         {ondeCanta(membro) && <small>🎵 a 4 vozes: com {membro.genero === 'feminino' ? 'as' : 'os'} {NOME_NAIPE[membro.resultado.naipe].toLowerCase()}</small>}
       </div>
       <div className="cv-botoes">
-        <button className="cv-botao" disabled={!!gerando} onClick={() => void compartilhar()}>
-          {gerando === 'cartao' ? '⏳ Preparando…' : '📤 Enviar cartão'}
+        <button className="cv-botao" disabled={!!gerando} onClick={() => void enviar('cartao')}>
+          {rotulo('cartao', 'Enviar cartão')}
         </button>
-        <button className="cv-botao" disabled={!!gerando} onClick={() => void compartilharFicha()}>
-          {gerando === 'ficha' ? '⏳ Preparando…' : '📄 Enviar ficha completa'}
+        <button className={`cv-botao ${prontos.ficha ? 'pronto' : ''}`} disabled={!!gerando} onClick={() => void enviar('ficha')}>
+          {rotulo('ficha', 'Enviar ficha completa')}
         </button>
       </div>
       {msg && <p className="cv-msg">{msg}</p>}

@@ -5,8 +5,9 @@ import { Confirmar } from '../componentes/Confirmar';
 import { naipeDe, NAIPE_SINGULAR, NOME_NAIPE, ORDEM_PALCO, type Membro } from '../features/voz/agrupar';
 import { NOME_TIPO } from '../features/voz/classificar';
 import { removerMembro } from '../lib/dados';
+import { ConvidarCoral } from '../componentes/Acessos';
 
-export default function Inicio({ membros, ir, aoSalvar }: { membros: Membro[]; ir: (t: Tela) => void; aoSalvar: () => Promise<void> }) {
+export default function Inicio({ membros, ir, aoSalvar, eu }: { membros: Membro[]; ir: (t: Tela) => void; aoSalvar: () => Promise<void>; eu?: Membro }) {
   const [busca, setBusca] = useState('');
   const [menu, setMenu] = useState<Membro | null>(null);
   const [excluir, setExcluir] = useState<Membro | null>(null);
@@ -23,7 +24,7 @@ export default function Inicio({ membros, ir, aoSalvar }: { membros: Membro[]; i
         <span className="nota-flutua n2" aria-hidden="true">♫</span>
         <span className="nota-flutua n3" aria-hidden="true">♩</span>
         <span className="nota-flutua n4" aria-hidden="true">♬</span>
-        <p className="hero-selo">✨ Bem-vindo ao Coral Restaurar</p>
+        <p className="hero-selo">✨ {eu ? `Olá, ${eu.nome.split(' ')[0]}! ${eu.genero === 'feminino' ? 'Bem-vinda' : 'Bem-vindo'} ao Coral Restaurar` : 'Bem-vindo ao Coral Restaurar'}</p>
         <h2 className="hero-titulo">
           Descubra a sua <span className="destaque">voz</span>
         </h2>
@@ -42,7 +43,9 @@ export default function Inicio({ membros, ir, aoSalvar }: { membros: Membro[]; i
         </button>
       </div>
 
-      {membros.length > 0 && (
+      {eu ? null : <ConvidarCoral />}
+
+      {!eu && membros.length > 0 && (
         <div className="resumo-naipes">
           {contagem.map(({ n, q }) => (
             <div key={n} className={`chip-naipe ${n}`}>
@@ -53,9 +56,9 @@ export default function Inicio({ membros, ir, aoSalvar }: { membros: Membro[]; i
         </div>
       )}
 
-      {membros.length > 6 && <input className="busca" placeholder="🔎 Buscar pessoa…" value={busca} onChange={(e) => setBusca(e.target.value)} />}
+      {!eu && membros.length > 6 && <input className="busca" placeholder="🔎 Buscar pessoa…" value={busca} onChange={(e) => setBusca(e.target.value)} />}
 
-      <ul className="lista">
+      {!eu && <ul className="lista">
         {ordenados.map((m) => {
           const n = naipeDe(m);
           return (
@@ -68,6 +71,7 @@ export default function Inicio({ membros, ir, aoSalvar }: { membros: Membro[]; i
                     {n ? NAIPE_SINGULAR[n] : 'Sem teste'}
                     {m.resultado && m.resultado.tipo !== n ? ` · ${NOME_TIPO[m.resultado.tipo]}` : ''}
                     {m.naipeConfirmado ? ' · ✔ confirmado' : ''}
+                    {m.temAcesso ? ' · 🔑 tem acesso' : ''}
                   </small>
                 </div>
                 {m.notaAfinacao !== undefined && <span className="nota-afin">🎯 {m.notaAfinacao}</span>}
@@ -78,7 +82,7 @@ export default function Inicio({ membros, ir, aoSalvar }: { membros: Membro[]; i
             </li>
           );
         })}
-      </ul>
+      </ul>}
 
       {menu && (
         <div className="modal-fundo" onClick={() => setMenu(null)}>

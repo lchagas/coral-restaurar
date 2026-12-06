@@ -560,3 +560,17 @@ details.tecnico[open] summary { margin-bottom: 8px; }
 .vozes-meio { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #d5dce7; }
 .vozes-meio h4 { margin: 0 0 6px; }
 .vozes-meio p { margin: 6px 0; font-size: .92rem; }
+.cv-botao.pronto { background: #ffd166; color: #10223f; animation: pulso-pronto 1.4s ease-in-out infinite; }
+@keyframes pulso-pronto { 50% { transform: scale(1.04); } }
+.login-titulo { margin: 6px 0 2px; font-size: 1.25rem; color: var(--marinho); text-align: center; }
+.login .ajuda { display: block; font-weight: 400; color: #6b7891; font-size: .8rem; margin-top: 4px; }
+.login .opcoes { margin-bottom: 12px; }
+.dica-login { background: #eef3fa; border-radius: 12px; padding: 10px 12px; font-size: .9rem; color: #33445e; }
+.convidar .btn, .acesso-pessoa .btn { width: 100%; margin-top: 6px; }
+.trocar-link { margin-top: 10px; font-size: .9rem; }
+.trocar-link summary { color: #6b7891; cursor: pointer; }
+.nova-senha { display: flex; gap: 8px; margin-top: 6px; }
+.nova-senha input { flex: 1; }
+.nova-senha .btn { width: auto; margin: 0; }
+.sem-ficha { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 24px; }
+button.match:disabled { opacity: 1; cursor: default; color: inherit; }

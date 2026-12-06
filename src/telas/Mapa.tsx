@@ -1,3 +1,4 @@
+import { usePodeAbrir } from '../lib/acesso';
 import { fraseLugar, INSTRUMENTO } from '../features/voz/simples';
 import { useMemo, useState } from 'react';
 import type { Tela } from '../App';
@@ -14,6 +15,7 @@ const curto = (nome: string) => {
 
 export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela) => void }) {
   const [formacao, setFormacao] = useState<Formacao>('frente-tras');
+  const podeAbrir = usePodeAbrir();
   const [sel, setSel] = useState<string | null>(null);
   const mapa = useMemo(() => montarMapa(membros, formacao), [membros, formacao]);
   const palco = useMemo(() => montarPalco(membros), [membros]);
@@ -153,9 +155,11 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
                 </p>
               );
             })}
-          <button className="btn primario" onClick={() => ir({ nome: 'ficha', id: escolhido.id })}>
-            👤 Ver ficha
-          </button>
+          {podeAbrir(escolhido.id) && (
+            <button className="btn primario" onClick={() => ir({ nome: 'ficha', id: escolhido.id })}>
+              👤 Ver ficha
+            </button>
+          )}
         </div>
       ) : (
         <p className="dica">👆 Toque numa bolinha para ver com quem a pessoa canta perto.</p>

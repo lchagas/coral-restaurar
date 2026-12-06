@@ -14,9 +14,22 @@ interface Linha {
   genero: Membro['genero'];
   dados: Omit<Membro, 'id' | 'nome' | 'genero'>;
   criado_em?: string;
+  usuario?: string | null;
+  login?: string | null;
 }
-const paraLinha = ({ id, nome, genero, ...dados }: Membro): Linha => ({ id, nome, genero, dados });
-const deLinha = (l: Linha): Membro => ({ ...l.dados, id: l.id, nome: l.nome, genero: l.genero, criadoEm: l.criado_em });
+// o que é só do app (acesso, login) não vai para dentro de "dados"
+const paraLinha = ({ id, nome, genero, temAcesso: _a, login: _l, ...dados }: Membro): Linha => ({ id, nome, genero, dados });
+const deLinha = (l: Linha): Membro => ({
+  ...l.dados,
+  id: l.id,
+  nome: l.nome,
+  genero: l.genero,
+  criadoEm: l.criado_em,
+  temAcesso: !!l.usuario,
+  login: l.login ?? undefined,
+});
+/** Tira campos nulos do topo (a visão pública manda null onde a ficha não tem o dado). */
+const semNulos = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null)) as T;
 
 const CHAVE = 'coral:membros';
 const lerLocal = (): Membro[] => JSON.parse(localStorage.getItem(CHAVE) ?? '[]') as Membro[];
@@ -24,10 +37,116 @@ const gravarLocal = (ms: Membro[]) => localStorage.setItem(CHAVE, JSON.stringify
 
 export async function listarMembros(): Promise<Membro[]> {
   if (!supabase) return lerLocal();
-  const { data, error } = await supabase.from('membros').select('id,nome,genero,dados,criado_em').order('nome');
+  const { data, error } = await supabase.from('membros').select('id,nome,genero,dados,criado_em,usuario,login').order('nome');
   if (error) throw error;
   return (data as Linha[]).map(deLinha);
 }
+
+// ---------- Acesso: regente x membro ----------
+
+export interface Acesso {
+  regente: boolean;
+  meuId?: string; // ficha do membro logado
+}
+
+export async function descobrirAcesso(uid: string): Promise<Acesso> {
+  if (!supabase) return { regente: true };
+  const { data: reg, error } = await supabase.rpc('eh_regente');
+  // banco ainda sem a atualização de acessos: só o regente tem login, então segue como antes
+  if (error && (error.code === 'PGRST202' || error.code === '42883')) return { regente: true };
+  if (error) throw error;
+  if (reg) return { regente: true };
+  const { data } = await supabase.from('membros').select('id').eq('usuario', uid).maybeSingle();
+  return { regente: false, meuId: (data as { id: string } | null)?.id };
+}
+
+/** Para o membro: a própria ficha completa + dos outros só o que o Mapa e o Match precisam. */
+export async function listarParaMembro(meuId: string): Promise<Membro[]> {
+  const [eu, todos] = await Promise.all([
+    supabase!.from('membros').select('id,nome,genero,dados,criado_em,usuario,login').eq('id', meuId).single(),
+    supabase!.rpc('coral_publico'),
+  ]);
+  if (eu.error) throw eu.error;
+  if (todos.error) throw todos.error;
+  const outros = (todos.data as Linha[]).filter((l) => l.id !== meuId).map((l) => deLinha({ ...l, dados: semNulos(l.dados) }));
+  return [deLinha(eu.data as Linha), ...outros].sort((a, b) => a.nome.localeCompare(b.nome));
+}
+
+const DOMINIO = (import.meta.env.VITE_USERNAME_EMAIL_DOMAIN as string | undefined) ?? 'coral-restaurar.local';
+
+/** "Maria José" -> "maria.jose": sem acento, sem espaço, tudo minúsculo. */
+export const normalizarUsuario = (s: string) =>
+  s
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, '.')
+    .replace(/[^a-z0-9._-]/g, '')
+    .slice(0, 30);
+
+export const emailDoUsuario = (usuario: string) => (usuario.includes('@') ? usuario.trim() : `${normalizarUsuario(usuario)}@${DOMINIO}`);
+
+export type Entrada = { tipo: 'coral'; codigo: string } | { tipo: 'convite'; codigo: string };
+
+/** Enquanto a conta nova é ligada à ficha, o app espera (o login acontece antes da ligação terminar). */
+export const acessoPendente: { p: Promise<unknown> | null } = { p: null };
+
+/** Cria a conta (usuário + senha) e liga à ficha: nova (link do grupo) ou existente (link pessoal). */
+export function criarAcesso(entrada: Entrada, usuario: string, senha: string, nome: string, genero: Membro['genero']): Promise<void> {
+  sessionStorage.removeItem('coral:entrada');
+  const p = criar(entrada, usuario, senha, nome, genero);
+  acessoPendente.p = p.finally(() => (acessoPendente.p = null));
+  return p;
+}
+
+async function criar(entrada: Entrada, usuario: string, senha: string, nome: string, genero: Membro['genero']): Promise<void> {
+  const login = normalizarUsuario(usuario);
+  const { data, error } = await supabase!.auth.signUp({ email: emailDoUsuario(login), password: senha });
+  if (error) {
+    sessionStorage.setItem('coral:entrada', JSON.stringify(entrada));
+    if (/already|registered|exists/i.test(error.message)) throw new Error('USUARIO_EXISTE');
+    if (/password/i.test(error.message)) throw new Error('SENHA_FRACA');
+    throw error;
+  }
+  if (!data.session) throw new Error('SEM_SESSAO'); // "Confirm email" ligado no Supabase
+  const r =
+    entrada.tipo === 'coral'
+      ? await supabase!.rpc('entrar_no_coral', { p_codigo: entrada.codigo, p_nome: nome.trim(), p_genero: genero, p_login: login })
+      : await supabase!.rpc('assumir_convite', { p_convite: entrada.codigo, p_login: login });
+  if (r.error) {
+    sessionStorage.setItem('coral:entrada', JSON.stringify(entrada));
+    await supabase!.auth.signOut();
+    throw new Error(/convite/i.test(r.error.message) ? 'CONVITE_INVALIDO' : /coral/i.test(r.error.message) ? 'LINK_INVALIDO' : r.error.message);
+  }
+}
+
+/** Já tem login e abriu um link pessoal (ex.: trocou de celular): liga a ficha à conta atual. */
+export async function usarConvite(codigo: string, usuario: string): Promise<void> {
+  const { error } = await supabase!.rpc('assumir_convite', { p_convite: codigo, p_login: normalizarUsuario(usuario) });
+  if (error) throw error;
+}
+
+export async function gerarConvite(membroId: string): Promise<string> {
+  const { data, error } = await supabase!.rpc('gerar_convite', { p_membro: membroId });
+  if (error) throw error;
+  return data as string;
+}
+
+export async function codigoDoCoral(trocar = false): Promise<string> {
+  const { data, error } = await supabase!.rpc('codigo_do_coral', { p_trocar: trocar });
+  if (error) throw error;
+  return data as string;
+}
+
+export async function redefinirSenha(membroId: string, senha: string): Promise<void> {
+  const { error } = await supabase!.rpc('redefinir_senha', { p_membro: membroId, p_senha: senha });
+  if (error) throw error;
+}
+
+export const linkDoApp = (param: 'coral' | 'convite', codigo: string) => `${location.origin}/?${param}=${codigo}`;
+/** Abre o WhatsApp com a mensagem pronta (a pessoa escolhe o contato ou o grupo). */
+export const linkWhatsApp = (texto: string) => `https://wa.me/?text=${encodeURIComponent(texto)}`;
 
 export async function salvarMembro(m: Membro): Promise<void> {
   if (!supabase) {
@@ -35,7 +154,12 @@ export async function salvarMembro(m: Membro): Promise<void> {
     gravarLocal([...ms, { ...m, criadoEm: m.criadoEm ?? new Date().toISOString() }]);
     return;
   }
-  const { error } = await supabase.from('membros').upsert(paraLinha(m));
+  // atualiza se já existe (regente ou o próprio membro); senão cria (só o regente pode)
+  const { id, nome, genero, dados } = paraLinha(m);
+  const up = await supabase.from('membros').update({ nome, genero, dados }).eq('id', id).select('id');
+  if (up.error) throw up.error;
+  if (up.data.length) return;
+  const { error } = await supabase.from('membros').insert({ id, nome, genero, dados });
   if (error) throw error;
 }
 

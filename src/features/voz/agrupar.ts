@@ -18,6 +18,8 @@ export interface Membro {
   coleta?: Coleta;
   avaliacao?: import('./avaliar').Avaliacao; // último teste de desempenho
   criadoEm?: string;
+  temAcesso?: boolean; // já criou usuário e senha (só o regente vê)
+  login?: string; // nome de usuário (só o regente vê)
 }
 
 /** Ordem no palco, da esquerda para a direita de quem olha o coro. */

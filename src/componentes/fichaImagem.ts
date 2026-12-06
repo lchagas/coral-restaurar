@@ -240,5 +240,5 @@ export async function gerarFichaImagem(m: Membro, todos: Membro[]): Promise<Blob
   const c = cv.getContext('2d');
   if (!c) return null;
   desenhar(c, H);
-  return new Promise((res) => cv.toBlob((b) => res(b), 'image/jpeg', 0.88));
+  return new Promise((res) => cv.toBlob((b) => res(b), 'image/jpeg', 0.82));
 }

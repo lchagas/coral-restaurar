@@ -13,6 +13,8 @@ import { Teclado } from '../componentes/Teclado';
 import { ReguaVozes } from '../componentes/ReguaVozes';
 import { ETAPAS } from './etapas';
 import { removerMembro } from '../lib/dados';
+import { useAcesso, usePodeAbrir } from '../lib/acesso';
+import { AcessoDaPessoa } from '../componentes/Acessos';
 
 export function CartaoResultado({ membro, todos = [] }: { membro: Membro; todos?: Membro[] }) {
   const r = membro.resultado;
@@ -227,6 +229,7 @@ function SeuLugar({ membro, todos }: { membro: Membro; todos: Membro[] }) {
 }
 
 export function CombinaCom({ membro, todos, ir }: { membro: Membro; todos: Membro[]; ir: (t: Tela) => void }) {
+  const podeAbrir = usePodeAbrir();
   const ms = matchesDe(membro, todos).slice(0, 5);
   const lugar = lugarNaFila(todos, membro);
   const perto = [lugar?.antes, lugar?.depois].filter((x): x is Membro => !!x);
@@ -239,7 +242,7 @@ export function CombinaCom({ membro, todos, ir }: { membro: Membro; todos: Membr
         ms.map((m) => {
           const nv = nivelProximidade(m.pontos);
           return (
-            <button key={m.b.id} className={`match ${ehSuper(m.pontos) ? 'super' : ''}`} onClick={() => ir({ nome: 'ficha', id: m.b.id })}>
+            <button key={m.b.id} className={`match ${ehSuper(m.pontos) ? 'super' : ''}`} disabled={!podeAbrir(m.b.id)} onClick={() => ir({ nome: 'ficha', id: m.b.id })}>
               <div className={`avatar ${naipeDe(m.b) ?? ''}`}>{m.b.nome.slice(0, 1).toUpperCase()}</div>
               <div className="info-match">
                 <strong>{m.b.nome}</strong>
@@ -264,12 +267,15 @@ export function CombinaCom({ membro, todos, ir }: { membro: Membro; todos: Membr
 
 export default function FichaMembro({ membro, todos, ir, aoSalvar }: { membro: Membro; todos: Membro[]; ir: (t: Tela) => void; aoSalvar: () => Promise<void> }) {
   const [excluindo, setExcluindo] = useState(false);
+  const { regente } = useAcesso();
   const av = membro.avaliacao;
   return (
     <section>
-      <button className="link voltar" onClick={() => ir({ nome: 'inicio' })}>
-        ‹ Pessoas
-      </button>
+      {regente && (
+        <button className="link voltar" onClick={() => ir({ nome: 'inicio' })}>
+          ‹ Pessoas
+        </button>
+      )}
       <CartaoVoz membro={membro} todos={todos} />
       <CartaoResultado membro={membro} todos={todos} />
 
@@ -311,11 +317,14 @@ export default function FichaMembro({ membro, todos, ir, aoSalvar }: { membro: M
           </div>
         </div>
       )}
-      <div className="botoes">
-        <button className="btn perigo" onClick={() => setExcluindo(true)}>
-          🗑️ Excluir {membro.nome}
-        </button>
-      </div>
+      {regente && <AcessoDaPessoa membro={membro} aoSalvar={aoSalvar} />}
+      {regente && (
+        <div className="botoes">
+          <button className="btn perigo" onClick={() => setExcluindo(true)}>
+            🗑️ Excluir {membro.nome}
+          </button>
+        </div>
+      )}
       {excluindo && (
         <Confirmar
           titulo={`Excluir ${membro.nome}?`}
@@ -329,8 +338,6 @@ export default function FichaMembro({ membro, todos, ir, aoSalvar }: { membro: M
           aoCancelar={() => setExcluindo(false)}
         />
       )}
-      <div>
-      </div>
       <p className="versiculo-fim">🎶 &ldquo;Tudo quanto tem fôlego louve ao Senhor. Aleluia!&rdquo; Salmo 150:6</p>
     </section>
   );
