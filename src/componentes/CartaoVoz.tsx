@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { gerarFichaImagem } from './fichaImagem';
 import { naipeDe, NOME_NAIPE, type Membro } from '../features/voz/agrupar';
 import { NOME_TIPO, type TipoVoz as Naipe } from '../features/voz/classificar';
 import { matchesDe } from '../features/voz/matching';
@@ -260,28 +261,44 @@ export function CartaoVoz({ membro, todos = [] }: { membro: Membro; todos?: Memb
   if (!n || !membro.resultado) return null;
   const v = VISUAL[n];
 
+  const [gerando, setGerando] = useState<'' | 'cartao' | 'ficha'>('');
+
+  async function enviar(blob: Blob | null, nomeArq: string, texto: string) {
+    if (!blob) return;
+    const arq = new File([blob], nomeArq, { type: blob.type });
+    if (navigator.canShare?.({ files: [arq] })) {
+      try {
+        await navigator.share({ files: [arq], text: texto });
+      } catch {
+        /* cancelado */
+      }
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = arq.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    setMsg('Imagem salva no celular. É só enviar pelo WhatsApp.');
+  }
+
   async function compartilhar() {
     setMsg('');
+    setGerando('cartao');
     const blob = await gerarImagem(membro, n!, todos);
+    setGerando('');
     const texto = `🎉 ${membro.nome.split(' ')[0]}, você descobriu a sua voz: ${NOME_TIPO[membro.resultado!.tipo]}! Que alegria ter você no Coral Restaurar. 🎶`;
-    if (blob) {
-      const arq = new File([blob], `voz-${membro.nome}.png`, { type: 'image/png' });
-      if (navigator.canShare?.({ files: [arq] })) {
-        try {
-          await navigator.share({ files: [arq], text: texto });
-          return;
-        } catch {
-          return; // cancelado
-        }
-      }
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = arq.name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-      setMsg('Imagem salva no celular. É só enviar pelo WhatsApp.');
-    }
+    await enviar(blob, `voz-${membro.nome}.png`, texto);
+  }
+
+  async function compartilharFicha() {
+    setMsg('');
+    setGerando('ficha');
+    const blob = await gerarFichaImagem(membro, todos);
+    setGerando('');
+    const texto = `📄 ${membro.nome.split(' ')[0]}, aqui está a ficha completa da sua voz no Coral Restaurar. 🎶`;
+    await enviar(blob, `ficha-${membro.nome}.jpg`, texto);
   }
 
   return (
@@ -292,9 +309,14 @@ export function CartaoVoz({ membro, todos = [] }: { membro: Membro; todos?: Memb
         <strong>{NOME_TIPO[membro.resultado.tipo]}</strong>
         {ondeCanta(membro) && <small>🎵 a 4 vozes: com {membro.genero === 'feminino' ? 'as' : 'os'} {NOME_NAIPE[membro.resultado.naipe].toLowerCase()}</small>}
       </div>
-      <button className="cv-botao" onClick={() => void compartilhar()}>
-        📤 Enviar cartão
-      </button>
+      <div className="cv-botoes">
+        <button className="cv-botao" disabled={!!gerando} onClick={() => void compartilhar()}>
+          {gerando === 'cartao' ? '⏳ Preparando…' : '📤 Enviar cartão'}
+        </button>
+        <button className="cv-botao" disabled={!!gerando} onClick={() => void compartilharFicha()}>
+          {gerando === 'ficha' ? '⏳ Preparando…' : '📄 Enviar ficha completa'}
+        </button>
+      </div>
       {msg && <p className="cv-msg">{msg}</p>}
     </div>
   );

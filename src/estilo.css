@@ -541,3 +541,5 @@ details.tecnico[open] summary { margin-bottom: 8px; }
 .rv-faixas { grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .rv-faixa span { font-size: 1.5rem; }
 .rv-faixa small { font-size: .8rem; }
+.cv-botoes { display: flex; gap: 8px; width: 100%; flex-wrap: wrap; }
+.cv-botoes .cv-botao { flex: 1; min-width: 140px; }
