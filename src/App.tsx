@@ -13,6 +13,8 @@ import TesteAfinacao from './telas/TesteAfinacao';
 import Exercicios from './telas/Exercicios';
 import FichaMembro from './telas/FichaMembro';
 import { Relatorio } from './telas/Relatorio';
+import Pessoas from './telas/Pessoas';
+import { CartaoPessoa } from './componentes/CartaoPessoa';
 
 export type Tela =
   | { nome: 'inicio' }
@@ -21,6 +23,7 @@ export type Tela =
   | { nome: 'ficha'; id: string }
   | { nome: 'divisao' }
   | { nome: 'mapa' }
+  | { nome: 'pessoas' }
   | { nome: 'afinacao'; id: string }
   | { nome: 'relatorio'; id: string }
   | { nome: 'exercicios'; destaque?: string };
@@ -44,6 +47,7 @@ export default function App() {
   const [entrada, setEntrada] = useState<Entrada | null>(() => (modoDemo ? null : lerEntrada()));
   const [acesso, setAcesso] = useState<Acesso | null>(modoDemo ? { regente: true } : null);
   const [tela, setTela] = useState<Tela>({ nome: 'inicio' });
+  const [cartao, setCartao] = useState<string | null>(null);
   const [membros, setMembros] = useState<Membro[]>([]);
   const [erro, setErro] = useState('');
 
@@ -103,9 +107,16 @@ export default function App() {
   }, [logado, acesso, recarregar]);
 
   const ir = (t: Tela) => {
+    // membro: a ficha de outra pessoa vira o cartãozinho simples (voz e lugar no palco)
+    if (t.nome === 'ficha' && acesso && !acesso.regente && t.id !== acesso.meuId) {
+      setCartao(t.id);
+      return;
+    }
+    if (t.nome === 'ficha' && acesso && !acesso.regente && t.id === acesso.meuId) t = { nome: 'inicio' };
+    setCartao(null);
     setTela(t);
     window.scrollTo(0, 0);
-    if (t.nome === 'inicio' || t.nome === 'divisao' || t.nome === 'mapa') void recarregar();
+    if (t.nome === 'inicio' || t.nome === 'divisao' || t.nome === 'mapa' || t.nome === 'pessoas') void recarregar();
   };
 
   if (sessao === 'carregando') return <div className="centro">Carregando…</div>;
@@ -171,6 +182,10 @@ export default function App() {
             <Relatorio membro={membro(tela.id)!} ir={ir} />
           </section>
         )}
+        {tela.nome === 'pessoas' && <Pessoas membros={membros} eu={eu} aoTocar={(id) => ir({ nome: 'ficha', id })} />}
+        {cartao && membros.some((m) => m.id === cartao) && (
+          <CartaoPessoa pessoa={membros.find((m) => m.id === cartao)!} eu={eu} todos={membros} aoFechar={() => setCartao(null)} />
+        )}
         {tela.nome === 'exercicios' && <Exercicios destaque={tela.destaque} voz={eu?.resultado?.tipo} />}
       </main>
       <nav className="abas">
@@ -184,9 +199,14 @@ export default function App() {
             </button>
           </>
         ) : (
-          <button className={tela.nome === 'inicio' || tela.nome === 'ficha' || tela.nome === 'novo' ? 'ativa' : ''} onClick={voltar}>
-            <span>🎤</span>Minha voz
-          </button>
+          <>
+            <button className={tela.nome === 'inicio' || tela.nome === 'ficha' || tela.nome === 'novo' ? 'ativa' : ''} onClick={voltar}>
+              <span>🎤</span>Minha voz
+            </button>
+            <button className={tela.nome === 'pessoas' ? 'ativa' : ''} onClick={() => ir({ nome: 'pessoas' })}>
+              <span>👥</span>Pessoas
+            </button>
+          </>
         )}
         <button className={tela.nome === 'divisao' ? 'ativa' : ''} onClick={() => ir({ nome: 'divisao' })}>
           <span>💞</span>Match

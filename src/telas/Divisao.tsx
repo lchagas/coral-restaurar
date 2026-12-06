@@ -1,4 +1,4 @@
-import { useAcesso, usePodeAbrir } from '../lib/acesso';
+import { useAcesso } from '../lib/acesso';
 import { CorrenteDoCoral } from '../componentes/Corrente';
 import { INSTRUMENTO } from '../features/voz/simples';
 import type { Tela } from '../App';
@@ -30,7 +30,6 @@ function Par({ d }: { d: Dupla }) {
 }
 
 export default function Divisao({ membros, ir }: { membros: Membro[]; ir: (t: Tela) => void; aoSalvar: () => Promise<void> }) {
-  const podeAbrir = usePodeAbrir();
   const { meuId } = useAcesso();
   const { grupos, alertas } = agrupar(membros);
 
@@ -135,13 +134,9 @@ export default function Divisao({ membros, ir }: { membros: Membro[]; ir: (t: Te
                 {g.membros.map((m, i) => (
                   <span key={m.id}>
                     {i > 0 && (i === g.membros.length - 1 ? ' e ' : ', ')}
-                    {podeAbrir(m.id) ? (
-                      <button className="link-nome" onClick={() => ir({ nome: 'ficha', id: m.id })}>
-                        {m.nome}
-                      </button>
-                    ) : (
-                      <strong>{m.nome}</strong>
-                    )}
+                    <button className="link-nome" onClick={() => ir({ nome: 'ficha', id: m.id })}>
+                      {m.nome}
+                    </button>
                   </span>
                 ))}{' '}
                 {g.membros.every((m) => m.genero === 'feminino') ? 'cantam juntas.' : 'cantam juntos.'}

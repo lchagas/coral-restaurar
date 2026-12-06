@@ -13,7 +13,7 @@ import { Teclado } from '../componentes/Teclado';
 import { ReguaVozes } from '../componentes/ReguaVozes';
 import { ETAPAS } from './etapas';
 import { removerMembro } from '../lib/dados';
-import { useAcesso, usePodeAbrir } from '../lib/acesso';
+import { useAcesso } from '../lib/acesso';
 import { AcessoDaPessoa } from '../componentes/Acessos';
 import { Curiosidades, DesafioDaSemana, OucaSuaVoz, ProximoTeste, Superpoderes } from '../componentes/FichaViva';
 import { CorrenteDoCoral } from '../componentes/Corrente';
@@ -199,7 +199,6 @@ function SeuLugar({ membro, todos }: { membro: Membro; todos: Membro[] }) {
 }
 
 export function CombinaCom({ membro, todos, ir }: { membro: Membro; todos: Membro[]; ir: (t: Tela) => void }) {
-  const podeAbrir = usePodeAbrir();
   const ms = matchesDe(membro, todos).slice(0, 5);
   const lugar = lugarNaFila(todos, membro);
   const perto = [lugar?.antes, lugar?.depois].filter((x): x is Membro => !!x);
@@ -212,7 +211,7 @@ export function CombinaCom({ membro, todos, ir }: { membro: Membro; todos: Membr
         ms.map((m) => {
           const nv = nivelProximidade(m.pontos);
           return (
-            <button key={m.b.id} className={`match ${ehRaro(m.pontos) ? 'raro' : ehSuper(m.pontos) ? 'super' : ''}`} disabled={!podeAbrir(m.b.id)} onClick={() => ir({ nome: 'ficha', id: m.b.id })}>
+            <button key={m.b.id} className={`match ${ehRaro(m.pontos) ? 'raro' : ehSuper(m.pontos) ? 'super' : ''}`} onClick={() => ir({ nome: 'ficha', id: m.b.id })}>
               <div className={`avatar ${naipeDe(m.b) ?? ''}`}>{m.b.nome.slice(0, 1).toUpperCase()}</div>
               <div className="info-match">
                 <strong>{m.b.nome}</strong>

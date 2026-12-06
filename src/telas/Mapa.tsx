@@ -226,11 +226,9 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
                 </p>
               );
             })}
-          {podeAbrir(escolhido.id) && (
-            <button className="btn primario" onClick={() => ir({ nome: 'ficha', id: escolhido.id })}>
-              👤 Ver ficha
-            </button>
-          )}
+          <button className="btn primario" onClick={() => ir({ nome: 'ficha', id: escolhido.id })}>
+            {podeAbrir(escolhido.id) ? '👤 Ver ficha' : `🎤 Ver a voz de ${escolhido.nome.split(' ')[0]}`}
+          </button>
         </div>
       ) : (
         <p className="dica">👆 Toque numa bolinha para ver com quem a pessoa canta perto.</p>

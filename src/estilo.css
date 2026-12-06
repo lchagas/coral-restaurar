@@ -786,3 +786,24 @@ main section > .cartao:nth-of-type(2) { animation-delay: .05s; } main section > 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ---- Cartãozinho de outra pessoa (visão do membro) ---- */
+.cartao-pessoa { display: flex; flex-direction: column; gap: 10px; }
+.cp-topo { display: flex; align-items: center; gap: 12px; color: #fff; border-radius: 18px; padding: 14px; background: var(--marinho); animation: poder-entra .4s both; }
+.cp-topo.soprano { background: linear-gradient(135deg, var(--soprano), #b8326b); } .cp-topo.mezzo { background: linear-gradient(135deg, var(--mezzo), #b85a1c); }
+.cp-topo.contralto { background: linear-gradient(135deg, var(--contralto), #5b3aa8); } .cp-topo.tenor { background: linear-gradient(135deg, var(--tenor), #1a5c9e); }
+.cp-topo.baritono { background: linear-gradient(135deg, var(--baritono), #0d6b63); } .cp-topo.baixo { background: linear-gradient(135deg, var(--baixo), #1d6b14); }
+.cp-topo h3 { margin: 0; color: #fff; font-size: 1.3rem; }
+.cp-topo p { margin: 2px 0 0; font-weight: 700; opacity: .95; }
+.cp-icone { font-size: 2.4rem; display: inline-block; animation: balanca 2.8s ease-in-out infinite; }
+.cp-sobre { margin: 0; color: var(--suave); }
+.cp-ligacao, .cp-lugar { display: flex; flex-direction: column; gap: 3px; border-radius: 14px; padding: 12px; background: #f3f6fb; animation: surgir .4s .1s both; }
+.cp-lugar { animation-delay: .18s; }
+.cp-ligacao.gemea { background: #ffe8ea; box-shadow: 0 0 0 2px #e0262f inset; }
+.cp-ligacao.gemea strong { color: #b0141d; animation: bate-leve 1.8s ease-in-out infinite; display: inline-block; }
+.cp-ligacao.raro { background: #f1e9ff; box-shadow: 0 0 0 2px #7b3fe4 inset; }
+.cp-ligacao.super { background: #fff6d6; box-shadow: 0 0 0 2px #f2c14e inset; }
+.cp-ligacao.match { background: #e3f6df; }
+.lista-membro .linha-pessoa { border-radius: 14px; }
+.lista-membro .eu-mesmo { box-shadow: 0 0 0 2px var(--ouro) inset; }
+.ic-voz { font-size: 1.25rem; }
