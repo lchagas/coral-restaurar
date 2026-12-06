@@ -433,7 +433,7 @@ main { padding: 16px; max-width: 640px; margin: 0 auto; }
 .setor-nome { font-size: 10px; font-weight: 800; letter-spacing: .06em; opacity: .75; }
 .ligacao { stroke-linecap: round; transition: opacity .2s; }
 .ligacao.super { stroke: var(--ouro); stroke-width: 6; filter: drop-shadow(0 0 3px rgba(242,193,78,.8)); }
-.ligacao.match { stroke: var(--verde); stroke-width: 3.5; stroke-opacity: .8; }
+.ligacao.match { stroke: var(--verde); stroke-width: 2.5; stroke-opacity: .85; }
 .ligacao.parecida { stroke: #7f8da3; stroke-width: 1.6; stroke-dasharray: 4 4; stroke-opacity: .7; }
 .bolinha { cursor: pointer; transition: opacity .2s; }
 .bolinha-anim { animation: bolinha-entra .45s ease both; transform-box: fill-box; transform-origin: center; }
@@ -445,7 +445,7 @@ main { padding: 16px; max-width: 640px; margin: 0 auto; }
 .legenda-mapa span { display: inline-flex; align-items: center; gap: 5px; }
 .legenda-mapa i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
 .traco { display: inline-block; width: 20px; height: 0; border-top: 4px solid var(--ouro); border-radius: 2px; }
-.traco.match { border-top: 3px solid var(--verde); }
+.traco.match { border-top: 2.5px solid var(--verde); }
 .traco.parecida { border-top: 2px dashed #7f8da3; }
 .info-bolinha h3 small { color: var(--suave); font-weight: 500; }
 .info-bolinha .par-mapa { margin: 6px 0; }
@@ -695,3 +695,15 @@ button.match:disabled { opacity: 1; cursor: default; color: inherit; }
 .preparo li { margin: 6px 0; font-size: .92rem; }
 .preparo small { color: #3f5a3f; }
 .lista-matches summary { font-weight: 700; color: var(--azul, #1f5fa8); cursor: pointer; padding: 6px 0; }
+.estrela-vermelha { color: #e0262f; font-size: 1.15em; text-shadow: 0 0 1px #fff; }
+.ligacao.principal { stroke: #e0262f; stroke-width: 7; stroke-opacity: .9; }
+.traco.principal { border-top: 5px solid #e0262f; }
+.rotulo-ligacao .r-principal { fill: #e0262f; stroke: #fff; }
+.rotulo-ligacao .r-principal + text { fill: #fff; }
+.rotulo-ligacao .estrela-lig { font-size: 17px; fill: #fff; stroke: #e0262f; stroke-width: 1.2px; paint-order: stroke; }
+.elo.principal i { border-left: 6px solid #e0262f; }
+.elo.principal b { background: #ffe1e3; color: #b0141d; font-weight: 800; box-shadow: 0 0 0 1.5px #e0262f; }
+.seu-lugar strong .estrela-vermelha { font-size: 1.3em; }
+.lugar-grupo { margin-top: 4px; font-style: italic; }
+.rotulo-ligacao .estrela-ouro { font-size: 13px; }
+.corrente-nome .pos { font-size: .68rem; opacity: .85; font-weight: 700; }

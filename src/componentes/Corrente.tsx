@@ -1,19 +1,22 @@
 import type { Membro, Voz } from '../features/voz/agrupar';
 import { naipeDe, NOME_NAIPE } from '../features/voz/agrupar';
 import { compararVozes, SUPER_MATCH } from '../features/voz/matching';
-import { filasDoCoral, PODE_PERTO } from '../features/voz/palco';
+import { ehPrincipal, filasDoCoral, PODE_PERTO, principaisDoCoral } from '../features/voz/palco';
 import { INSTRUMENTO } from '../features/voz/simples';
 
 const primeiro = (n: string) => n.split(' ')[0]!;
 
 /** Ligação entre dois vizinhos da fila: ⭐ grudadinhos, 👍 pertinho ou só lado a lado. */
-function Elo({ a, b }: { a: Membro; b: Membro }) {
+function Elo({ a, b, principal }: { a: Membro; b: Membro; principal: boolean }) {
   const p = compararVozes(a, b)?.pontos ?? 0;
   const nivel = p >= SUPER_MATCH ? 'super' : p >= PODE_PERTO ? 'match' : 'lado';
   return (
-    <span className={`elo ${nivel}`}>
+    <span className={`elo ${nivel} ${principal ? 'principal' : ''}`}>
       <i />
-      <b>{nivel === 'super' ? `⭐ grudados ${p}%` : nivel === 'match' ? `👍 pertinho ${p}%` : 'lado a lado'}</b>
+      <b>
+        {principal && <span className="estrela-vermelha">★</span>}
+        {principal ? ` colados ${p}%` : nivel === 'super' ? `⭐ ${p}%` : nivel === 'match' ? `👍 ${p}%` : 'lado a lado'}
+      </b>
     </span>
   );
 }
@@ -27,6 +30,7 @@ export function CorrenteDoCoral({ membros, destaque, so, aoTocar }: { membros: M
     .flat()
     .filter((g) => !so || g.grupo === so);
   if (!grupos.length) return null;
+  const pr = principaisDoCoral(membros);
   return (
     <div className="corrente">
       {grupos.map((g) => (
@@ -38,21 +42,23 @@ export function CorrenteDoCoral({ membros, destaque, so, aoTocar }: { membros: M
           <div className="corrente-fila">
             {g.ordem.map((m, i) => (
               <span key={m.id} className="corrente-item">
-                {i > 0 && <Elo a={g.ordem[i - 1]!} b={m} />}
+                {i > 0 && <Elo a={g.ordem[i - 1]!} b={m} principal={ehPrincipal(pr, g.ordem[i - 1]!.id, m.id)} />}
                 <button
                   className={`corrente-nome ${naipeDe(m)} ${destaque === m.id ? 'eu' : ''}`}
                   onClick={aoTocar ? () => aoTocar(m.id) : undefined}
                   disabled={!aoTocar}
                 >
                   {naipeDe(m) !== g.grupo ? `${INSTRUMENTO[naipeDe(m)!].icone} ` : ''}
-                  {destaque === m.id ? 'Você' : primeiro(m.nome)}
+                  <small className="pos">{i + 1}º</small> {destaque === m.id ? 'Você' : primeiro(m.nome)}
                 </button>
               </span>
             ))}
           </div>
         </div>
       ))}
-      <p className="corrente-legenda">⭐ grudados = vozes quase iguais (Super Match) · 👍 pertinho = vozes parecidas (Match)</p>
+      <p className="corrente-legenda">
+        <span className="estrela-vermelha">★</span> colados = dupla principal, não podem cantar separadas · ⭐ Super Match, vozes quase iguais · 👍 Match, vozes parecidas · 1º = primeiro da esquerda, olhando da plateia
+      </p>
     </div>
   );
 }

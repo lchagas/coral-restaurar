@@ -188,8 +188,12 @@ function SeuLugar({ membro, todos }: { membro: Membro; todos: Membro[] }) {
   if (!l) return null;
   return (
     <div className="seu-lugar">
-      <strong>🗺️ Seu lugar no coral: {l.titulo.replace(/^F/, 'f')}</strong>
-      <span>{l.texto}</span>
+      <strong>
+        <span className="estrela-vermelha">★</span> {l.titulo}
+      </strong>
+      <span>{l.lado}</span>
+      {l.outro && <span>{l.outro}</span>}
+      {l.texto && <span className="lugar-grupo">{l.texto}</span>}
     </div>
   );
 }

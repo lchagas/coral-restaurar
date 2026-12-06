@@ -204,11 +204,52 @@ export function filasDoCoral(membros: Membro[]): { grupo: Voz; ordem: Membro[] }
   );
 }
 
+/**
+ * Dupla principal ("estrela vermelha"): cada pessoa tem UMA vizinha de fila com quem fica colada
+ * em primeiro lugar. Escolhe duplas de vizinhos que não se repetem, somando a maior afinidade
+ * (Super Match vale mais). Quem sobra (grupo ímpar) fica colado na vizinha mais parecida.
+ */
+export function duplasPrincipais(ordem: Membro[]): Map<string, string> {
+  const n = ordem.length;
+  const out = new Map<string, string>();
+  if (n < 2) return out;
+  const p = (i: number) => compararVozes(ordem[i]!, ordem[i + 1]!)?.pontos ?? 0;
+  const w = (i: number) => p(i) + (p(i) >= SUPER_MATCH ? 40 : 0);
+  // dp[i] = melhor soma usando as i primeiras pessoas
+  const dp = Array<number>(n + 1).fill(0);
+  for (let i = 2; i <= n; i++) dp[i] = Math.max(dp[i - 1]!, dp[i - 2]! + w(i - 2));
+  for (let i = n; i >= 2; ) {
+    if (dp[i] === dp[i - 2]! + w(i - 2) && dp[i]! > dp[i - 1]! - 1e-9) {
+      out.set(ordem[i - 2]!.id, ordem[i - 1]!.id);
+      out.set(ordem[i - 1]!.id, ordem[i - 2]!.id);
+      i -= 2;
+    } else i -= 1;
+  }
+  ordem.forEach((m, i) => {
+    if (out.has(m.id)) return;
+    const esq = i > 0 ? p(i - 1) : -1, dir = i < n - 1 ? p(i) : -1;
+    const v = esq >= dir ? ordem[i - 1] : ordem[i + 1];
+    if (v) out.set(m.id, v.id);
+  });
+  return out;
+}
+
+/** Dupla principal de todo o coral (por grupo, na ordem do palco). */
+export function principaisDoCoral(membros: Membro[]): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const g of filasDoCoral(membros).flat()) for (const [a, b] of duplasPrincipais(g.ordem)) out.set(a, b);
+  return out;
+}
+
+/** As duas pessoas formam a dupla principal uma da outra (ou uma delas)? */
+export const ehPrincipal = (pr: Map<string, string>, a: string, b: string) => pr.get(a) === b || pr.get(b) === a;
+
 export interface LugarNaFila {
-  antes?: Membro; // à esquerda
-  depois?: Membro; // à direita
+  antes?: Membro; // à esquerda de quem olha da plateia (à DIREITA de quem está cantando)
+  depois?: Membro; // à direita de quem olha da plateia (à ESQUERDA de quem está cantando)
   grupo: Voz; // grupo onde fica no palco
   colado: boolean; // voz do meio que, por serem poucos, fica colada no grupo vizinho
+  principal?: Membro; // com quem fica colado em primeiro lugar (estrela vermelha)
 }
 
 export function lugarNaFila(membros: Membro[], m: Membro): LugarNaFila | null {
@@ -216,7 +257,8 @@ export function lugarNaFila(membros: Membro[], m: Membro): LugarNaFila | null {
     const seq = fila.flatMap((g) => g.ordem.map((x) => ({ x, g: g.grupo })));
     const i = seq.findIndex((e) => e.x.id === m.id);
     if (i < 0) continue;
-    return { antes: seq[i - 1]?.x, depois: seq[i + 1]?.x, grupo: seq[i]!.g, colado: seq[i]!.g !== naipeDe(m) };
+    const pr = principaisDoCoral(membros).get(m.id);
+    return { antes: seq[i - 1]?.x, depois: seq[i + 1]?.x, grupo: seq[i]!.g, colado: seq[i]!.g !== naipeDe(m), principal: membros.find((x) => x.id === pr) };
   }
   return null;
 }

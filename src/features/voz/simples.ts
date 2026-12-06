@@ -334,30 +334,44 @@ export function ondeCanta(m: Membro): { curto: string; texto: string } | null {
 const primeiro = (m: Membro) => m.nome.split(' ')[0]!;
 
 /** "Fique entre João e Pedro": o lugar da pessoa no coral, em palavras simples. */
-export function fraseLugar(m: Membro, todos: Membro[]): { titulo: string; texto: string } | null {
+export interface FraseLugar {
+  titulo: string; // "Fique colado no Eduardo"
+  lado: string; // "O Eduardo fica à sua direita (de frente para a plateia)."
+  outro?: string; // "Do outro lado fica o José: perto também, mas sem a mesma prioridade."
+  texto: string; // explicação do grupo
+}
+
+const art = (x: Membro) => (x.genero === 'feminino' ? 'a' : 'o');
+
+/** "Fique colado no Eduardo (à sua direita)": o lugar da pessoa no coral, em palavras simples. */
+export function fraseLugar(m: Membro, todos: Membro[]): FraseLugar | null {
   const l = lugarNaFila(todos, m);
   const r = m.resultado;
   if (!l || !r) return null;
   const viz = [l.antes, l.depois].filter((x): x is Membro => !!x);
   if (!viz.length) return null;
-  const titulo = viz.length === 2 ? `Fique entre ${primeiro(viz[0]!)} e ${primeiro(viz[1]!)}` : `Fique ao lado de ${primeiro(viz[0]!)}`;
+  const eu = m.genero === 'feminino' ? 'colada' : 'colado';
+  const pr = l.principal && viz.some((x) => x.id === l.principal!.id) ? l.principal : viz[0]!;
+  // a fila é contada de quem olha da plateia: quem vem antes fica à DIREITA de quem está cantando
+  const ladoPr = pr.id === l.antes?.id ? 'direita' : 'esquerda';
+  const outroM = viz.find((x) => x.id !== pr.id);
+  const titulo = `Fique ${eu} n${art(pr)} ${primeiro(pr)}`;
+  const lado = `${art(pr).toUpperCase()} ${primeiro(pr)} fica à sua ${ladoPr} (de frente para a plateia). É a voz que mais combina com a sua: cantem bem juntinhos.`;
+  const outro = outroM
+    ? `À sua ${ladoPr === 'direita' ? 'esquerda' : 'direita'} fica ${art(outroM)} ${primeiro(outroM)}: perto também, mas sem a mesma prioridade.`
+    : undefined;
   const v = naipeDe(m)!;
   const fem = v === 'mezzo';
+  let texto = '';
   if (v === 'mezzo' || v === 'baritono') {
-    const lado = r.naipe;
-    const art = lado === 'baixo' || lado === 'tenor' ? 'os' : 'as';
-    const grupo = `${NOME_NAIPE[lado]} ${INSTRUMENTO[lado].icone}`;
+    const ladoG = r.naipe;
+    const a = ladoG === 'baixo' || ladoG === 'tenor' ? 'os' : 'as';
+    const grupo = `${NOME_NAIPE[ladoG]} ${INSTRUMENTO[ladoG].icone}`;
     const mesmos = todos.filter((x) => naipeDe(x) === v).length;
     const nome = fem ? 'mezzo' : 'barítono';
-    if (l.colado && mesmos === 1)
-      return { titulo, texto: `Você é ${fem ? 'a única' : 'o único'} ${nome} do coral, então fica ${fem ? 'colada' : 'colado'} n${art} ${grupo}: sua voz é mais parecida com a ${fem ? 'delas' : 'deles'}.` };
-    if (l.colado)
-      return { titulo, texto: `Vocês são só ${mesmos} ${fem ? 'mezzos' : 'barítonos'}, então ficam ${fem ? 'coladas' : 'colados'} n${art} ${grupo}, que têm a voz mais parecida com a sua.` };
-    const outros = fem ? 'as sopranos e as contraltos' : 'os tenores e os baixos';
-    return { titulo, texto: `${fem ? 'As mezzos' : 'Os barítonos'} ficam entre ${outros}. Sua voz puxa mais para ${art} ${grupo}, então você fica do lado ${art === 'os' ? 'deles' : 'delas'}.` };
+    if (l.colado && mesmos === 1) texto = `Você é ${fem ? 'a única' : 'o único'} ${nome} do coral, então fica ${fem ? 'colada' : 'colado'} n${a} ${grupo}: sua voz é mais parecida com a ${fem ? 'delas' : 'deles'}.`;
+    else if (l.colado) texto = `Vocês são só ${mesmos} ${fem ? 'mezzos' : 'barítonos'}, então ficam ${fem ? 'coladas' : 'colados'} n${a} ${grupo}, que têm a voz mais parecida com a sua.`;
+    else texto = `${fem ? 'As mezzos' : 'Os barítonos'} ficam entre ${fem ? 'as sopranos e as contraltos' : 'os tenores e os baixos'}. Sua voz puxa mais para ${a} ${grupo}, então você fica do lado ${a === 'os' ? 'deles' : 'delas'}.`;
   }
-  return {
-    titulo,
-    texto: viz.length === 2 ? `${viz.every((x) => x.genero === 'feminino') ? 'Elas' : 'Eles'} têm as vozes mais parecidas com a sua nessa parte do coral. Lado a lado, um ajuda o outro a cantar mais seguro.` : `É a voz mais parecida com a sua nessa parte do coral. Lado a lado, um ajuda o outro a cantar mais seguro.`,
-  };
+  return { titulo, lado, outro, texto };
 }

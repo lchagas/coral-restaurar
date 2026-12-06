@@ -1,6 +1,6 @@
 import { type Voz, naipeDe, ORDEM_PALCO, type Membro } from './agrupar';
 import { compararVozes, SUPER_MATCH } from './matching';
-import { filasDoCoral, gruposNoPalco, PODE_PERTO } from './palco';
+import { ehPrincipal, filasDoCoral, gruposNoPalco, PODE_PERTO, principaisDoCoral } from './palco';
 
 /**
  * Mapa de concerto: cada pessoa é uma bolinha dentro do setor do seu grupo de voz.
@@ -28,6 +28,7 @@ export interface Ligacao {
   pontos: number;
   super: boolean;
   nivel: 'super' | 'match' | 'parecida';
+  principal: boolean; // dupla principal (estrela vermelha)
 }
 
 /** A partir daqui as vozes já são parecidas (linha fininha tracejada). */
@@ -152,8 +153,19 @@ export function montarMapa(membros: Membro[], formacao: Formacao = 'frente-tras'
     for (const j of melhores) {
       const [a, b] = i < j ? [i, j] : [j, i];
       const p = pts[a]![b]!;
-      lig.set(`${a}|${b}`, { a: ms[a]!, b: ms[b]!, pontos: p, super: p >= SUPER_MATCH, nivel: p >= SUPER_MATCH ? 'super' : p >= PODE_PERTO ? 'match' : 'parecida' });
+      lig.set(`${a}|${b}`, { a: ms[a]!, b: ms[b]!, pontos: p, super: p >= SUPER_MATCH, nivel: p >= SUPER_MATCH ? 'super' : p >= PODE_PERTO ? 'match' : 'parecida', principal: false });
     }
+  }
+  // dupla principal de cada pessoa: sempre aparece, em vermelho
+  const pr = principaisDoCoral(ms);
+  const idx = new Map(ms.map((m, i) => [m.id, i]));
+  for (const [x, y] of pr) {
+    const i = idx.get(x)!, j = idx.get(y)!;
+    const [a, b] = i < j ? [i, j] : [j, i];
+    const p = Math.max(0, pts[a]![b]!);
+    const k = `${a}|${b}`;
+    const nivel: Ligacao['nivel'] = p >= SUPER_MATCH ? 'super' : p >= PODE_PERTO ? 'match' : 'parecida';
+    lig.set(k, { ...(lig.get(k) ?? { a: ms[a]!, b: ms[b]!, pontos: p, super: p >= SUPER_MATCH, nivel }), principal: ehPrincipal(pr, ms[a]!.id, ms[b]!.id) });
   }
 
   return {
@@ -162,7 +174,7 @@ export function montarMapa(membros: Membro[], formacao: Formacao = 'frente-tras'
     raio: r,
     bolinhas: ms.map((m, i) => ({ membro: m, naipe: naipeDe(m)!, setor: grupo.get(m.id)!, x: pos[i]!.x, y: pos[i]!.y })),
     filas,
-    ligacoes: [...lig.values()].sort((x, y) => x.pontos - y.pontos),
+    ligacoes: [...lig.values()].sort((x, y) => Number(x.principal) - Number(y.principal) || x.pontos - y.pontos),
     setores: sets,
   };
 }
