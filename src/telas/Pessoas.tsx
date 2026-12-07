@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import { naipeDe, NAIPE_SINGULAR, NOME_NAIPE, ORDEM_PALCO, type Membro } from '../features/voz/agrupar';
+import { naipeDe, NAIPE_SINGULAR, type Membro } from '../features/voz/agrupar';
 import { compararVozes, ICONE_NIVEL, nivelMatch } from '../features/voz/matching';
 import { ehPrincipal, principaisDoCoral } from '../features/voz/palco';
 import { INSTRUMENTO } from '../features/voz/simples';
+import { ResumoVozes } from '../componentes/ResumoVozes';
 
 /** Lista do coral para o membro: todo mundo com a sua voz; tocar abre o cartãozinho (sem ficha completa). */
 export default function Pessoas({ membros, eu, aoTocar }: { membros: Membro[]; eu?: Membro; aoTocar: (id: string) => void }) {
   const [busca, setBusca] = useState('');
   const sem = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const pr = principaisDoCoral(membros);
-  const contagem = ORDEM_PALCO.map((n) => ({ n, q: membros.filter((m) => naipeDe(m) === n).length }));
   const lista = [...membros].filter((m) => sem(m.nome).includes(sem(busca.trim()))).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
   const selo = (m: Membro) => {
     if (!eu?.resultado || m.id === eu.id) return null;
@@ -21,16 +21,7 @@ export default function Pessoas({ membros, eu, aoTocar }: { membros: Membro[]; e
     <section>
       <h2>👥 Pessoas do coral</h2>
       <p className="sub">Toque num nome para ver a voz da pessoa e onde ela fica no palco. {eu?.resultado ? 'O símbolo ao lado mostra quem combina com você.' : ''}</p>
-      <div className="resumo-naipes">
-        {contagem.map(({ n, q }) => (
-          <div key={n} className={`chip-naipe ${n}`}>
-            <strong>
-              {INSTRUMENTO[n].icone} {q}
-            </strong>
-            <span>{NOME_NAIPE[n]}</span>
-          </div>
-        ))}
-      </div>
+      <ResumoVozes membros={membros} />
       {membros.length > 6 && <input className="busca" placeholder="🔎 Buscar pessoa…" value={busca} onChange={(e) => setBusca(e.target.value)} />}
       <ul className="lista lista-membro">
         {lista.map((m, i) => {

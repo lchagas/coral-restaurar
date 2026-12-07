@@ -10,8 +10,8 @@ const COR: Record<string, [string, string]> = {
   mezzo: ['#d0611f', '#f4a261'],
   contralto: ['#6a3fb5', '#a77ce8'],
   tenor: ['#0f6fb8', '#4fb0ef'],
-  baritono: ['#0b7d73', '#3cc2b4'],
-  baixo: ['#1f7a2b', '#5cc06a'],
+  baritono: ['#1f7a2b', '#5cc06a'],
+  baixo: ['#6b3d17', '#c08552'],
 };
 const F = 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
 const W = 1080;

@@ -10,8 +10,8 @@ const VISUAL: Record<Naipe, { icone: string; cor1: string; cor2: string }> = {
   mezzo: { icone: '🎹', cor1: '#d0611f', cor2: '#f4a261' },
   contralto: { icone: '🎷', cor1: '#6a3fb5', cor2: '#a77ce8' },
   tenor: { icone: '🎺', cor1: '#0f6fb8', cor2: '#4fb0ef' },
-  baritono: { icone: '🎸', cor1: '#0b7d73', cor2: '#3cc2b4' },
-  baixo: { icone: '🥁', cor1: '#1f7a2b', cor2: '#5cc06a' },
+  baritono: { icone: '🎸', cor1: '#1f7a2b', cor2: '#5cc06a' },
+  baixo: { icone: '🥁', cor1: '#6b3d17', cor2: '#c08552' },
 };
 
 function quebrar(c: CanvasRenderingContext2D, texto: string, max: number): string[] {

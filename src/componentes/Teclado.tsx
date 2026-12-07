@@ -8,7 +8,7 @@ const FIM = 84; // Dó5 (C6)
 
 /** Faixa típica de cada naipe num coro amador (MIDI). */
 export const FAIXA_NAIPE: Record<Naipe, [number, number]> = { soprano: [60, 81], mezzo: [57, 77], contralto: [53, 74], tenor: [48, 69], baritono: [45, 65], baixo: [40, 62] };
-const COR: Record<Naipe, string> = { soprano: '#e0457b', mezzo: '#e0702f', contralto: '#8a56d6', tenor: '#1f8fd6', baritono: '#0f9a8e', baixo: '#2e9b3a' };
+const COR: Record<Naipe, string> = { soprano: '#e0457b', mezzo: '#e0702f', contralto: '#8a56d6', tenor: '#1f8fd6', baritono: '#2e9b3a', baixo: '#8d5524' };
 
 /**
  * Teclado de piano (SVG leve, sem imagem) mostrando:
