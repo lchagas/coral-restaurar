@@ -196,7 +196,7 @@ export async function gerarFichaImagem(m: Membro, todos: Membro[]): Promise<Blob
     if (lugar) {
       titulo('🗺️ Seu lugar no coral');
       caixaTexto('#e6f2ec', () => {
-        paragrafo(`❤️ ${lugar.titulo}`, { negrito: true, fonte: 36, cor: '#d62839' });
+        paragrafo(`${lugar.gemea ? '❤️' : '📍'} ${lugar.titulo}`, { negrito: true, fonte: 36, cor: lugar.gemea ? '#d62839' : '#0b3b82' });
         paragrafo(lugar.lado, { fonte: 31 });
         if (lugar.outro) paragrafo(lugar.outro, { fonte: 31 });
         if (lugar.texto) paragrafo(lugar.texto, { fonte: 31 });

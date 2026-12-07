@@ -826,3 +826,5 @@ main section > .cartao:nth-of-type(2) { animation-delay: .05s; } main section > 
 .letra-genero.fem { background: #d94f8a; } .letra-genero.masc { background: #2f6fc0; }
 .resumo-vozes { margin-bottom: 6px; }
 .feitos { flex-wrap: wrap; } .feitos span.conferir { background: #fff3d6; color: #8a5a00; }
+.como-calcula { margin: 8px 0; background: #f3f6fb; border-radius: 12px; padding: 8px 12px; } .como-calcula summary { font-weight: 800; cursor: pointer; color: var(--marinho); } .como-calcula ul { margin: 6px 0; padding-left: 18px; } .como-calcula p { display: block; }
+.elo.e-parecida i { border-left: 2px dashed #7f8da3; } .elo.e-parecida b { background: #eef1f6; color: #4a5568; }

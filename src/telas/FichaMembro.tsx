@@ -190,7 +190,7 @@ function SeuLugar({ membro, todos }: { membro: Membro; todos: Membro[] }) {
   return (
     <div className="seu-lugar">
       <strong>
-        <span className="estrela-vermelha">❤️</span> {l.titulo}
+        <span className="estrela-vermelha">{l.gemea ? '❤️' : '📍'}</span> {l.titulo}
       </strong>
       <span>{l.lado}</span>
       {l.outro && <span>{l.outro}</span>}

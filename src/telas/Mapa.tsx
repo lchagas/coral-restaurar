@@ -152,20 +152,32 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
       <div className="como-ler">
         <p className="como-ler-titulo">Do mais forte para o mais fraco:</p>
         <p>
-          <b className="traco principal" /> <strong>❤️ Voz Gêmea</strong> (vermelha grossa): a dupla principal de cada pessoa, só uma. Não podem cantar separadas de jeito nenhum!
+          <b className="traco principal" /> <strong>❤️ Voz Gêmea</strong> (vermelha grossa): a dupla principal de cada pessoa (só uma), com vozes muito parecidas: 85% ou mais. Não podem cantar separadas de jeito nenhum!
         </p>
         <p>
-          <b className="traco raro" /> <strong>💎 Match Raro</strong> (roxa grossa): vozes quase iguais, coisa difícil de achar. Cantam coladas.
+          <b className="traco raro" /> <strong>💎 Match Raro</strong> (roxa grossa): 93% ou mais. Vozes quase iguais, coisa difícil de achar. Cantam coladas.
         </p>
         <p>
-          <b className="traco super" /> <strong>⭐ Super Match</strong> (dourada grossa): vozes muito parecidas. Cantam bem perto.
+          <b className="traco super" /> <strong>⭐ Super Match</strong> (dourada grossa): 85% a 92%. Vozes muito parecidas. Cantam bem perto.
         </p>
         <p>
-          <b className="traco match" /> <strong>👍 Match</strong> (reta verde fina): vozes parecidas. Ficam perto.
+          <b className="traco match" /> <strong>👍 Match</strong> (reta verde fina): 65% a 84%. Vozes parecidas. Ficam perto.
         </p>
         <p>
-          <b className="traco parecida" /> <strong>🎵 Vozes parecidas</strong> (tracejada): têm algo em comum. Podem ficar próximas.
+          <b className="traco parecida" /> <strong>🎵 Vozes parecidas</strong> (tracejada): 55% a 64%. Têm algo em comum. Podem ficar próximas.
         </p>
+        <details className="como-calcula">
+          <summary>🧮 Como a % é calculada?</summary>
+          <p>O app compara as gravações das duas pessoas (só da mesma voz ou de vozes vizinhas):</p>
+          <ul>
+            <li><strong>40%</strong> · onde a voz fica confortável (a "casa" da voz)</li>
+            <li><strong>20%</strong> · até onde sobe e desce</li>
+            <li><strong>20%</strong> · o som da voz (mais aveludado ou mais brilhante)</li>
+            <li><strong>10%</strong> · o jeito de segurar a nota (reta ou com vibrato)</li>
+            <li><strong>10%</strong> · a voz falada</li>
+          </ul>
+          <p>Abaixo de 55%, as vozes só ficam lado a lado na fila, sem selo.</p>
+        </details>
         <p>
           <b className="traco fila" /> <strong>Fila:</strong> a ordem de quem fica do lado de quem no palco.
         </p>
@@ -207,7 +219,7 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
           {fraseLugar(escolhido, membros) && (
             <div className="seu-lugar">
               <strong>
-                <span className="estrela-vermelha">❤️</span> {fraseLugar(escolhido, membros)!.titulo}
+                <span className="estrela-vermelha">{fraseLugar(escolhido, membros)!.gemea ? '❤️' : '📍'}</span> {fraseLugar(escolhido, membros)!.titulo}
               </strong>
               <span>{fraseLugar(escolhido, membros)!.lado}</span>
               {fraseLugar(escolhido, membros)!.outro && <span>{fraseLugar(escolhido, membros)!.outro}</span>}

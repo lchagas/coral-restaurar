@@ -1,3 +1,4 @@
+import { compararVozes } from './matching';
 import { naipeDe, NOME_NAIPE, type Membro } from './agrupar';
 import { lugarNaFila } from './palco';
 import { NOME_TIPO } from './classificar';
@@ -335,6 +336,7 @@ const primeiro = (m: Membro) => m.nome.split(' ')[0]!;
 
 /** "Fique entre João e Pedro": o lugar da pessoa no coral, em palavras simples. */
 export interface FraseLugar {
+  gemea: boolean; // ❤️ só quando é Voz Gêmea de verdade
   titulo: string; // "Fique colado no Eduardo"
   lado: string; // "O Eduardo fica à sua direita (de frente para a plateia)."
   outro?: string; // "Do outro lado fica o José: perto também, mas sem a mesma prioridade."
@@ -351,13 +353,17 @@ export function fraseLugar(m: Membro, todos: Membro[]): FraseLugar | null {
   const viz = [l.antes, l.depois].filter((x): x is Membro => !!x);
   if (!viz.length) return null;
   const eu = m.genero === 'feminino' ? 'colada' : 'colado';
-  const pr = l.principal && viz.some((x) => x.id === l.principal!.id) ? l.principal : viz[0]!;
+  const gemea = !!l.principal && viz.some((x) => x.id === l.principal!.id);
+  const pontos = (x: Membro) => compararVozes(m, x)?.pontos ?? 0;
+  const pr = gemea ? l.principal! : [...viz].sort((a, b) => pontos(b) - pontos(a))[0]!;
   // a fila é contada de quem olha da plateia: quem vem antes fica à DIREITA de quem está cantando
   const ladoPr = pr.id === l.antes?.id ? 'direita' : 'esquerda';
   const outroM = viz.find((x) => x.id !== pr.id);
-  const titulo = `Sua Voz Gêmea: ${primeiro(pr)}`;
   const juntos = m.genero === 'feminino' && pr.genero === 'feminino' ? 'separadas' : 'separados';
-  const lado = `Fique ${eu} n${art(pr)} ${primeiro(pr)}: ${art(pr) === 'a' ? 'ela' : 'ele'} fica à sua ${ladoPr} (de frente para a plateia). É a voz que mais combina com a sua no coral. Vocês não podem cantar ${juntos} de jeito nenhum!`;
+  const titulo = gemea ? `Sua Voz Gêmea: ${primeiro(pr)}` : `Fique ${eu} n${art(pr)} ${primeiro(pr)}`;
+  const lado = gemea
+    ? `Fique ${eu} n${art(pr)} ${primeiro(pr)}: ${art(pr) === 'a' ? 'ela' : 'ele'} fica à sua ${ladoPr} (de frente para a plateia). É a voz que mais combina com a sua no coral. Vocês não podem cantar ${juntos} de jeito nenhum!`
+    : `${art(pr).toUpperCase()} ${primeiro(pr)} fica à sua ${ladoPr} (de frente para a plateia). É a voz mais parecida com a sua no seu grupo, hoje. Quando mais gente fizer o teste, pode aparecer a sua Voz Gêmea ❤️.`;
   const outro = outroM
     ? `À sua ${ladoPr === 'direita' ? 'esquerda' : 'direita'} fica ${art(outroM)} ${primeiro(outroM)}: perto também, mas sem a mesma prioridade.`
     : undefined;
@@ -374,5 +380,5 @@ export function fraseLugar(m: Membro, todos: Membro[]): FraseLugar | null {
     else if (l.colado) texto = `Vocês são só ${mesmos} ${fem ? 'mezzos' : 'barítonos'}, então ficam ${fem ? 'coladas' : 'colados'} n${a} ${grupo}, que têm a voz mais parecida com a sua.`;
     else texto = `${fem ? 'As mezzos' : 'Os barítonos'} ficam entre ${fem ? 'as sopranos e as contraltos' : 'os tenores e os baixos'}. Sua voz puxa mais para ${a} ${grupo}, então você fica do lado ${a === 'os' ? 'deles' : 'delas'}.`;
   }
-  return { titulo, lado, outro, texto };
+  return { titulo, lado, outro, texto, gemea };
 }

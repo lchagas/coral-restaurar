@@ -235,10 +235,18 @@ export function duplasPrincipais(ordem: Membro[]): Map<string, string> {
   return out;
 }
 
-/** Dupla principal de todo o coral (por grupo, na ordem do palco). */
+/** Só vira ❤️ Voz Gêmea quem, além de ser a dupla principal, tem a voz muito parecida (Super Match ou mais). */
+export const VOZ_GEMEA_MIN = SUPER_MATCH;
+
+/** Voz Gêmea de todo o coral: a dupla principal de cada um, só quando as vozes combinam de verdade. */
 export function principaisDoCoral(membros: Membro[]): Map<string, string> {
   const out = new Map<string, string>();
-  for (const g of filasDoCoral(membros).flat()) for (const [a, b] of duplasPrincipais(g.ordem)) out.set(a, b);
+  const porId = new Map(membros.map((m) => [m.id, m]));
+  for (const g of filasDoCoral(membros).flat())
+    for (const [a, b] of duplasPrincipais(g.ordem)) {
+      const p = compararVozes(porId.get(a)!, porId.get(b)!)?.pontos ?? 0;
+      if (p >= VOZ_GEMEA_MIN) out.set(a, b);
+    }
   return out;
 }
 
