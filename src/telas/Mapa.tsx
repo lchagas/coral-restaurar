@@ -1,7 +1,7 @@
 import { useAcesso, usePodeAbrir } from '../lib/acesso';
 import { fraseLugar, INSTRUMENTO } from '../features/voz/simples';
 import { CorrenteDoCoral } from '../componentes/Corrente';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Tela } from '../App';
 import { naipeDe, NAIPE_SINGULAR, NOME_NAIPE, ORDEM_PALCO, type Membro } from '../features/voz/agrupar';
 import { matchesDe } from '../features/voz/matching';
@@ -20,6 +20,41 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
   const { meuId } = useAcesso();
   const [sel, setSel] = useState<string | null>(meuId ?? null);
   const mapa = useMemo(() => montarMapa(membros, formacao), [membros, formacao]);
+  const [cheia, setCheia] = useState(false);
+  const [caixa, setCaixa] = useState({ w: 360, h: 600 });
+  const [palcoEl, setPalcoEl] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!palcoEl) return;
+    const medir = () => setCaixa({ w: palcoEl.clientWidth - 12, h: palcoEl.clientHeight - 12 });
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(palcoEl);
+    return () => ro.disconnect();
+  }, [palcoEl]);
+  const [zoom, setZoom] = useState(1);
+  function abrirCheia() {
+    setSel(null);
+    setZoom(1);
+    setCheia(true);
+    // no Android dá para esconder até a barra do navegador; onde não der, a tela cheia do app já basta
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  }
+  function fecharCheia() {
+    setCheia(false);
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+  }
+  useEffect(() => {
+    if (!cheia) return;
+    const sair = () => {
+      if (!document.fullscreenElement) setCheia(false); // botão voltar do Android sai da tela cheia
+    };
+    document.addEventListener('fullscreenchange', sair);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('fullscreenchange', sair);
+      document.body.style.overflow = '';
+    };
+  }, [cheia]);
 
   if (mapa.bolinhas.length === 0)
     return (
@@ -35,111 +70,136 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
   const destacadas = sel ? new Set([...ligadas(sel).flatMap((l) => [l.a.id, l.b.id]), lugarSel?.antes?.id, lugarSel?.depois?.id]) : null;
   const ordemFila = new Map(mapa.filas.flat().map((id, i) => [id, i]));
   const meio = mapa.bolinhas.filter((b) => b.naipe === 'mezzo' || b.naipe === 'baritono').sort((a, b) => ordemFila.get(a.membro.id)! - ordemFila.get(b.membro.id)!);
-  const pos = new Map(mapa.bolinhas.map((b) => [b.membro.id, b]));
+
+  const palco = (cheia: boolean, m: typeof mapa = mapa) => {
+    const ps = new Map(m.bolinhas.map((b) => [b.membro.id, b]));
+    // tela cheia: o palco inteiro cabe na tela (largura e altura); o zoom aumenta a partir daí
+    const escala = Math.max(0.2, Math.min(caixa.w / (m.largura + 12), caixa.h / (m.altura + 46)));
+    return (
+    <svg className={cheia ? 'svg-cheia' : undefined} viewBox={`-6 -6 ${m.largura + 12} ${m.altura + 40}`} width={cheia ? (m.largura + 12) * escala * zoom : '100%'} height={cheia ? (m.altura + 46) * escala * zoom : undefined} style={cheia ? undefined : { minWidth: m.largura > 380 ? m.largura + 12 : undefined }} role="img" aria-label="Mapa do coral">
+      <defs>
+        <radialGradient id="brilho-bolinha" cx="35%" cy="30%" r="70%">
+          <stop offset="0%" stopColor="#fff" stopOpacity="0.45" />
+          <stop offset="100%" stopColor="#fff" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect x={-6} y={-6} width={m.largura + 12} height={m.altura + 12} rx={22} className="palco-fundo" />
+      {m.setores.map((s) => (
+        <g key={s.naipe}>
+          <rect x={s.x + 3} y={s.y + 3} width={s.w - 6} height={s.h - 6} rx={16} fill={COR[s.naipe]} opacity={0.08} />
+          <text x={s.x + s.w / 2} y={s.y + 14} textAnchor="middle" className="setor-nome" fill={COR[s.naipe]}>
+            {NOME_NAIPE[s.naipe].toUpperCase()}
+            {s.colados ? ` + ${INSTRUMENTO[s.colados].icone}` : ''}
+          </text>
+        </g>
+      ))}
+      {m.filas.map((f, k) => (
+        <polyline
+          key={`fila-${k}`}
+          className="fila-palco"
+          points={f.map((id) => `${ps.get(id)!.x},${ps.get(id)!.y}`).join(' ')}
+          opacity={sel ? 0 : 1}
+        />
+      ))}
+      {m.ligacoes.map((l, i) => {
+        const a = ps.get(l.a.id)!, b = ps.get(l.b.id)!;
+        const apagada = sel && l.a.id !== sel && l.b.id !== sel;
+        return (
+          <line
+            key={`${l.a.id}-${l.b.id}`}
+            x1={a.x}
+            y1={a.y}
+            x2={b.x}
+            y2={b.y}
+            className={`ligacao ${l.principal ? 'principal' : l.nivel}`}
+            opacity={apagada ? 0 : 1}
+            {...(l.principal || l.nivel !== 'parecida' ? { pathLength: 1, style: { animationDelay: `${300 + i * 12}ms` } } : {})}
+          />
+        );
+      })}
+      {m.ligacoes.map((l) => {
+        const a = ps.get(l.a.id)!, b = ps.get(l.b.id)!;
+        const minha = sel && (l.a.id === sel || l.b.id === sel);
+        if (sel && !minha) return null;
+        if (!cheia && !l.principal && !l.super && !minha) return null;
+        const comPct = minha || (cheia && !sel); // em tela cheia, todas as ligações mostram a %
+        const ic = l.principal ? '❤️' : l.nivel === 'raro' ? '💎' : l.super ? '⭐' : '';
+        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        return (
+          <g key={`r-${l.a.id}-${l.b.id}`} className="rotulo-ligacao" transform={`translate(${mx} ${my})`} pointerEvents="none">
+            {comPct ? (
+              <>
+                <rect x={cheia && !minha ? -16 : -22} y={-9} width={cheia && !minha ? 32 : 44} height={18} rx={9} className={l.principal ? 'r-principal' : `r-${l.nivel}`} />
+                <text textAnchor="middle" dy="0.35em">
+                  {cheia && !minha ? '' : ic}
+                  {l.pontos}%
+                </text>
+              </>
+            ) : (
+              <text textAnchor="middle" dy="0.36em" className={l.principal ? 'estrela-lig' : 'estrela-ouro'}>
+                {ic}
+              </text>
+            )}
+          </g>
+        );
+      })}
+      {m.bolinhas.map((b, i) => {
+        const apagada = destacadas && !destacadas.has(b.membro.id) && sel !== b.membro.id;
+        return (
+          <g
+            key={b.membro.id}
+            className={`bolinha ${sel === b.membro.id ? 'sel' : ''}`}
+            style={{ opacity: apagada ? 0.3 : 1 }}
+            transform={`translate(${b.x} ${b.y})`}
+            onClick={() => setSel(sel === b.membro.id ? null : b.membro.id)}
+          >
+            <g className="bolinha-anim" style={{ animationDelay: `${i * 30}ms` }}>
+              <circle r={m.raio} fill={COR[b.naipe]} />
+              <circle r={m.raio} fill="url(#brilho-bolinha)" />
+              <text textAnchor="middle" dy="0.35em">
+                {curto(b.membro.nome)}
+              </text>
+            </g>
+          </g>
+        );
+      })}
+      <text x={m.largura / 2} y={m.altura + 28} textAnchor="middle" className="plateia-svg">
+        👀 PLATEIA
+      </text>
+    </svg>
+    );
+  };
 
   return (
     <section>
       <h2>🗺️ Mapa do coral</h2>
       <p className="sub">Cada bolinha é uma pessoa, na cor da sua voz. Os grupos vão do mais agudo (esquerda) ao mais grave (direita), e dentro de cada grupo as vozes parecidas ficam lado a lado. Siga a linha pontilhada: é a ordem certinha de quem fica do lado de quem.</p>
-      <div className="abas-seg">
+      <div className="abas-seg abas-mapa">
         {(Object.keys(NOME_FORMACAO) as Formacao[]).map((f) => (
           <button key={f} className={formacao === f ? 'sel' : ''} onClick={() => setFormacao(f)}>
             {NOME_FORMACAO[f]}
           </button>
         ))}
+        <button className="aba-cheia" onClick={() => abrirCheia()}>⛶ Tela cheia</button>
       </div>
 
       <div className="mapa-concerto">
-        <svg viewBox={`-6 -6 ${mapa.largura + 12} ${mapa.altura + 40}`} width="100%" style={{ minWidth: mapa.largura > 380 ? mapa.largura + 12 : undefined }} role="img" aria-label="Mapa do coral">
-          <defs>
-            <radialGradient id="brilho-bolinha" cx="35%" cy="30%" r="70%">
-              <stop offset="0%" stopColor="#fff" stopOpacity="0.45" />
-              <stop offset="100%" stopColor="#fff" stopOpacity="0" />
-            </radialGradient>
-          </defs>
-          <rect x={-6} y={-6} width={mapa.largura + 12} height={mapa.altura + 12} rx={22} className="palco-fundo" />
-          {mapa.setores.map((s) => (
-            <g key={s.naipe}>
-              <rect x={s.x + 3} y={s.y + 3} width={s.w - 6} height={s.h - 6} rx={16} fill={COR[s.naipe]} opacity={0.08} />
-              <text x={s.x + s.w / 2} y={s.y + 14} textAnchor="middle" className="setor-nome" fill={COR[s.naipe]}>
-                {NOME_NAIPE[s.naipe].toUpperCase()}
-                {s.colados ? ` + ${INSTRUMENTO[s.colados].icone}` : ''}
-              </text>
-            </g>
-          ))}
-          {mapa.filas.map((f, k) => (
-            <polyline
-              key={`fila-${k}`}
-              className="fila-palco"
-              points={f.map((id) => `${pos.get(id)!.x},${pos.get(id)!.y}`).join(' ')}
-              opacity={sel ? 0 : 1}
-            />
-          ))}
-          {mapa.ligacoes.map((l, i) => {
-            const a = pos.get(l.a.id)!, b = pos.get(l.b.id)!;
-            const apagada = sel && l.a.id !== sel && l.b.id !== sel;
-            return (
-              <line
-                key={`${l.a.id}-${l.b.id}`}
-                x1={a.x}
-                y1={a.y}
-                x2={b.x}
-                y2={b.y}
-                className={`ligacao ${l.principal ? 'principal' : l.nivel}`}
-                opacity={apagada ? 0 : 1}
-                {...(l.principal || l.nivel !== 'parecida' ? { pathLength: 1, style: { animationDelay: `${300 + i * 12}ms` } } : {})}
-              />
-            );
-          })}
-          {mapa.ligacoes.map((l) => {
-            const a = pos.get(l.a.id)!, b = pos.get(l.b.id)!;
-            const minha = sel && (l.a.id === sel || l.b.id === sel);
-            if ((sel && !minha) || (!l.principal && !l.super && !minha)) return null;
-            const ic = l.principal ? '❤️' : l.nivel === 'raro' ? '💎' : l.super ? '⭐' : '';
-            const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-            return (
-              <g key={`r-${l.a.id}-${l.b.id}`} className="rotulo-ligacao" transform={`translate(${mx} ${my})`} pointerEvents="none">
-                {minha ? (
-                  <>
-                    <rect x={-22} y={-9} width={44} height={18} rx={9} className={l.principal ? 'r-principal' : `r-${l.nivel}`} />
-                    <text textAnchor="middle" dy="0.35em">
-                      {ic}
-                      {l.pontos}%
-                    </text>
-                  </>
-                ) : (
-                  <text textAnchor="middle" dy="0.36em" className={l.principal ? 'estrela-lig' : 'estrela-ouro'}>
-                    {ic}
-                  </text>
-                )}
-              </g>
-            );
-          })}
-          {mapa.bolinhas.map((b, i) => {
-            const apagada = destacadas && !destacadas.has(b.membro.id) && sel !== b.membro.id;
-            return (
-              <g
-                key={b.membro.id}
-                className={`bolinha ${sel === b.membro.id ? 'sel' : ''}`}
-                style={{ opacity: apagada ? 0.3 : 1 }}
-                transform={`translate(${b.x} ${b.y})`}
-                onClick={() => setSel(sel === b.membro.id ? null : b.membro.id)}
-              >
-                <g className="bolinha-anim" style={{ animationDelay: `${i * 30}ms` }}>
-                  <circle r={mapa.raio} fill={COR[b.naipe]} />
-                  <circle r={mapa.raio} fill="url(#brilho-bolinha)" />
-                  <text textAnchor="middle" dy="0.35em">
-                    {curto(b.membro.nome)}
-                  </text>
-                </g>
-              </g>
-            );
-          })}
-          <text x={mapa.largura / 2} y={mapa.altura + 28} textAnchor="middle" className="plateia-svg">
-            👀 PLATEIA
-          </text>
-        </svg>
+        {palco(false)}
       </div>
+      {cheia && (
+        <div className="mapa-cheio" role="dialog" aria-modal="true" aria-label="Mapa em tela cheia">
+          <div className="mc-topo">
+            <strong>🗺️ Palco do coral</strong>
+            <div className="mc-zoom">
+              <button aria-label="Diminuir" disabled={zoom <= 1} onClick={() => setZoom(Math.max(1, zoom - 0.5))}>−</button>
+              <span>{Math.round(zoom * 100)}%</span>
+              <button aria-label="Aumentar" disabled={zoom >= 3} onClick={() => setZoom(Math.min(3, zoom + 0.5))}>+</button>
+            </div>
+            <button className="mc-fechar" onClick={fecharCheia}>✕</button>
+          </div>
+          <div className="mc-palco" ref={setPalcoEl}>{palco(true)}</div>
+        </div>
+      )}
 
       <div className="legenda-mapa">
         {ORDEM_PALCO.filter((n) => mapa.bolinhas.some((b) => b.naipe === n)).map((n) => (
