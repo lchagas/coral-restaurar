@@ -58,7 +58,7 @@ const AREA = (2.9 * RAIO) ** 2; // espaço de cada pessoa no palco
 const TOPO = 16; // espaço do nome do naipe
 
 /** Divide o palco em setores com área proporcional ao número de pessoas. */
-function setores(contagem: Record<Voz, number>, formacao: Formacao): { sets: Setor[]; W: number; H: number } {
+function setores(contagem: Record<Voz, number>, formacao: Formacao, largo = false): { sets: Setor[]; W: number; H: number } {
   const total = ORDEM_PALCO.reduce((s, n) => s + contagem[n], 0);
   // linhas de bolinhas que cabem num setor e a largura mínima para não encostar
   const linhas = (h: number, k: number) => Math.max(1, Math.min(k, Math.floor((h - TOPO) / (2 * RAIO + 10))));
@@ -82,7 +82,7 @@ function setores(contagem: Record<Voz, number>, formacao: Formacao): { sets: Set
       return s;
     });
   };
-  const W = 360;
+  const W = largo ? 560 : 360; // largo: palco deitado (tela cheia), bem mais largo que alto
   const tras: Voz[] = ['tenor', 'baritono', 'baixo'], frente: Voz[] = ['soprano', 'mezzo', 'contralto'];
   const nT = tras.reduce((s, n) => s + contagem[n], 0), nF = frente.reduce((s, n) => s + contagem[n], 0);
   if (formacao === 'frente-tras' && nT > 0 && nF > 0) {
@@ -96,13 +96,13 @@ function setores(contagem: Record<Voz, number>, formacao: Formacao): { sets: Set
   return { sets, W: Math.max(...sets.map((s) => s.x + s.w)), H };
 }
 
-export function montarMapa(membros: Membro[], formacao: Formacao = 'frente-tras'): Mapa {
+export function montarMapa(membros: Membro[], formacao: Formacao = 'frente-tras', largo = false): Mapa {
   const ms = membros.filter((m) => naipeDe(m) && m.resultado);
   const n = ms.length;
   const r = RAIO;
   const grupo = gruposNoPalco(ms);
   const contagem = Object.fromEntries(ORDEM_PALCO.map((x) => [x, ms.filter((m) => grupo.get(m.id) === x).length])) as Record<Voz, number>;
-  const { sets, W, H } = setores(contagem, formacao);
+  const { sets, W, H } = setores(contagem, formacao, largo);
   for (const s of sets) {
     const de = ms.filter((m) => grupo.get(m.id) === s.naipe);
     const outros = de.filter((m) => naipeDe(m) !== s.naipe);

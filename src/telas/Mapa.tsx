@@ -20,6 +20,8 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
   const { meuId } = useAcesso();
   const [sel, setSel] = useState<string | null>(meuId ?? null);
   const mapa = useMemo(() => montarMapa(membros, formacao), [membros, formacao]);
+  // tela cheia: palco montado deitado (largo), como se olha o celular na horizontal
+  const mapaLargo = useMemo(() => montarMapa(membros, formacao, true), [membros, formacao]);
   const [cheia, setCheia] = useState(false);
   const [caixa, setCaixa] = useState({ w: 360, h: 600 });
   const [palcoEl, setPalcoEl] = useState<HTMLDivElement | null>(null);
@@ -37,10 +39,20 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
     setZoom(1);
     setCheia(true);
     // no Android dá para esconder até a barra do navegador; onde não der, a tela cheia do app já basta
-    document.documentElement.requestFullscreen?.().catch(() => {});
+    // e, onde o celular deixa (Android), já vira a tela na horizontal; no iPhone o desenho gira sozinho
+    const tela = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+    document.documentElement
+      .requestFullscreen?.()
+      .then(() => tela.lock?.('landscape'))
+      .catch(() => {});
   }
   function fecharCheia() {
     setCheia(false);
+    try {
+      screen.orientation?.unlock?.();
+    } catch {
+      /* nem todo celular deixa */
+    }
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
   }
   useEffect(() => {
@@ -197,7 +209,7 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
             </div>
             <button className="mc-fechar" onClick={fecharCheia}>✕</button>
           </div>
-          <div className="mc-palco" ref={setPalcoEl}>{palco(true)}</div>
+          <div className="mc-palco" ref={setPalcoEl}>{palco(true, mapaLargo)}</div>
         </div>
       )}
 

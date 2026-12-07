@@ -853,3 +853,7 @@ main section > .cartao:nth-of-type(2) { animation-delay: .05s; } main section > 
 .mc-palco .svg-cheia { flex: 0 0 auto; margin: auto; }
 .rotulo-ligacao .r-parecida { fill: #fff; stroke: #7f8da3; stroke-dasharray: 3 2; }
 .abas-mapa { display: grid; grid-template-columns: 1fr 1fr 0.8fr; } .abas-mapa button { font-size: .8rem; padding-left: 4px; padding-right: 4px; } .abas-mapa .aba-cheia { background: linear-gradient(135deg, var(--azul), var(--marinho)); color: #fff; font-weight: 800; }
+/* celular em pé: o palco da tela cheia aparece deitado (gire o celular para ler) */
+@media (orientation: portrait) {
+  .mapa-cheio { inset: auto; top: 0; left: 0; width: 100vh; height: 100vw; width: 100dvh; transform-origin: top left; transform: translateX(100vw) rotate(90deg); animation: none; }
+}
