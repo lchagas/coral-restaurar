@@ -75,6 +75,10 @@ export default function Inicio({ membros, ir, aoSalvar, eu }: { membros: Membro[
                     {m.naipeConfirmado ? ' · ✔ confirmado' : ''}
                     {m.temAcesso ? ' · 🔑 tem acesso' : ''}
                   </small>
+                  <span className="feitos">
+                    <span className={m.resultado ? 'ok' : ''}>{m.resultado ? '✓' : '○'} Voz</span>
+                    <span className={m.notaAfinacao !== undefined ? 'ok' : ''}>{m.notaAfinacao !== undefined ? '✓' : '○'} Afinação</span>
+                  </span>
                 </div>
                 {m.notaAfinacao !== undefined && <span className="nota-afin">🎯 {m.notaAfinacao}</span>}
               </button>
