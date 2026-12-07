@@ -77,10 +77,9 @@ export default function Inicio({ membros, ir, aoSalvar, eu }: { membros: Membro[
                   </small>
                   <span className="feitos">
                     <span className={m.resultado ? 'ok' : ''}>{m.resultado ? '✓' : '○'} Voz</span>
-                    <span className={m.notaAfinacao !== undefined ? 'ok' : ''}>{m.notaAfinacao !== undefined ? '✓' : '○'} Afinação</span>
+                    <span className={m.notaAfinacao !== undefined ? 'ok' : ''}>{m.notaAfinacao !== undefined ? `✓ Afinação ${m.notaAfinacao}/100` : '○ Afinação'}</span>
                   </span>
                 </div>
-                {m.notaAfinacao !== undefined && <span className="nota-afin">🎯 {m.notaAfinacao}</span>}
               </button>
               <button className="mais" aria-label={`Opções de ${m.nome}`} onClick={() => setMenu(m)}>
                 ⋯
