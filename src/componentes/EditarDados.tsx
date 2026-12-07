@@ -1,16 +1,9 @@
 import { useState } from 'react';
-import { NAIPE_SINGULAR, type Membro, type Voz } from '../features/voz/agrupar';
-import type { Naipe } from '../features/voz/classificar';
+import { naipe4, NAIPE_SINGULAR, type Membro, type Voz } from '../features/voz/agrupar';
 import { INSTRUMENTO } from '../features/voz/simples';
 import { salvarMembro } from '../lib/dados';
 
 const VOZES: Record<Membro['genero'], Voz[]> = { feminino: ['soprano', 'mezzo', 'contralto'], masculino: ['tenor', 'baritono', 'baixo'] };
-/** Naipe do coro a 4 vozes que combina com a voz escolhida. */
-export function naipe4(v: Voz, atual?: Naipe): Naipe {
-  if (v === 'mezzo') return atual === 'soprano' || atual === 'contralto' ? atual : 'contralto';
-  if (v === 'baritono') return atual === 'tenor' || atual === 'baixo' ? atual : 'baixo';
-  return v as Naipe;
-}
 
 /**
  * Corrigir o cadastro sem perder o teste: nome e idade (o próprio membro ou o regente);

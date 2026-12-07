@@ -9,10 +9,10 @@
   --borda: #dfe7f1;
   --soprano: #e0457b;
   --contralto: #8a56d6;
-  --tenor: #1f8fd6;
-  --mezzo: #e0702f;
-  --baritono: #2e9b3a;
-  --baixo: #8d5524;
+  --tenor: #e0702f;
+  --mezzo: #d0342c;
+  --baritono: #1f8fd6;
+  --baixo: #2e9b3a;
   --raio: 18px;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--texto);
@@ -90,8 +90,8 @@ main { padding: 16px; max-width: 640px; margin: 0 auto; }
 .opcao.sel { border-color: var(--marinho); background: #e8f1fb; color: var(--marinho); }
 .opcao.soprano.sel { border-color: var(--soprano); background: #fde9ef; color: var(--soprano); }
 .opcao.contralto.sel { border-color: var(--contralto); background: #f1e9fc; color: var(--contralto); }
-.opcao.tenor.sel { border-color: var(--tenor); background: #e6f0fb; color: var(--tenor); }
-.opcao.baixo.sel { border-color: var(--baixo); background: #f6ece3; color: var(--baixo); }
+.opcao.tenor.sel { border-color: var(--tenor); background: #fdeee4; color: var(--tenor); }
+.opcao.baixo.sel { border-color: var(--baixo); background: #e4f5ec; color: var(--baixo); }
 
 .resumo-naipes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
 .chip-naipe { background: #fff; border-radius: 14px; padding: 10px 4px; text-align: center; border-top: 4px solid; }
@@ -497,8 +497,8 @@ details.tecnico[open] summary { margin-bottom: 8px; }
 .cartao-voz small + strong + small { font-size: .78rem; }
 
 /* 6 vozes */
-.opcao.mezzo.sel { border-color: var(--mezzo); background: #fdeee4; color: var(--mezzo); }
-.opcao.baritono.sel { border-color: var(--baritono); background: #e4f5ec; color: var(--baritono); }
+.opcao.mezzo.sel { border-color: var(--mezzo); background: #fde8e6; color: var(--mezzo); }
+.opcao.baritono.sel { border-color: var(--baritono); background: #e6f0fb; color: var(--baritono); }
 .chip-naipe.mezzo { border-color: var(--mezzo); }
 .chip-naipe.baritono { border-color: var(--baritono); }
 .avatar.mezzo { background: var(--mezzo); }
@@ -790,9 +790,9 @@ main section > .cartao:nth-of-type(2) { animation-delay: .05s; } main section > 
 /* ---- Cartãozinho de outra pessoa (visão do membro) ---- */
 .cartao-pessoa { display: flex; flex-direction: column; gap: 10px; }
 .cp-topo { display: flex; align-items: center; gap: 12px; color: #fff; border-radius: 18px; padding: 14px; background: var(--marinho); animation: poder-entra .4s both; }
-.cp-topo.soprano { background: linear-gradient(135deg, var(--soprano), #b8326b); } .cp-topo.mezzo { background: linear-gradient(135deg, var(--mezzo), #b85a1c); }
-.cp-topo.contralto { background: linear-gradient(135deg, var(--contralto), #5b3aa8); } .cp-topo.tenor { background: linear-gradient(135deg, var(--tenor), #1a5c9e); }
-.cp-topo.baritono { background: linear-gradient(135deg, var(--baritono), #1d6b14); } .cp-topo.baixo { background: linear-gradient(135deg, var(--baixo), #5e3412); }
+.cp-topo.soprano { background: linear-gradient(135deg, var(--soprano), #b8326b); } .cp-topo.mezzo { background: linear-gradient(135deg, var(--mezzo), #8e1f19); }
+.cp-topo.contralto { background: linear-gradient(135deg, var(--contralto), #5b3aa8); } .cp-topo.tenor { background: linear-gradient(135deg, var(--tenor), #b85a1c); }
+.cp-topo.baritono { background: linear-gradient(135deg, var(--baritono), #1a5c9e); } .cp-topo.baixo { background: linear-gradient(135deg, var(--baixo), #1d6b14); }
 .cp-topo h3 { margin: 0; color: #fff; font-size: 1.3rem; }
 .cp-topo p { margin: 2px 0 0; font-weight: 700; opacity: .95; }
 .cp-icone { font-size: 2.4rem; display: inline-block; animation: balanca 2.8s ease-in-out infinite; }
@@ -822,6 +822,7 @@ main section > .cartao:nth-of-type(2) { animation-delay: .05s; } main section > 
 .resumo-titulo { margin: 4px 0 6px; font-weight: 800; font-size: .85rem; color: var(--marinho); }
 .resumo-naipes.tres { grid-template-columns: repeat(3, 1fr); margin-bottom: 10px; }
 .chip-naipe { position: relative; }
-.letra-genero { position: absolute; top: 6px; right: 8px; font-style: normal; font-size: .68rem; font-weight: 900; width: 18px; height: 18px; line-height: 18px; border-radius: 50%; text-align: center; color: #fff; }
+.letra-genero { position: absolute; top: 4px; right: 4px; font-style: normal; font-size: .6rem; font-weight: 900; width: 15px; height: 15px; line-height: 15px; border-radius: 50%; text-align: center; color: #fff; }
 .letra-genero.fem { background: #d94f8a; } .letra-genero.masc { background: #2f6fc0; }
 .resumo-vozes { margin-bottom: 6px; }
+.feitos { flex-wrap: wrap; } .feitos span.conferir { background: #fff3d6; color: #8a5a00; }

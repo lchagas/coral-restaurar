@@ -7,11 +7,11 @@ import { CONHECA, INSTRUMENTO, ondeCanta, selosSimples } from '../features/voz/s
 
 const VISUAL: Record<Naipe, { icone: string; cor1: string; cor2: string }> = {
   soprano: { icone: '🎻', cor1: '#e0457b', cor2: '#f59bb8' },
-  mezzo: { icone: '🎹', cor1: '#d0611f', cor2: '#f4a261' },
+  mezzo: { icone: '🎹', cor1: '#a9241d', cor2: '#ef6b5e' },
   contralto: { icone: '🎷', cor1: '#6a3fb5', cor2: '#a77ce8' },
-  tenor: { icone: '🎺', cor1: '#0f6fb8', cor2: '#4fb0ef' },
-  baritono: { icone: '🎸', cor1: '#1f7a2b', cor2: '#5cc06a' },
-  baixo: { icone: '🥁', cor1: '#6b3d17', cor2: '#c08552' },
+  tenor: { icone: '🎺', cor1: '#d0611f', cor2: '#f4a261' },
+  baritono: { icone: '🎸', cor1: '#0f6fb8', cor2: '#4fb0ef' },
+  baixo: { icone: '🥁', cor1: '#1f7a2b', cor2: '#5cc06a' },
 };
 
 function quebrar(c: CanvasRenderingContext2D, texto: string, max: number): string[] {

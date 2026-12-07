@@ -69,6 +69,9 @@ export default function Inicio({ membros, ir, aoSalvar, eu }: { membros: Membro[
                   </small>
                   <span className="feitos">
                     <span className={m.resultado ? 'ok' : ''}>{m.resultado ? '✓' : '○'} Voz</span>
+                    {m.resultado?.fronteira && !m.vozEscolhida && (
+                      <span className="conferir" title="O teste ficou na dúvida entre duas vozes">🤔 {NAIPE_SINGULAR[m.resultado.tipo]} ou {NAIPE_SINGULAR[m.resultado.fronteira]}?</span>
+                    )}
                     <span className={m.notaAfinacao !== undefined ? 'ok' : ''}>{m.notaAfinacao !== undefined ? `✓ Afinação ${m.notaAfinacao}/100` : '○ Afinação'}</span>
                   </span>
                 </div>

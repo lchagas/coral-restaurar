@@ -7,11 +7,11 @@ import { CONHECA, explicarVoz, fortesETreinar, fraseLugar, INSTRUMENTO, ondeCant
 
 const COR: Record<string, [string, string]> = {
   soprano: ['#e0457b', '#f59bb8'],
-  mezzo: ['#d0611f', '#f4a261'],
+  mezzo: ['#a9241d', '#ef6b5e'],
   contralto: ['#6a3fb5', '#a77ce8'],
-  tenor: ['#0f6fb8', '#4fb0ef'],
-  baritono: ['#1f7a2b', '#5cc06a'],
-  baixo: ['#6b3d17', '#c08552'],
+  tenor: ['#d0611f', '#f4a261'],
+  baritono: ['#0f6fb8', '#4fb0ef'],
+  baixo: ['#1f7a2b', '#5cc06a'],
 };
 const F = 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
 const W = 1080;

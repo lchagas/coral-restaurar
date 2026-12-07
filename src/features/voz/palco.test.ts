@@ -103,3 +103,32 @@ describe('ordem no palco', () => {
     expect(l.antes && l.depois).toBeTruthy();
   });
 });
+
+describe('Voz Gêmea (dupla principal)', () => {
+  it('cada pessoa tem no máximo 1 dupla principal, sempre vizinha de fila e do mesmo grupo', async () => {
+    const { filasDoCoral, duplasPrincipais } = await import('./palco');
+    for (const g of filasDoCoral(coral40()).flat()) {
+      const pr = duplasPrincipais(g.ordem);
+      const idx = new Map(g.ordem.map((m, i) => [m.id, i]));
+      for (const [a, b] of pr) {
+        expect(Math.abs(idx.get(a)! - idx.get(b)!)).toBe(1);
+        expect(a).not.toBe(b);
+      }
+      if (g.ordem.length > 1) expect(pr.size).toBe(g.ordem.length); // ninguém fica sem
+    }
+  });
+});
+
+describe('escada de níveis e correção de voz', () => {
+  it('limiares: parecidas 55, Match 65, Super 85, Raro 93', async () => {
+    const { nivelMatch } = await import('./matching');
+    expect([54, 55, 65, 85, 93, 100].map(nivelMatch)).toEqual([null, 'parecida', 'match', 'super', 'raro', 'raro']);
+  });
+  it('voz escolhida pelo regente vira o naipe certo do coro a 4 vozes', async () => {
+    const { naipe4 } = await import('./agrupar');
+    expect(naipe4('mezzo', 'soprano')).toBe('soprano');
+    expect(naipe4('mezzo', 'tenor')).toBe('contralto');
+    expect(naipe4('baritono')).toBe('baixo');
+    expect(naipe4('tenor', 'baixo')).toBe('tenor');
+  });
+});

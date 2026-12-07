@@ -51,6 +51,13 @@ export const compactar = (xs: number[]) => xs.map((x) => Math.round(x * 20) / 20
 export const NAIPE_SINGULAR: Record<Voz, string> = { soprano: 'Soprano', mezzo: 'Mezzo-soprano', contralto: 'Contralto', tenor: 'Tenor', baritono: 'Barítono', baixo: 'Baixo' };
 
 /** A voz da pessoa (uma das 6). */
+/** Naipe do coro a 4 vozes que combina com uma das 6 vozes (mezzo e barítono puxam para o vizinho). */
+export function naipe4(v: Voz, atual?: Naipe): Naipe {
+  if (v === 'mezzo') return atual === 'soprano' || atual === 'contralto' ? atual : 'contralto';
+  if (v === 'baritono') return atual === 'tenor' || atual === 'baixo' ? atual : 'baixo';
+  return v as Naipe;
+}
+
 export const naipeDe = (m: Membro): Voz | undefined => m.resultado?.tipo;
 
 export interface Grupo {
