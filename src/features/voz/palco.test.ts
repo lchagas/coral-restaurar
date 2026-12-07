@@ -45,8 +45,8 @@ describe('mapa do palco', () => {
     for (const v of p.vizinhos) expect(vizinhosDe(p, v.a).map((l) => l.membro.id)).toContain(v.b.id);
   });
   it('níveis sem linguagem negativa', () => {
-    expect(nivelProximidade(90).texto).toBe('Super Match: cantam bem perto');
-    expect(nivelProximidade(70).texto).toBe('Match: ficam perto');
+    expect(nivelProximidade(65).texto).toBe('Super Match: cantam bem perto');
+    expect(nivelProximidade(50).texto).toBe('Match: ficam perto');
     expect(nivelProximidade(20).texto).not.toMatch(/não/i);
   });
   it('é rápido para 40 pessoas', () => {
@@ -120,9 +120,9 @@ describe('Voz Gêmea (dupla principal)', () => {
 });
 
 describe('escada de níveis e correção de voz', () => {
-  it('limiares: parecidas 55, Match 65, Super 85, Raro 93', async () => {
+  it('limiares: parecidas 30, Match 40, Super 60, Raro 70', async () => {
     const { nivelMatch } = await import('./matching');
-    expect([54, 55, 65, 85, 93, 100].map(nivelMatch)).toEqual([null, 'parecida', 'match', 'super', 'raro', 'raro']);
+    expect([29, 30, 40, 60, 70, 100].map(nivelMatch)).toEqual([null, 'parecida', 'match', 'super', 'raro', 'raro']);
   });
   it('voz escolhida pelo regente vira o naipe certo do coro a 4 vozes', async () => {
     const { naipe4 } = await import('./agrupar');

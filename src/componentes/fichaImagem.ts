@@ -207,7 +207,7 @@ export async function gerarFichaImagem(m: Membro, todos: Membro[]): Promise<Blob
     const pares = matchesDe(m, todos).filter((x) => x.pontos >= 65).slice(0, 3);
     if (pares.length) {
       titulo('🤝 Quem canta perto de você');
-      for (const p of pares) paragrafo(`${p.pontos >= 93 ? '💎 Match Raro' : p.pontos >= 85 ? '⭐ Super Match' : '👍 Match'}: ${p.b.nome}`, { fonte: 31 });
+      for (const p of pares) paragrafo(`${p.pontos >= 70 ? '💎 Match Raro' : p.pontos >= 60 ? '⭐ Super Match' : p.pontos >= 40 ? '👍 Match' : '🎵 Parecidas'}: ${p.b.nome}`, { fonte: 31 });
     }
 
     // Cuidados

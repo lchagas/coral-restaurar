@@ -1,5 +1,5 @@
 import { type Voz, naipeDe, ORDEM_PALCO, type Membro } from './agrupar';
-import { compararVozes, MATCH_RARO, SUPER_MATCH } from './matching';
+import { MATCH, PARECIDA, VOZ_GEMEA, compararVozes, MATCH_RARO, SUPER_MATCH } from './matching';
 
 /**
  * Mapa do palco: todo mundo canta junto, mas cada pessoa fica ao lado das vozes
@@ -8,7 +8,7 @@ import { compararVozes, MATCH_RARO, SUPER_MATCH } from './matching';
  * para somar o máximo de afinidade entre vizinhos.
  */
 
-export const PODE_PERTO = 65;
+export const PODE_PERTO = MATCH;
 
 export interface Nivel {
   icone: string;
@@ -21,7 +21,7 @@ export function nivelProximidade(pontos: number | null | undefined): Nivel {
   if (p >= MATCH_RARO) return { icone: '💎', texto: 'Match Raro: vozes quase iguais', classe: 'tem' };
   if (p >= SUPER_MATCH) return { icone: '⭐', texto: 'Super Match: cantam bem perto', classe: 'tem' };
   if (p >= PODE_PERTO) return { icone: '👍', texto: 'Match: ficam perto', classe: 'pode' };
-  return { icone: '🎵', texto: p >= 55 ? 'Vozes parecidas' : 'Cantam bem no conjunto', classe: 'conjunto' };
+  return { icone: '🎵', texto: p >= PARECIDA ? 'Vozes parecidas' : 'Cantam bem no conjunto', classe: 'conjunto' };
 }
 
 export interface Lugar {
@@ -236,16 +236,25 @@ export function duplasPrincipais(ordem: Membro[]): Map<string, string> {
 }
 
 /** Só vira ❤️ Voz Gêmea quem, além de ser a dupla principal, tem a voz muito parecida (Super Match ou mais). */
-export const VOZ_GEMEA_MIN = SUPER_MATCH;
+export const VOZ_GEMEA_MIN = VOZ_GEMEA;
 
-/** Voz Gêmea de todo o coral: a dupla principal de cada um, só quando as vozes combinam de verdade. */
+/** Voz Gêmea: dupla principal, 80%+ e recíproca (um é a voz mais parecida do outro; empate vale). */
 export function principaisDoCoral(membros: Membro[]): Map<string, string> {
   const out = new Map<string, string>();
   const porId = new Map(membros.map((m) => [m.id, m]));
+  // recíproca: cada um tem que ser a voz mais parecida do outro no coral inteiro
+  const melhor = new Map<string, { id: string; p: number }>();
+  for (const x of membros)
+    for (const y of membros) {
+      if (x.id === y.id) continue;
+      const p = compararVozes(x, y)?.pontos ?? 0;
+      if (p > (melhor.get(x.id)?.p ?? -1)) melhor.set(x.id, { id: y.id, p });
+    }
   for (const g of filasDoCoral(membros).flat())
     for (const [a, b] of duplasPrincipais(g.ordem)) {
       const p = compararVozes(porId.get(a)!, porId.get(b)!)?.pontos ?? 0;
-      if (p >= VOZ_GEMEA_MIN) out.set(a, b);
+      const mutuo = (melhor.get(a)?.p ?? 0) <= p && (melhor.get(b)?.p ?? 0) <= p;
+      if (p >= VOZ_GEMEA_MIN && mutuo) out.set(a, b);
     }
   return out;
 }

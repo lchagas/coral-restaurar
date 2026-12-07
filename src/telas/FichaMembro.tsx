@@ -221,7 +221,7 @@ export function CombinaCom({ membro, todos, ir }: { membro: Membro; todos: Membr
                   {m.motivos.length ? ` · ${m.motivos[0]}` : ''}
                 </small>
               </div>
-              {ehRaro(m.pontos) ? <span className="selo-raro">💎 {m.pontos}%</span> : ehSuper(m.pontos) ? <span className="selo-super">⭐ {m.pontos}%</span> : <span className={`pct ${m.pontos >= 75 ? 'alto' : ''}`}>{m.pontos}%</span>}
+              {ehRaro(m.pontos) ? <span className="selo-raro">💎 {m.pontos}%</span> : ehSuper(m.pontos) ? <span className="selo-super">⭐ {m.pontos}%</span> : <span className={`pct ${m.pontos >= 50 ? 'alto' : ''}`}>{m.pontos}%</span>}
             </button>
           );
         })

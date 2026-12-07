@@ -3,7 +3,7 @@ import { CorrenteDoCoral } from '../componentes/Corrente';
 import { INSTRUMENTO } from '../features/voz/simples';
 import type { Tela } from '../App';
 import { agrupar, naipeDe, NOME_NAIPE, type Membro } from '../features/voz/agrupar';
-import { ehRaro, ehSuper, gruposParecidos, todasAsDuplas, type Dupla } from '../features/voz/matching';
+import { ehRaro, ehSuper, MATCH, MATCH_RARO, SUPER_MATCH, gruposParecidos, todasAsDuplas, type Dupla } from '../features/voz/matching';
 
 const Bola = ({ m }: { m: Membro }) => (
   <span className={`par-bola ${naipeDe(m) ?? ''}`}>
@@ -42,11 +42,11 @@ export default function Divisao({ membros, ir }: { membros: Membro[]; ir: (t: Te
     );
   const parecidos = gruposParecidos(membros);
   const duplas = todasAsDuplas(membros);
-  const raros = duplas.filter((d) => (d.pontos ?? 0) >= 93);
-  const supers = duplas.filter((d) => (d.pontos ?? 0) >= 85 && (d.pontos ?? 0) < 93);
-  const matches = duplas.filter((d) => (d.pontos ?? 0) >= 65 && (d.pontos ?? 0) < 85);
+  const raros = duplas.filter((d) => (d.pontos ?? 0) >= MATCH_RARO);
+  const supers = duplas.filter((d) => (d.pontos ?? 0) >= SUPER_MATCH && (d.pontos ?? 0) < MATCH_RARO);
+  const matches = duplas.filter((d) => (d.pontos ?? 0) >= MATCH && (d.pontos ?? 0) < SUPER_MATCH);
   const meu = meuId ? membros.find((m) => m.id === meuId) : undefined;
-  const minhas = meu ? duplas.filter((d) => (d.a.id === meuId || d.b.id === meuId) && (d.pontos ?? 0) >= 65) : [];
+  const minhas = meu ? duplas.filter((d) => (d.a.id === meuId || d.b.id === meuId) && (d.pontos ?? 0) >= MATCH) : [];
   const observacoes = alertas.filter((a) => !a.texto.includes('cantam juntos:'));
   return (
     <section>
@@ -75,7 +75,7 @@ export default function Divisao({ membros, ir }: { membros: Membro[]; ir: (t: Te
       {raros.length > 0 && (
         <div className="cartao cartao-raro">
           <h3>💎 Match Raro: vozes quase iguais</h3>
-          <p className="sub">93% ou mais. É difícil de achar! Lado a lado, as duas viram uma voz só.</p>
+          <p className="sub">70% ou mais. Vozes quase iguais! Lado a lado, as duas viram uma voz só.</p>
           {raros.map((d) => (
             <Par key={`${d.a.id}-${d.b.id}`} d={d} />
           ))}
@@ -84,7 +84,7 @@ export default function Divisao({ membros, ir }: { membros: Membro[]; ir: (t: Te
 
       <div className="cartao">
         <h3>⭐ Super Match: cantam bem perto</h3>
-        <p className="sub">Vozes muito parecidas (de 85% a 92%). Lado a lado, uma segura a outra.</p>
+        <p className="sub">Vozes muito parecidas (de 60% a 69%). Lado a lado, uma segura a outra.</p>
         {supers.length === 0 ? (
           <p className="sub">Ainda nenhum Super Match. Ele aparece quando duas vozes são muito parecidas.</p>
         ) : (
@@ -106,7 +106,7 @@ export default function Divisao({ membros, ir }: { membros: Membro[]; ir: (t: Te
 
       <div className="cartao">
         <h3>👍 Match: podem cantar perto</h3>
-        <p className="sub">Vozes parecidas (de 65% a 84%). Ficam bem juntas, perto uma da outra.</p>
+        <p className="sub">Vozes parecidas (de 40% a 59%). Ficam bem juntas, perto uma da outra.</p>
         {matches.length === 0 ? (
           <p className="sub">Ainda nenhum Match.</p>
         ) : (
@@ -145,7 +145,7 @@ export default function Divisao({ membros, ir }: { membros: Membro[]; ir: (t: Te
             </div>
           ))
         )}
-        <p className="rodape-cartao">💎 Match Raro = 93% ou mais · ⭐ Super Match = 85% a 92% · 👍 Match = 65% a 84%. A ❤️ Voz Gêmea (dupla principal de cada um) aparece no Mapa e na corrente. Afinidade = região confortável, extensão, timbre e jeito de sustentar a nota. Toque num nome para ver a ficha.</p>
+        <p className="rodape-cartao">❤️ Voz Gêmea = 80% ou mais (a dupla principal de cada um, aparece no Mapa e na corrente) · 💎 Match Raro = 70% a 79% · ⭐ Super Match = 60% a 69% · 👍 Match = 40% a 59% · 🎵 Parecidas = 30% a 39%. Afinidade = região confortável, extensão, timbre e jeito de sustentar a nota. Toque num nome para ver a ficha.</p>
       </div>
 
       {grupos.some((g) => g.subdivisao) && (
