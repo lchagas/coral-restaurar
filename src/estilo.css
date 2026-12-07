@@ -814,3 +814,4 @@ main section > .cartao:nth-of-type(2) { animation-delay: .05s; } main section > 
 .btn-corrigir { background: none; border: 0; color: var(--azul); font-weight: 700; font: inherit; cursor: pointer; padding: 6px 0; }
 .ficha-topo-acoes { display: flex; justify-content: space-between; align-items: center; }
 .ficha-topo-acoes .voltar { margin: 0; }
+.afin-pendente { border-left: 4px dashed #c9d3e3; }

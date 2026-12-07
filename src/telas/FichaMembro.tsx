@@ -265,6 +265,16 @@ export default function FichaMembro({ membro, todos, ir, aoSalvar }: { membro: M
 
       {membro.resultado && <CombinaCom membro={membro} todos={todos} ir={ir} />}
 
+      {!av && membro.resultado && (
+        <div className="cartao afin-pendente">
+          <h3>🎯 Teste de afinação: ainda não feito</h3>
+          <p className="sub">
+            {regente
+              ? `Quando ${membro.nome.split(' ')[0]} terminar o teste (até a tela do resultado), a nota aparece aqui e na lista de Pessoas.`
+              : 'Leva uns 3 minutinhos. Vá até o fim: o resultado só é guardado na última tela.'}
+          </p>
+        </div>
+      )}
       {av && (
         <div className="cartao">
           <h3>🎯 Último teste de afinação: {av.notaAfinacao}/100</h3>
