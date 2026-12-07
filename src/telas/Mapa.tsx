@@ -86,6 +86,42 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
   const palco = (cheia: boolean, m: typeof mapa = mapa) => {
     const ps = new Map(m.bolinhas.map((b) => [b.membro.id, b]));
     // tela cheia: o palco inteiro cabe na tela (largura e altura); o zoom aumenta a partir daí
+    const rotulos = m.ligacoes.map((l) => {
+        const a = ps.get(l.a.id)!, b = ps.get(l.b.id)!;
+        const minha = sel && (l.a.id === sel || l.b.id === sel);
+        if (sel && !minha) return null;
+        if (!cheia && !l.principal && !l.super && !minha) return null;
+        const comPct = minha || (cheia && !sel); // em tela cheia, todas as ligações mostram a %
+        const ic = l.principal ? '❤️' : l.nivel === 'raro' ? '💎' : l.super ? '⭐' : '';
+        // a % vai no meio da linha; se cair em cima de outra pessoa, escorrega pela linha até um espaço livre
+        const livre = (t: number) => m.bolinhas.every((o) => o === a || o === b || Math.hypot(a.x + (b.x - a.x) * t - o.x, a.y + (b.y - a.y) * t - o.y) > m.raio + 6);
+        const t = [0.5, 0.4, 0.6, 0.3, 0.7].find(livre);
+        // sem espaço na linha (ela passa por cima de alguém): a % vai logo ao lado da pessoa do meio
+        const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, lado = t === undefined ? m.raio + 13 : 0;
+        const mx = a.x + (b.x - a.x) * (t ?? 0.5) + ((b.y - a.y) / d) * lado, my = a.y + (b.y - a.y) * (t ?? 0.5) - ((b.x - a.x) / d) * lado;
+        return (
+          <g key={`r-${l.a.id}-${l.b.id}`} className="rotulo-ligacao" transform={`translate(${mx} ${my})`} pointerEvents="none">
+            {comPct && cheia ? (
+              // tela cheia: só a % em negrito em cima da linha, sem bolinha em volta
+              <text textAnchor="middle" dy="0.35em" className={`pct-livre p-${l.principal ? 'principal' : l.nivel}`}>
+                {l.pontos}%
+              </text>
+            ) : comPct ? (
+              <>
+                <rect x={cheia && !minha ? -16 : -22} y={-9} width={cheia && !minha ? 32 : 44} height={18} rx={9} className={l.principal ? 'r-principal' : `r-${l.nivel}`} />
+                <text textAnchor="middle" dy="0.35em">
+                  {cheia && !minha ? '' : ic}
+                  {l.pontos}%
+                </text>
+              </>
+            ) : (
+              <text textAnchor="middle" dy="0.36em" className={l.principal ? 'estrela-lig' : 'estrela-ouro'}>
+                {ic}
+              </text>
+            )}
+          </g>
+        );
+      });
     const escala = Math.max(0.2, Math.min(caixa.w / (m.largura + 12), caixa.h / (m.altura + 46)));
     return (
     <svg className={cheia ? 'svg-cheia' : undefined} viewBox={`-6 -6 ${m.largura + 12} ${m.altura + 40}`} width={cheia ? (m.largura + 12) * escala * zoom : '100%'} height={cheia ? (m.altura + 46) * escala * zoom : undefined} style={cheia ? undefined : { minWidth: m.largura > 380 ? m.largura + 12 : undefined }} role="img" aria-label="Mapa do coral">
@@ -129,32 +165,7 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
           />
         );
       })}
-      {m.ligacoes.map((l) => {
-        const a = ps.get(l.a.id)!, b = ps.get(l.b.id)!;
-        const minha = sel && (l.a.id === sel || l.b.id === sel);
-        if (sel && !minha) return null;
-        if (!cheia && !l.principal && !l.super && !minha) return null;
-        const comPct = minha || (cheia && !sel); // em tela cheia, todas as ligações mostram a %
-        const ic = l.principal ? '❤️' : l.nivel === 'raro' ? '💎' : l.super ? '⭐' : '';
-        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-        return (
-          <g key={`r-${l.a.id}-${l.b.id}`} className="rotulo-ligacao" transform={`translate(${mx} ${my})`} pointerEvents="none">
-            {comPct ? (
-              <>
-                <rect x={cheia && !minha ? -16 : -22} y={-9} width={cheia && !minha ? 32 : 44} height={18} rx={9} className={l.principal ? 'r-principal' : `r-${l.nivel}`} />
-                <text textAnchor="middle" dy="0.35em">
-                  {cheia && !minha ? '' : ic}
-                  {l.pontos}%
-                </text>
-              </>
-            ) : (
-              <text textAnchor="middle" dy="0.36em" className={l.principal ? 'estrela-lig' : 'estrela-ouro'}>
-                {ic}
-              </text>
-            )}
-          </g>
-        );
-      })}
+      {!cheia && rotulos}
       {m.bolinhas.map((b, i) => {
         const apagada = destacadas && !destacadas.has(b.membro.id) && sel !== b.membro.id;
         return (
@@ -175,6 +186,7 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
           </g>
         );
       })}
+      {cheia && rotulos /* tela cheia: a % fica por cima de tudo, sempre legível */}
       <text x={m.largura / 2} y={m.altura + 28} textAnchor="middle" className="plateia-svg">
         👀 PLATEIA
       </text>

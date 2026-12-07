@@ -857,3 +857,10 @@ main section > .cartao:nth-of-type(2) { animation-delay: .05s; } main section > 
 @media (orientation: portrait) {
   .mapa-cheio { inset: auto; top: 0; left: 0; width: 100vh; height: 100vw; width: 100dvh; transform-origin: top left; transform: translateX(100vw) rotate(90deg); animation: none; }
 }
+/* tela cheia: % solta em negrito sobre a linha, com contorno branco para ler bem */
+.svg-cheia .rotulo-ligacao text.pct-livre { font-size: 11px; font-weight: 900; stroke: #fff; stroke-width: 3px; paint-order: stroke; stroke-linejoin: round; }
+.pct-livre.p-principal { fill: #d01f2a; }
+.pct-livre.p-raro { fill: #6a2fd6; }
+.pct-livre.p-super { fill: #b07800; }
+.pct-livre.p-match { fill: #1f7a2e; }
+.pct-livre.p-parecida { fill: #4a5568; }

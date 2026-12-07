@@ -102,7 +102,12 @@ export function montarMapa(membros: Membro[], formacao: Formacao = 'frente-tras'
   const r = RAIO;
   const grupo = gruposNoPalco(ms);
   const contagem = Object.fromEntries(ORDEM_PALCO.map((x) => [x, ms.filter((m) => grupo.get(m.id) === x).length])) as Record<Voz, number>;
-  const { sets, W, H } = setores(contagem, formacao, largo);
+  const st = setores(contagem, formacao, largo);
+  const { sets, H } = st;
+  // palco deitado: mais espaço entre vizinhos da mesma fileira, para a % caber entre eles
+  const ESTICA = largo ? 1.35 : 1;
+  if (largo) for (const s of sets) (s.x *= ESTICA), (s.w *= ESTICA);
+  const W = st.W * ESTICA;
   for (const s of sets) {
     const de = ms.filter((m) => grupo.get(m.id) === s.naipe);
     const outros = de.filter((m) => naipeDe(m) !== s.naipe);
