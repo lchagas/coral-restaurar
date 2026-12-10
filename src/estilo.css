@@ -882,3 +882,4 @@ main section > .cartao:nth-of-type(2) { animation-delay: .05s; } main section > 
 .ao-elo { display: block; margin: 2px 0 2px 34px; font-size: .75rem; font-weight: 700; color: var(--suave); }
 .ao-elo.ao-super { color: #b07800; } .ao-elo.ao-match { color: #1f7a2e; }
 .ajustar-ordem .btn.grande { width: 100%; margin-top: 10px; position: sticky; bottom: 0; }
+.ajustar-ordem .btn.grande:disabled { opacity: 1; background: #c9d6ea; color: #fff; box-shadow: none; }
