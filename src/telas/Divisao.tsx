@@ -3,7 +3,7 @@ import { CorrenteDoCoral } from '../componentes/Corrente';
 import { INSTRUMENTO } from '../features/voz/simples';
 import type { Tela } from '../App';
 import { agrupar, naipeDe, NOME_NAIPE, type Membro } from '../features/voz/agrupar';
-import { ehRaro, ehSuper, MATCH, MATCH_RARO, SUPER_MATCH, gruposParecidos, todasAsDuplas, type Dupla } from '../features/voz/matching';
+import { ehSuper, MATCH, SUPER_MATCH, gruposParecidos, todasAsDuplas, type Dupla } from '../features/voz/matching';
 
 const Bola = ({ m }: { m: Membro }) => (
   <span className={`par-bola ${naipeDe(m) ?? ''}`}>
@@ -15,14 +15,13 @@ const Bola = ({ m }: { m: Membro }) => (
 /** Uma dupla: as duas bolinhas, o selo e o porquê em palavras simples. */
 function Par({ d }: { d: Dupla }) {
   const sup = ehSuper(d.pontos);
-  const raro = ehRaro(d.pontos);
   return (
-    <div className={`par-match ${raro ? 'raro' : sup ? 'super' : ''}`}>
+    <div className={`par-match ${sup ? 'super' : ''}`}>
       <div className="par-linha">
         <Bola m={d.a} />
-        <span className="par-liga">{raro ? '💎' : sup ? '⭐' : '👍'}</span>
+        <span className="par-liga">{sup ? '⭐' : '👍'}</span>
         <Bola m={d.b} />
-        <span className={raro ? 'selo-raro' : sup ? 'selo-super' : 'pct alto'}>{d.pontos}%</span>
+        <span className={sup ? 'selo-super' : 'pct alto'}>{d.pontos}%</span>
       </div>
       {d.motivos.length > 0 && <small>{d.motivos.join(', ')}</small>}
     </div>
@@ -42,8 +41,7 @@ export default function Divisao({ membros, ir }: { membros: Membro[]; ir: (t: Te
     );
   const parecidos = gruposParecidos(membros);
   const duplas = todasAsDuplas(membros);
-  const raros = duplas.filter((d) => (d.pontos ?? 0) >= MATCH_RARO);
-  const supers = duplas.filter((d) => (d.pontos ?? 0) >= SUPER_MATCH && (d.pontos ?? 0) < MATCH_RARO);
+  const supers = duplas.filter((d) => (d.pontos ?? 0) >= SUPER_MATCH);
   const matches = duplas.filter((d) => (d.pontos ?? 0) >= MATCH && (d.pontos ?? 0) < SUPER_MATCH);
   const meu = meuId ? membros.find((m) => m.id === meuId) : undefined;
   const minhas = meu ? duplas.filter((d) => (d.a.id === meuId || d.b.id === meuId) && (d.pontos ?? 0) >= MATCH) : [];
@@ -72,21 +70,11 @@ export default function Divisao({ membros, ir }: { membros: Membro[]; ir: (t: Te
         <CorrenteDoCoral membros={membros} destaque={meuId} />
       </div>
 
-      {raros.length > 0 && (
-        <div className="cartao cartao-raro">
-          <h3>💎 Match Raro: vozes quase iguais</h3>
-          <p className="sub">70% ou mais. Vozes quase iguais! Lado a lado, as duas viram uma voz só.</p>
-          {raros.map((d) => (
-            <Par key={`${d.a.id}-${d.b.id}`} d={d} />
-          ))}
-        </div>
-      )}
-
       <div className="cartao">
-        <h3>⭐ Super Match: cantam bem perto</h3>
-        <p className="sub">Vozes muito parecidas (de 60% a 69%). Lado a lado, uma segura a outra.</p>
+        <h3>⭐ Muito parecidas: cantam bem perto</h3>
+        <p className="sub">60% ou mais. Lado a lado, uma voz segura a outra.</p>
         {supers.length === 0 ? (
-          <p className="sub">Ainda nenhum Super Match. Ele aparece quando duas vozes são muito parecidas.</p>
+          <p className="sub">Ainda nenhuma dupla aqui. Ela aparece quando duas vozes são muito parecidas.</p>
         ) : (
           <>
             {supers.slice(0, 8).map((d) => (
@@ -105,10 +93,10 @@ export default function Divisao({ membros, ir }: { membros: Membro[]; ir: (t: Te
       </div>
 
       <div className="cartao">
-        <h3>👍 Match: podem cantar perto</h3>
-        <p className="sub">Vozes parecidas (de 50% a 59%). Ficam bem juntas, perto uma da outra.</p>
+        <h3>👍 Combinam: ficam perto</h3>
+        <p className="sub">De 40% a 59%. Ficam bem juntas, perto uma da outra.</p>
         {matches.length === 0 ? (
-          <p className="sub">Ainda nenhum Match.</p>
+          <p className="sub">Ainda nenhuma dupla aqui.</p>
         ) : (
           <details className="lista-matches">
             <summary>Ver os {matches.length} matches</summary>
@@ -145,7 +133,7 @@ export default function Divisao({ membros, ir }: { membros: Membro[]; ir: (t: Te
             </div>
           ))
         )}
-        <p className="rodape-cartao">❤️ Voz Gêmea = 80% ou mais (a dupla principal de cada um, aparece no Mapa e na corrente) · 💎 Match Raro = 70% a 79% · ⭐ Super Match = 60% a 69% · 👍 Match = 50% a 59% · 🎵 Parecidas = 40% a 49%. Afinidade = região confortável, extensão, timbre e jeito de sustentar a nota. Toque num nome para ver a ficha.</p>
+        <p className="rodape-cartao">❤️ Voz Gêmea = 75% ou mais e uma é a voz mais parecida da outra (aparece no Mapa e na corrente) · ⭐ Muito parecidas = 60% a 74% · 👍 Combinam = 40% a 59% · abaixo de 40% não tem ligação. Afinidade = região confortável, extensão, timbre e jeito de sustentar a nota. Toque num nome para ver a ficha.</p>
       </div>
 
       {grupos.some((g) => g.subdivisao) && (

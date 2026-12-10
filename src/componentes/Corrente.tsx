@@ -1,20 +1,20 @@
 import type { Membro, Voz } from '../features/voz/agrupar';
 import { naipeDe, NOME_NAIPE } from '../features/voz/agrupar';
-import { compararVozes, MATCH_RARO, PARECIDA, SUPER_MATCH } from '../features/voz/matching';
+import { compararVozes, SUPER_MATCH } from '../features/voz/matching';
 import { ehPrincipal, filasDoCoral, PODE_PERTO, principaisDoCoral } from '../features/voz/palco';
 import { INSTRUMENTO } from '../features/voz/simples';
 
 const primeiro = (n: string) => n.split(' ')[0]!;
 
-/** Ligação entre dois vizinhos da fila: ❤️ Voz Gêmea, 💎 Match Raro, ⭐ Super Match, 👍 Match ou só lado a lado. */
+/** Ligação entre dois vizinhos da fila: ❤️ Voz Gêmea, ⭐ Muito parecidas, 👍 Combinam ou só lado a lado. */
 function Elo({ a, b, principal }: { a: Membro; b: Membro; principal: boolean }) {
   const p = compararVozes(a, b)?.pontos ?? 0;
-  const nivel = p >= MATCH_RARO ? 'raro' : p >= SUPER_MATCH ? 'super' : p >= PODE_PERTO ? 'match' : p >= PARECIDA ? 'parecida' : 'lado';
+  const nivel = p >= SUPER_MATCH ? 'super' : p >= PODE_PERTO ? 'match' : 'lado';
   return (
     <span className={`elo ${principal ? "principal" : `e-${nivel}`}`}>
       <i />
       <b>
-        {principal ? `❤️ Voz Gêmea ${p}%` : nivel === 'raro' ? `💎 ${p}%` : nivel === 'super' ? `⭐ ${p}%` : nivel === 'match' ? `👍 ${p}%` : nivel === 'parecida' ? `🎵 ${p}%` : 'lado a lado'}
+        {principal ? `❤️ Voz Gêmea ${p}%` : nivel === 'super' ? `⭐ ${p}%` : nivel === 'match' ? `👍 ${p}%` : 'lado a lado'}
       </b>
     </span>
   );
@@ -22,7 +22,7 @@ function Elo({ a, b, principal }: { a: Membro; b: Membro; principal: boolean }) 
 
 /**
  * "Quem canta grudado em quem": cada grupo de voz na ordem do palco,
- * com a ligação entre cada vizinho (Super Match, Match ou só lado a lado).
+ * com a ligação entre cada vizinho (Muito parecidas, Combinam ou só lado a lado).
  */
 export function CorrenteDoCoral({ membros, destaque, so, aoTocar }: { membros: Membro[]; destaque?: string; so?: Voz; aoTocar?: (id: string) => void }) {
   const grupos = filasDoCoral(membros)
@@ -56,7 +56,7 @@ export function CorrenteDoCoral({ membros, destaque, so, aoTocar }: { membros: M
         </div>
       ))}
       <p className="corrente-legenda">
-        ❤️ Voz Gêmea (80%+, dupla principal) · 💎 Match Raro (70–79%) · ⭐ Super Match (60–69%) · 👍 Match (50–59%) · 🎵 Parecidas (40–49%) · 1º = primeiro da esquerda, olhando da plateia
+        ❤️ Voz Gêmea (75%+, uma é a voz mais parecida da outra) · ⭐ Muito parecidas (60–74%) · 👍 Combinam (40–59%) · 1º = primeiro da esquerda, olhando da plateia
       </p>
     </div>
   );

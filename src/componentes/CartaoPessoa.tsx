@@ -12,10 +12,8 @@ function ligacao(eu: Membro | undefined, ele: Membro, todos: Membro[]): { classe
   if (ehPrincipal(principaisDoCoral(todos), eu.id, ele.id))
     return { classe: 'gemea', titulo: '❤️ Sua Voz Gêmea!', texto: `Você e ${nome} são a dupla principal: não podem cantar ${eu.genero === 'feminino' && ele.genero === 'feminino' ? 'separadas' : 'separados'} de jeito nenhum.` };
   const nv = nivelMatch(compararVozes(eu, ele)?.pontos);
-  if (nv === 'raro') return { classe: 'raro', titulo: '💎 Match Raro com você', texto: `Suas vozes são quase iguais. Isso é difícil de achar! Cantem coladinhos.` };
-  if (nv === 'super') return { classe: 'super', titulo: '⭐ Super Match com você', texto: 'Vozes muito parecidas. Cantando perto, uma segura a outra.' };
-  if (nv === 'match') return { classe: 'match', titulo: '👍 Match com você', texto: 'Vozes parecidas: ficam bem juntas, perto uma da outra.' };
-  if (nv === 'parecida') return { classe: 'parecida', titulo: '🎵 Vozes parecidas', texto: 'Vocês têm algo em comum na voz e podem ficar próximos.' };
+  if (nv === 'super') return { classe: 'super', titulo: '⭐ Vozes muito parecidas', texto: 'Cantando perto, uma voz segura a outra.' };
+  if (nv === 'match') return { classe: 'match', titulo: '👍 Vocês combinam', texto: 'Vozes que combinam: ficam bem juntas, perto uma da outra.' };
   return { classe: 'neutra', titulo: '🎶 Cada um na sua parte', texto: 'Vocês cantam partes diferentes da música e, juntas, elas formam a harmonia do coral.' };
 }
 

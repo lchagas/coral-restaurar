@@ -1,6 +1,7 @@
 import { useAcesso, usePodeAbrir } from '../lib/acesso';
 import { fraseLugar, INSTRUMENTO } from '../features/voz/simples';
 import { CorrenteDoCoral } from '../componentes/Corrente';
+import { AjustarOrdem } from '../componentes/AjustarOrdem';
 import { useEffect, useMemo, useState } from 'react';
 import type { Tela } from '../App';
 import { naipeDe, NAIPE_SINGULAR, NOME_NAIPE, ORDEM_PALCO, type Membro } from '../features/voz/agrupar';
@@ -14,10 +15,12 @@ const curto = (nome: string) => {
   return p.length > 8 ? `${p.slice(0, 7)}.` : p;
 };
 
-export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela) => void }) {
+export default function Mapa({ membros, ir, aoSalvar }: { membros: Membro[]; ir: (t: Tela) => void; aoSalvar: () => Promise<void> }) {
   const [formacao, setFormacao] = useState<Formacao>('frente-tras');
   const podeAbrir = usePodeAbrir();
-  const { meuId } = useAcesso();
+  const { meuId, regente } = useAcesso();
+  const [ajustando, setAjustando] = useState(false);
+  const temAjuste = membros.some((m) => m.posFila !== undefined);
   const [sel, setSel] = useState<string | null>(meuId ?? null);
   const mapa = useMemo(() => montarMapa(membros, formacao), [membros, formacao]);
   // tela cheia: palco montado deitado (largo), como se olha o celular na horizontal
@@ -109,7 +112,7 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
         if (sel && !minha) return null;
         if (!cheia && !l.principal && !l.super && !minha) return null;
         const comPct = minha || (cheia && !sel); // em tela cheia, todas as ligações mostram a %
-        const ic = l.principal ? '❤️' : l.nivel === 'raro' ? '💎' : l.super ? '⭐' : '';
+        const ic = l.principal ? '❤️' : l.super ? '⭐' : '';
         const { mx, my } = curva(a, b);
         return (
           <g key={`r-${l.a.id}-${l.b.id}`} className="rotulo-ligacao" transform={`translate(${mx} ${my})`} pointerEvents="none">
@@ -171,7 +174,8 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
             fill="none"
             className={`ligacao ${l.principal ? 'principal' : l.nivel}`}
             opacity={apagada ? 0 : 1}
-            {...(l.principal || l.nivel !== 'parecida' ? { pathLength: 1, style: { animationDelay: `${300 + i * 12}ms` } } : {})}
+            pathLength={1}
+            style={{ animationDelay: `${300 + i * 12}ms` }}
           />
         );
       })}
@@ -217,6 +221,12 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
         <button className="aba-cheia" onClick={() => abrirCheia()}>⛶ Tela cheia</button>
       </div>
 
+      {regente && (
+        <button className="btn ajustar-ordem-btn" onClick={() => setAjustando(true)}>
+          ✋ Ajustar a ordem da fila{temAjuste ? ' · ✔ ajustada no ensaio' : ''}
+        </button>
+      )}
+      {ajustando && <AjustarOrdem membros={membros} aoFechar={() => setAjustando(false)} aoSalvar={aoSalvar} />}
       <div className="mapa-concerto">
         {palco(false)}
       </div>
@@ -246,19 +256,13 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
       <div className="como-ler">
         <p className="como-ler-titulo">Do mais forte para o mais fraco:</p>
         <p>
-          <b className="traco principal" /> <strong>❤️ Voz Gêmea</strong> (vermelha grossa): 80% ou mais, e um é a voz mais parecida do outro (só uma por pessoa). Não podem cantar separadas de jeito nenhum!
+          <b className="traco principal" /> <strong>❤️ Voz Gêmea</strong> (vermelha grossa): 75% ou mais, e uma é a voz mais parecida da outra (só uma por pessoa). Não podem cantar separadas de jeito nenhum!
         </p>
         <p>
-          <b className="traco raro" /> <strong>💎 Match Raro</strong> (roxa grossa): 70% a 79%. Vozes quase iguais. Cantam coladas.
+          <b className="traco super" /> <strong>⭐ Muito parecidas</strong> (dourada grossa): 60% a 74%. Cantam bem perto.
         </p>
         <p>
-          <b className="traco super" /> <strong>⭐ Super Match</strong> (dourada grossa): 60% a 69%. Vozes muito parecidas. Cantam bem perto.
-        </p>
-        <p>
-          <b className="traco match" /> <strong>👍 Match</strong> (reta verde fina): 50% a 59%. Vozes parecidas. Ficam perto.
-        </p>
-        <p>
-          <b className="traco parecida" /> <strong>🎵 Vozes parecidas</strong> (tracejada, com a %): 40% a 49%. Têm algo em comum. Podem ficar próximas.
+          <b className="traco match" /> <strong>👍 Combinam</strong> (verde): 40% a 59%. Ficam perto.
         </p>
         <details className="como-calcula">
           <summary>🧮 Como a % é calculada?</summary>
@@ -270,7 +274,7 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
             <li><strong>10%</strong> · o jeito de segurar a nota (reta ou com vibrato)</li>
             <li><strong>10%</strong> · a voz falada</li>
           </ul>
-          <p>Abaixo de 40%, as vozes são diferentes: não aparece ligação. A ❤️ Voz Gêmea precisa ser recíproca: se a sua voz mais parecida é a Maria, mas a da Maria é outra pessoa, vocês aparecem como 💎 Match Raro. No mapa, cada pessoa tem uma linha só: até a voz mais parecida com a dela. Quem não combina com ninguém fica sem linha. Toque numa bolinha para ver as %.</p>
+          <p>Abaixo de 40%, as vozes são diferentes: não aparece ligação. A ❤️ Voz Gêmea precisa ser recíproca: se a sua voz mais parecida é a Maria, mas a da Maria é outra pessoa, vocês aparecem como ⭐ Muito parecidas. No mapa, cada pessoa tem uma linha só: até a voz mais parecida com a dela. Quem não combina com ninguém fica sem linha. Toque numa bolinha para ver as %.</p>
         </details>
         <p>
           <b className="traco fila" /> <strong>Fila:</strong> a ordem de quem fica do lado de quem no palco.
@@ -313,7 +317,7 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
           {fraseLugar(escolhido, membros) && (
             <div className="seu-lugar">
               <strong>
-                <span className="estrela-vermelha">{fraseLugar(escolhido, membros)!.gemea ? '❤️' : '📍'}</span> {fraseLugar(escolhido, membros)!.titulo}
+                <span className="estrela-vermelha">📍</span> {fraseLugar(escolhido, membros)!.titulo}
               </strong>
               <span>{fraseLugar(escolhido, membros)!.lado}</span>
               {fraseLugar(escolhido, membros)!.outro && <span>{fraseLugar(escolhido, membros)!.outro}</span>}

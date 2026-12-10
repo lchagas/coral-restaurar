@@ -172,7 +172,7 @@ export default function App() {
         )}
         {tela.nome === 'ficha' && membro(tela.id) && <FichaMembro membro={membro(tela.id)!} todos={membros} ir={ir} aoSalvar={recarregar} />}
         {tela.nome === 'divisao' && <Divisao membros={membros} ir={ir} aoSalvar={recarregar} />}
-        {tela.nome === 'mapa' && <Mapa membros={membros} ir={ir} />}
+        {tela.nome === 'mapa' && <Mapa membros={membros} ir={ir} aoSalvar={recarregar} />}
         {tela.nome === 'afinacao' && membro(tela.id) && <TesteAfinacao membro={membro(tela.id)!} ir={ir} aoSalvar={recarregar} />}
         {tela.nome === 'relatorio' && membro(tela.id) && (
           <section>

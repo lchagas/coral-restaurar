@@ -13,7 +13,7 @@ import { novoId, salvarMembro } from '../lib/dados';
 import { CartaoVoz } from '../componentes/CartaoVoz';
 import { soltarConfete } from '../componentes/confete';
 import { CartaoResultado, CombinaCom, DetalhesTeste, VozExplicada } from './FichaMembro';
-import { ehRaro, ehSuper, matchesDe } from '../features/voz/matching';
+import { ehSuper, matchesDe } from '../features/voz/matching';
 
 export const TEXTO_LEITURA =
   'Bom dia! Hoje eu estou fazendo o teste de voz do coral. Cantar é uma forma de levar alegria e esperança a quem precisa. ' +
@@ -191,7 +191,7 @@ export default function TesteVoz({
             <li>🗣️ Cante no seu volume normal, sem gritar e sem cochichar.</li>
             <li>💧 Beba um gole de água antes de começar.</li>
           </ul>
-          <small>É com este teste que o app encontra a sua <strong>❤️ Voz Gêmea</strong>, os <strong>💎 Matches Raros</strong> e os <strong>⭐ Super Matches</strong>. Quanto mais caprichado, mais certinho fica quem canta grudado em quem!</small>
+          <small>É com este teste que o app encontra a sua <strong>❤️ Voz Gêmea</strong>, e as <strong>⭐ vozes muito parecidas</strong> com a sua. Quanto mais caprichado, mais certinho fica quem canta grudado em quem!</small>
         </div>
         <button className="btn primario grande" disabled={!nome.trim() || !genero} onClick={() => setPasso('leitura')}>
           Começar o teste →
@@ -206,10 +206,9 @@ export default function TesteVoz({
         <CartaoVoz membro={membro} todos={[...todos.filter((x) => x.id !== membro.id), membro]} />
         {(() => {
           const sup = matchesDe(membro, [...todos.filter((x) => x.id !== membro.id), membro]).filter((m) => ehSuper(m.pontos));
-          const raro = sup.some((m) => ehRaro(m.pontos));
           return sup.length ? (
             <div className="banner-super">
-              {raro ? '💎' : '⭐'} <strong>{raro ? 'Match Raro' : 'Super Match'}</strong> com {sup.map((m) => m.b.nome).join(', ')}! Vozes {raro ? 'quase iguais' : 'muito parecidas'}: cantem juntinhos.
+              ⭐ <strong>Voz muito parecida</strong> com {sup.map((m) => m.b.nome).join(', ')}! Cantem juntinhos.
             </div>
           ) : null;
         })()}

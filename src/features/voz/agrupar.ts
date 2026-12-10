@@ -12,6 +12,7 @@ export interface Membro {
   resultado?: Resultado;
   naipeConfirmado?: Naipe; // decisão do regente (vale mais que a sugestão)
   vozEscolhida?: Voz; // voz (das 6) corrigida pelo regente; vale até o próximo teste completo
+  posFila?: number; // lugar na fila do grupo, acertado pelo regente no ensaio (0 = mais à esquerda, vista da plateia)
   /** 0..100 vindo do teste de desempenho (afinação). Sem teste = indefinido. */
   notaAfinacao?: number;
   volumeFala?: number; // régua de volume medida na leitura do texto

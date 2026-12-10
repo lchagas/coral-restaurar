@@ -1,4 +1,4 @@
-import { compararVozes } from './matching';
+import { compararVozes, SUPER_MATCH } from './matching';
 import { naipeDe, NOME_NAIPE, type Membro } from './agrupar';
 import { lugarNaFila } from './palco';
 import { NOME_TIPO } from './classificar';
@@ -360,7 +360,9 @@ export function fraseLugar(m: Membro, todos: Membro[]): FraseLugar | null {
   const ladoPr = pr.id === l.antes?.id ? 'direita' : 'esquerda';
   const outroM = viz.find((x) => x.id !== pr.id);
   const juntos = m.genero === 'feminino' && pr.genero === 'feminino' ? 'separadas' : 'separados';
-  const titulo = gemea ? `Sua Voz Gêmea: ${primeiro(pr)}` : `Fique ${eu} n${art(pr)} ${primeiro(pr)}`;
+  // frase principal: entre quem a pessoa fica, com ❤️ (Voz Gêmea) ou ⭐ (muito parecida) em quem é mais parecido
+  const marca = (x: Membro) => (gemea && x.id === pr.id ? '❤️ ' : pontos(x) >= SUPER_MATCH ? '⭐ ' : '');
+  const titulo = viz.length === 2 ? `Fique entre ${marca(viz[0]!)}${primeiro(viz[0]!)} e ${marca(viz[1]!)}${primeiro(viz[1]!)}` : `Fique ${eu} n${art(pr)} ${marca(pr)}${primeiro(pr)}`;
   const lado = gemea
     ? `Fique ${eu} n${art(pr)} ${primeiro(pr)}: ${art(pr) === 'a' ? 'ela' : 'ele'} fica à sua ${ladoPr} (de frente para a plateia). É a voz que mais combina com a sua no coral. Vocês não podem cantar ${juntos} de jeito nenhum!`
     : `${art(pr).toUpperCase()} ${primeiro(pr)} fica à sua ${ladoPr} (de frente para a plateia). É a voz mais parecida com a sua no seu grupo, hoje. Quando mais gente fizer o teste, pode aparecer a sua Voz Gêmea ❤️.`;

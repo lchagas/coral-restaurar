@@ -45,8 +45,8 @@ describe('mapa do palco', () => {
     for (const v of p.vizinhos) expect(vizinhosDe(p, v.a).map((l) => l.membro.id)).toContain(v.b.id);
   });
   it('níveis sem linguagem negativa', () => {
-    expect(nivelProximidade(65).texto).toBe('Super Match: cantam bem perto');
-    expect(nivelProximidade(50).texto).toBe('Match: ficam perto');
+    expect(nivelProximidade(65).texto).toBe('Muito parecidas: cantam bem perto');
+    expect(nivelProximidade(50).texto).toBe('Combinam: ficam perto');
     expect(nivelProximidade(20).texto).not.toMatch(/não/i);
   });
   it('é rápido para 40 pessoas', () => {
@@ -120,9 +120,32 @@ describe('Voz Gêmea (dupla principal)', () => {
 });
 
 describe('escada de níveis e correção de voz', () => {
-  it('limiares: parecidas 40, Match 50, Super 60, Raro 70', async () => {
+  it('3 níveis: abaixo de 40 nada, Combinam 40-59, Muito parecidas 60+', async () => {
     const { nivelMatch } = await import('./matching');
-    expect([39, 40, 49, 50, 59, 60, 70, 100].map(nivelMatch)).toEqual([null, 'parecida', 'parecida', 'match', 'match', 'super', 'raro', 'raro']);
+    expect([39, 40, 59, 60, 74, 100].map(nivelMatch)).toEqual([null, 'match', 'match', 'super', 'super', 'super']);
+  });
+  it('a ordem do grupo é a melhor possível (confere com todas as ordens)', async () => {
+    const { ordenarNaipe } = await import('./palco');
+    const { compararVozes } = await import('./matching');
+    const grupo = coral40().filter((m) => m.resultado?.tipo === 'contralto').slice(0, 7);
+    const o = ordenarNaipe(grupo);
+    expect(new Set(o.map((m) => m.id)).size).toBe(grupo.length);
+    // soma das afinidades entre vizinhos: nenhuma outra ordem com a mesma direção (agudo → grave) ganha por muito
+    const soma = (x: typeof grupo) => x.slice(1).reduce((s, m, i) => s + (compararVozes(x[i]!, m)?.pontos ?? 0), 0);
+    const perms = (a: typeof grupo): (typeof grupo)[] => (a.length <= 1 ? [a] : a.flatMap((m, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map((r) => [m, ...r])));
+    const melhorSoma = Math.max(...perms(grupo).map(soma));
+    expect(soma(o)).toBeGreaterThanOrEqual(melhorSoma - 40);
+  });
+  it('a ordem acertada pelo regente manda, e quem é novo entra no melhor lugar', async () => {
+    const { ordenarNaipe } = await import('./palco');
+    const grupo = coral40().filter((m) => m.resultado?.tipo === 'contralto').slice(0, 6);
+    const auto = ordenarNaipe(grupo);
+    const invertida = [...auto].reverse().map((m, i) => ({ ...m, posFila: i }));
+    expect(ordenarNaipe(invertida).map((m) => m.id)).toEqual(invertida.map((m) => m.id));
+    const comNovo = [...invertida.slice(0, 5), { ...invertida[5]!, posFila: undefined }];
+    const r = ordenarNaipe(comNovo).map((m) => m.id);
+    expect(r).toHaveLength(6);
+    expect(r.filter((id) => id !== invertida[5]!.id)).toEqual(invertida.slice(0, 5).map((m) => m.id));
   });
   it('voz escolhida pelo regente vira o naipe certo do coro a 4 vozes', async () => {
     const { naipe4 } = await import('./agrupar');

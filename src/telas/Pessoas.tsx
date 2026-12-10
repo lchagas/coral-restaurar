@@ -41,7 +41,7 @@ export default function Pessoas({ membros, eu, aoTocar }: { membros: Membro[]; e
           );
         })}
       </ul>
-      {eu?.resultado && <p className="sub">❤️ Voz Gêmea · 💎 Match Raro · ⭐ Super Match · 👍 Match · 🎵 Vozes parecidas</p>}
+      {eu?.resultado && <p className="sub">❤️ Voz Gêmea · ⭐ Muito parecidas · 👍 Combinam</p>}
     </section>
   );
 }

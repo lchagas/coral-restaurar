@@ -1,5 +1,5 @@
 import { type Voz, naipeDe, ORDEM_PALCO, type Membro } from './agrupar';
-import { MATCH, PARECIDA, VOZ_GEMEA, compararVozes, MATCH_RARO, SUPER_MATCH } from './matching';
+import { MATCH, VOZ_GEMEA, compararVozes, SUPER_MATCH } from './matching';
 
 /**
  * Mapa do palco: todo mundo canta junto, mas cada pessoa fica ao lado das vozes
@@ -18,10 +18,9 @@ export interface Nivel {
 
 export function nivelProximidade(pontos: number | null | undefined): Nivel {
   const p = pontos ?? 0;
-  if (p >= MATCH_RARO) return { icone: '💎', texto: 'Match Raro: vozes quase iguais', classe: 'tem' };
-  if (p >= SUPER_MATCH) return { icone: '⭐', texto: 'Super Match: cantam bem perto', classe: 'tem' };
-  if (p >= PODE_PERTO) return { icone: '👍', texto: 'Match: ficam perto', classe: 'pode' };
-  return { icone: '🎵', texto: p >= PARECIDA ? 'Vozes parecidas' : 'Cantam bem no conjunto', classe: 'conjunto' };
+  if (p >= SUPER_MATCH) return { icone: '⭐', texto: 'Muito parecidas: cantam bem perto', classe: 'tem' };
+  if (p >= PODE_PERTO) return { icone: '👍', texto: 'Combinam: ficam perto', classe: 'pode' };
+  return { icone: '🎶', texto: 'Cantam bem no conjunto', classe: 'conjunto' };
 }
 
 export interface Lugar {
@@ -78,43 +77,98 @@ export function gruposNoPalco(membros: Membro[]): Map<string, Voz> {
 }
 
 /**
- * Ordem dentro do naipe. Nota da sequência:
- *  + afinidade entre vizinhos (vozes parecidas lado a lado; Super Match vale mais);
- *  + quem ainda está inseguro na afinação fica ao lado de quem segura bem;
- *  + da esquerda para a direita, do mais agudo ao mais grave: quem é mais grave fica do lado do grupo mais grave.
+ * Ordem dentro do grupo, da esquerda para a direita (vista da plateia). Nota de uma sequência =
+ * soma, para cada par de vizinhos, de:
+ *  + afinidade entre os dois (vozes parecidas lado a lado; "muito parecidas" valem mais;
+ *    a ❤️ Voz Gêmea, uma é a mais parecida da outra, vale mais ainda: fica sempre colada);
+ *  + quem ainda está inseguro na afinação fica ao lado de quem segura bem (e nunca dois inseguros juntos);
+ *  − do mais agudo (claro) ao mais grave (escuro): quem é mais grave fica do lado do grupo mais grave.
+ * Até 13 pessoas no grupo a melhor ordem é achada de forma EXATA (testa todas as ordens de um jeito
+ * esperto); acima disso, usa uma busca muito boa (vizinho mais parecido + ajustes).
+ * Se o regente ajustou a ordem no ensaio (posFila), ela manda; quem entrou depois é encaixado
+ * no lugar em que fica mais à vontade.
  */
 export function ordenarNaipe(ms: Membro[]): Membro[] {
-  const n = ms.length;
-  if (n <= 2) return [...ms].sort((a, b) => centroDe(b) - centroDe(a));
+  const chave = ms.map((m) => `${m.id}:${m.posFila ?? ''}:${m.notaAfinacao ?? ''}:${m.resultado?.medidas.centro ?? ''}:${m.vozEscolhida ?? ''}`).join('|');
+  const salvo = CACHE.get(chave);
+  if (salvo) return salvo;
+  const r = aplicarAjuste(ms, ordemAutomatica(ms));
+  if (CACHE.size > 60) CACHE.clear();
+  CACHE.set(chave, r);
+  return r;
+}
+const CACHE = new Map<string, Membro[]>();
+
+/** Nota de colocar b logo à direita de a (vista da plateia). */
+function notaDosPares(ms: Membro[]): number[][] {
   const p = tabela(ms);
   const alt = ms.map(centroDe);
   const inseguro = ms.map((m) => m.notaAfinacao !== undefined && m.notaAfinacao < INSEGURO);
   const ancora = ms.map((m) => (m.notaAfinacao ?? -1) >= ANCORA);
-
-  const nota = (o: number[]) => {
-    let s = 0;
-    for (let k = 1; k < n; k++) {
-      const a = o[k - 1]!, b = o[k]!;
+  // a mais parecida de cada um, dentro do grupo (para achar a Voz Gêmea, que é recíproca)
+  const melhor = p.map((linha, i) => linha.reduce((b, v, j) => (j !== i && (b < 0 || v > linha[b]!) ? j : b), -1));
+  return ms.map((_, a) =>
+    ms.map((_, b) => {
+      if (a === b) return -Infinity;
       const v = p[a]![b]!;
-      s += v + (v >= SUPER_MATCH ? 60 : 0); // Super Match quase sempre lado a lado
+      let s = v;
+      if (v >= SUPER_MATCH) s += 60; // muito parecidas: quase sempre lado a lado
+      if (v >= VOZ_GEMEA && melhor[a] === b && melhor[b] === a) s += 150; // Voz Gêmea: sempre coladas
       if (inseguro[a] && inseguro[b]) s -= 40;
       if ((inseguro[a] && ancora[b]) || (inseguro[b] && ancora[a])) s += 10;
-      // da esquerda para a direita, do mais agudo para o mais grave (perto do grupo mais parecido)
-      const sobe = alt[b]! - alt[a]!;
+      const sobe = alt[b]! - alt[a]!; // à direita fica quem é mais grave
       if (sobe > 0) s -= 6 * sobe;
-    }
+      return s;
+    }),
+  );
+}
+
+function ordemAutomatica(ms: Membro[]): Membro[] {
+  const n = ms.length;
+  if (n <= 1) return [...ms];
+  const f = notaDosPares(ms);
+  const nota = (o: number[]) => {
+    let s = 0;
+    for (let k = 1; k < n; k++) s += f[o[k - 1]!]![o[k]!]!;
     return s;
   };
-
+  if (n <= 13) {
+    // exato: melhor caminho passando por todos (programação dinâmica sobre os subconjuntos)
+    const T = 1 << n;
+    const dp = new Float64Array(T * n).fill(-Infinity);
+    const de = new Int8Array(T * n).fill(-1);
+    for (let i = 0; i < n; i++) dp[(1 << i) * n + i] = 0;
+    for (let mask = 1; mask < T; mask++)
+      for (let u = 0; u < n; u++) {
+        const atual = dp[mask * n + u]!;
+        if (atual === -Infinity) continue;
+        for (let v = 0; v < n; v++) {
+          if (mask & (1 << v)) continue;
+          const k = (mask | (1 << v)) * n + v;
+          const val = atual + f[u]![v]!;
+          if (val > dp[k]!) [dp[k], de[k]] = [val, u];
+        }
+      }
+    let fim = 0;
+    for (let u = 1; u < n; u++) if (dp[(T - 1) * n + u]! > dp[(T - 1) * n + fim]!) fim = u;
+    const o: number[] = [];
+    for (let mask = T - 1, u = fim; u >= 0; ) {
+      o.push(u);
+      const ant = de[mask * n + u]!;
+      mask &= ~(1 << u);
+      u = ant;
+    }
+    return o.reverse().map((k) => ms[k]!);
+  }
   let melhor: number[] = [], melhorNota = -Infinity;
   for (let ini = 0; ini < n; ini++) {
-    // vizinho mais parecido primeiro (guloso), depois melhora invertendo trechos (2-opt)
+    // vizinho mais parecido primeiro (guloso), depois melhora invertendo e mudando trechos de lugar
     const o = [ini];
     const usado = new Set(o);
     while (o.length < n) {
       const u = o[o.length - 1]!;
       let best = -1;
-      for (let j = 0; j < n; j++) if (!usado.has(j) && (best < 0 || p[u]![j]! > p[u]![best]!)) best = j;
+      for (let j = 0; j < n; j++) if (!usado.has(j) && (best < 0 || f[u]![j]! > f[u]![best]!)) best = j;
       o.push(best);
       usado.add(best);
     }
@@ -131,10 +185,44 @@ export function ordenarNaipe(ms: Membro[]): Membro[] {
             melhorou = true;
           }
         }
+      for (let i = 0; i < n; i++)
+        for (let j = 0; j < n; j++) {
+          if (i === j) continue;
+          const c = [...o];
+          const [x] = c.splice(i, 1);
+          c.splice(j, 0, x!);
+          const v = nota(c);
+          if (v > atual + 1e-9) {
+            o.splice(0, n, ...c);
+            atual = v;
+            melhorou = true;
+          }
+        }
     }
     if (atual > melhorNota) [melhor, melhorNota] = [o, atual];
   }
   return melhor.map((k) => ms[k]!);
+}
+
+/** A ordem que o regente acertou no ensaio vale mais; quem não tem lugar marcado entra onde fica melhor. */
+function aplicarAjuste(ms: Membro[], auto: Membro[]): Membro[] {
+  const fixos = ms.filter((m) => m.posFila !== undefined).sort((a, b) => a.posFila! - b.posFila!);
+  if (!fixos.length) return auto;
+  const idx = new Map(ms.map((m, i) => [m.id, i]));
+  const f = notaDosPares(ms);
+  const o = fixos.map((m) => idx.get(m.id)!);
+  for (const m of auto) {
+    if (m.posFila !== undefined) continue;
+    const x = idx.get(m.id)!;
+    let melhorPos = o.length, melhorGanho = -Infinity;
+    for (let k = 0; k <= o.length; k++) {
+      const esq = k > 0 ? o[k - 1]! : -1, dir = k < o.length ? o[k]! : -1;
+      const g = (esq >= 0 ? f[esq]![x]! : 0) + (dir >= 0 ? f[x]![dir]! : 0) - (esq >= 0 && dir >= 0 ? f[esq]![dir]! : 0);
+      if (g > melhorGanho) [melhorGanho, melhorPos] = [g, k];
+    }
+    o.splice(melhorPos, 0, x);
+  }
+  return o.map((k) => ms[k]!);
 }
 
 /** Quantas fileiras sugerir para o tamanho do coral. */

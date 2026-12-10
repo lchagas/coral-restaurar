@@ -16,34 +16,29 @@ export interface Match {
   motivos: string[];
 }
 
-/** A partir desta afinidade, as vozes são quase iguais: "Super Match". */
+/** Escada de 3 níveis combinada com o Luciano (2026-12-10):
+ *  👍 Combinam 40–59 · ⭐ Muito parecidas 60–74 · ❤️ Voz Gêmea 75+ e recíproca. Abaixo de 40: sem ligação. */
 export const SUPER_MATCH = 60;
 export const ehSuper = (pontos: number | null | undefined) => (pontos ?? 0) >= SUPER_MATCH;
-/** A partir desta afinidade, as vozes são praticamente iguais e difíceis de achar: "Match Raro". */
-export const MATCH_RARO = 70;
-/** Escada combinada com o Luciano (2026-12-07): coral amador, então faixas mais largas. */
-export const PARECIDA = 40;
-export const MATCH = 50;
-/** ❤️ Voz Gêmea: 80% ou mais E a dupla principal da pessoa (no máximo 1). */
-export const VOZ_GEMEA = 80;
-export const ehRaro = (pontos: number | null | undefined) => (pontos ?? 0) >= MATCH_RARO;
+export const MATCH = 40;
+/** Menor afinidade que ainda vira ligação no mapa (= 👍 Combinam). */
+export const PARECIDA = MATCH;
+/** ❤️ Voz Gêmea: 75% ou mais E recíproca (um é a voz mais parecida do outro), no máximo 1 por pessoa. */
+export const VOZ_GEMEA = 75;
 
 /**
- * Escada de ligações entre duas vozes (do mais fraco ao mais forte):
- * 🎵 parecidas (40+) · 👍 Match (50+) · ⭐ Super Match (60+) · 💎 Match Raro (70+) · ❤️ Voz Gêmea (80+, a dupla principal).
- * O topo, ❤️ Voz Gêmea, não é por porcentagem: é a dupla principal de cada pessoa (no máximo 1).
+ * Escada de ligações entre duas vozes: 👍 Combinam (40+) · ⭐ Muito parecidas (60+).
+ * O topo, ❤️ Voz Gêmea, é a dupla principal recíproca de cada pessoa (75%+, no máximo 1).
  */
-export type NivelMatch = 'raro' | 'super' | 'match' | 'parecida';
+export type NivelMatch = 'super' | 'match';
 export function nivelMatch(pontos: number | null | undefined): NivelMatch | null {
   const p = pontos ?? 0;
-  if (p >= MATCH_RARO) return 'raro';
   if (p >= SUPER_MATCH) return 'super';
   if (p >= MATCH) return 'match';
-  if (p >= PARECIDA) return 'parecida';
   return null;
 }
-export const ICONE_NIVEL: Record<NivelMatch, string> = { raro: '💎', super: '⭐', match: '👍', parecida: '🎵' };
-export const NOME_NIVEL: Record<NivelMatch, string> = { raro: 'Match Raro', super: 'Super Match', match: 'Match', parecida: 'Vozes parecidas' };
+export const ICONE_NIVEL: Record<NivelMatch, string> = { super: '⭐', match: '👍' };
+export const NOME_NIVEL: Record<NivelMatch, string> = { super: 'Muito parecidas', match: 'Combinam' };
 
 const PESOS = { tessitura: 40, extensao: 20, timbre: 20, sustentacao: 10, fala: 10 };
 
@@ -195,7 +190,7 @@ export function todasAsDuplas(membros: Membro[]): Dupla[] {
         out.push({ a, b, pontos: null, rotulo: 'Naipes diferentes', motivos: [`${a.nome}: ${NOME_NAIPE[naipeDe(a)!].toLowerCase()} · ${b.nome}: ${NOME_NAIPE[naipeDe(b)!].toLowerCase()}`] });
         continue;
       }
-      const rotulo = mt.pontos >= MATCH_RARO ? '💎 Match Raro: vozes quase iguais' : mt.pontos >= SUPER_MATCH ? '⭐ Super Match: têm que cantar perto' : mt.pontos >= MATCH ? '👍 Match: podem cantar perto' : 'Mesmo naipe, vozes diferentes';
+      const rotulo = mt.pontos >= SUPER_MATCH ? '⭐ Muito parecidas: cantam bem perto' : mt.pontos >= MATCH ? '👍 Combinam: ficam perto' : 'Mesmo naipe, vozes diferentes';
       const motivos = mt.motivos.length ? mt.motivos : mt.pontos < 60 ? ['regiões confortáveis ou timbres diferentes'] : [];
       out.push({ a, b, pontos: mt.pontos, rotulo, motivos });
     }

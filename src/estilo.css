@@ -864,3 +864,21 @@ main section > .cartao:nth-of-type(2) { animation-delay: .05s; } main section > 
 .pct-livre.p-super { fill: #b07800; }
 .pct-livre.p-match { fill: #1f7a2e; }
 .pct-livre.p-parecida { fill: #4a5568; }
+/* ✋ Ajustar a ordem da fila (regente, depois do teste de ouvido) */
+.ajustar-ordem-btn { width: 100%; margin: 8px 0; background: #fff; border: 1.5px solid var(--azul); color: var(--azul); font-weight: 800; }
+.ajustar-ordem { max-height: 90vh; overflow: auto; }
+.ao-grupo { border: 1px solid var(--borda); border-radius: 16px; padding: 10px 12px; margin: 10px 0; }
+.ao-topo { display: flex; justify-content: space-between; align-items: center; }
+.ao-grupo ol { list-style: none; padding: 0; margin: 6px 0 0; }
+.ao-pessoa { display: flex; align-items: center; gap: 8px; }
+.ao-pos { width: 26px; font-weight: 800; color: var(--suave); font-size: .85rem; }
+.ao-bola { flex: 1; color: #fff; font-weight: 800; border-radius: 999px; padding: 7px 12px; background: var(--azul); }
+.ao-bola.soprano { background: var(--soprano); } .ao-bola.mezzo { background: var(--mezzo); } .ao-bola.contralto { background: var(--contralto); }
+.ao-bola.tenor { background: var(--tenor); } .ao-bola.baritono { background: var(--baritono); } .ao-bola.baixo { background: var(--baixo); }
+.ao-nome.soprano { color: var(--soprano); } .ao-nome.mezzo { color: var(--mezzo); } .ao-nome.contralto { color: var(--contralto); }
+.ao-nome.tenor { color: var(--tenor); } .ao-nome.baritono { color: var(--baritono); } .ao-nome.baixo { color: var(--baixo); }
+.ao-pessoa button { width: 40px; height: 40px; border-radius: 12px; border: 1.5px solid var(--borda); background: #fff; font-size: 1.2rem; font-weight: 900; color: var(--marinho); }
+.ao-pessoa button:disabled { opacity: .3; }
+.ao-elo { display: block; margin: 2px 0 2px 34px; font-size: .75rem; font-weight: 700; color: var(--suave); }
+.ao-elo.ao-super { color: #b07800; } .ao-elo.ao-match { color: #1f7a2e; }
+.ajustar-ordem .btn.grande { width: 100%; margin-top: 10px; position: sticky; bottom: 0; }
