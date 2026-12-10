@@ -120,9 +120,9 @@ describe('Voz Gêmea (dupla principal)', () => {
 });
 
 describe('escada de níveis e correção de voz', () => {
-  it('limiares: parecidas 30, Match 40, Super 60, Raro 70', async () => {
+  it('limiares: parecidas 40, Match 50, Super 60, Raro 70', async () => {
     const { nivelMatch } = await import('./matching');
-    expect([29, 30, 40, 60, 70, 100].map(nivelMatch)).toEqual([null, 'parecida', 'match', 'super', 'raro', 'raro']);
+    expect([39, 40, 49, 50, 59, 60, 70, 100].map(nivelMatch)).toEqual([null, 'parecida', 'parecida', 'match', 'match', 'super', 'raro', 'raro']);
   });
   it('voz escolhida pelo regente vira o naipe certo do coro a 4 vozes', async () => {
     const { naipe4 } = await import('./agrupar');

@@ -22,15 +22,15 @@ export const ehSuper = (pontos: number | null | undefined) => (pontos ?? 0) >= S
 /** A partir desta afinidade, as vozes são praticamente iguais e difíceis de achar: "Match Raro". */
 export const MATCH_RARO = 70;
 /** Escada combinada com o Luciano (2026-12-07): coral amador, então faixas mais largas. */
-export const PARECIDA = 30;
-export const MATCH = 40;
+export const PARECIDA = 40;
+export const MATCH = 50;
 /** ❤️ Voz Gêmea: 80% ou mais E a dupla principal da pessoa (no máximo 1). */
 export const VOZ_GEMEA = 80;
 export const ehRaro = (pontos: number | null | undefined) => (pontos ?? 0) >= MATCH_RARO;
 
 /**
  * Escada de ligações entre duas vozes (do mais fraco ao mais forte):
- * 🎵 parecidas (30+) · 👍 Match (40+) · ⭐ Super Match (60+) · 💎 Match Raro (70+) · ❤️ Voz Gêmea (80+, a dupla principal).
+ * 🎵 parecidas (40+) · 👍 Match (50+) · ⭐ Super Match (60+) · 💎 Match Raro (70+) · ❤️ Voz Gêmea (80+, a dupla principal).
  * O topo, ❤️ Voz Gêmea, não é por porcentagem: é a dupla principal de cada pessoa (no máximo 1).
  */
 export type NivelMatch = 'raro' | 'super' | 'match' | 'parecida';

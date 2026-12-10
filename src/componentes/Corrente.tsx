@@ -56,7 +56,7 @@ export function CorrenteDoCoral({ membros, destaque, so, aoTocar }: { membros: M
         </div>
       ))}
       <p className="corrente-legenda">
-        ❤️ Voz Gêmea (80%+, dupla principal) · 💎 Match Raro (70–79%) · ⭐ Super Match (60–69%) · 👍 Match (40–59%) · 🎵 Parecidas (30–39%) · 1º = primeiro da esquerda, olhando da plateia
+        ❤️ Voz Gêmea (80%+, dupla principal) · 💎 Match Raro (70–79%) · ⭐ Super Match (60–69%) · 👍 Match (50–59%) · 🎵 Parecidas (40–49%) · 1º = primeiro da esquerda, olhando da plateia
       </p>
     </div>
   );

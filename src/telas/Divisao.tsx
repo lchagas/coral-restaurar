@@ -106,7 +106,7 @@ export default function Divisao({ membros, ir }: { membros: Membro[]; ir: (t: Te
 
       <div className="cartao">
         <h3>👍 Match: podem cantar perto</h3>
-        <p className="sub">Vozes parecidas (de 40% a 59%). Ficam bem juntas, perto uma da outra.</p>
+        <p className="sub">Vozes parecidas (de 50% a 59%). Ficam bem juntas, perto uma da outra.</p>
         {matches.length === 0 ? (
           <p className="sub">Ainda nenhum Match.</p>
         ) : (
@@ -145,7 +145,7 @@ export default function Divisao({ membros, ir }: { membros: Membro[]; ir: (t: Te
             </div>
           ))
         )}
-        <p className="rodape-cartao">❤️ Voz Gêmea = 80% ou mais (a dupla principal de cada um, aparece no Mapa e na corrente) · 💎 Match Raro = 70% a 79% · ⭐ Super Match = 60% a 69% · 👍 Match = 40% a 59% · 🎵 Parecidas = 30% a 39%. Afinidade = região confortável, extensão, timbre e jeito de sustentar a nota. Toque num nome para ver a ficha.</p>
+        <p className="rodape-cartao">❤️ Voz Gêmea = 80% ou mais (a dupla principal de cada um, aparece no Mapa e na corrente) · 💎 Match Raro = 70% a 79% · ⭐ Super Match = 60% a 69% · 👍 Match = 50% a 59% · 🎵 Parecidas = 40% a 49%. Afinidade = região confortável, extensão, timbre e jeito de sustentar a nota. Toque num nome para ver a ficha.</p>
       </div>
 
       {grupos.some((g) => g.subdivisao) && (

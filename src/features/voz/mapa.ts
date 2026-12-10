@@ -148,7 +148,7 @@ export function montarMapa(membros: Membro[], formacao: Formacao = 'frente-tras'
   }
   const pos = ms.map((m) => posDe.get(m.id)!);
 
-  // ligações: cada pessoa liga só com a voz mais parecida com a dela (30%+); sem ninguém, fica sem linha
+  // ligações: cada pessoa liga só com a voz mais parecida com a dela (40%+); sem ninguém, fica sem linha
   const lig = new Map<string, Ligacao>();
   for (let i = 0; i < n; i++) {
     const melhores = ms
