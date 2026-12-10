@@ -148,14 +148,14 @@ export function montarMapa(membros: Membro[], formacao: Formacao = 'frente-tras'
   }
   const pos = ms.map((m) => posDe.get(m.id)!);
 
-  // ligações: todo Super Match e, para cada pessoa, até 2 melhores ligações (30%+)
+  // ligações: cada pessoa liga só com a voz mais parecida com a dela (30%+); sem ninguém, fica sem linha
   const lig = new Map<string, Ligacao>();
   for (let i = 0; i < n; i++) {
     const melhores = ms
       .map((_, j) => j)
       .filter((j) => j !== i && pts[i]![j]! >= PARECIDA)
       .sort((a, b) => pts[i]![b]! - pts[i]![a]!)
-      .filter((_, k) => k < 2); // só as 2 ligações mais fortes de cada pessoa: mapa limpo
+      .filter((_, k) => k < 1); // só a ligação mais forte de cada pessoa (com quem ela mais combina): mapa limpo
     for (const j of melhores) {
       const [a, b] = i < j ? [i, j] : [j, i];
       const p = pts[a]![b]!;

@@ -86,6 +86,23 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
   const palco = (cheia: boolean, m: typeof mapa = mapa) => {
     const ps = new Map(m.bolinhas.map((b) => [b.membro.id, b]));
     // tela cheia: o palco inteiro cabe na tela (largura e altura); o zoom aumenta a partir daí
+    // ligação reta entre vizinhos; se a reta passar por trás de outra pessoa, vira um arco por cima,
+    // assim nenhuma linha fica escondida e cada % fica no seu lugar
+    const curva = (p: { x: number; y: number }, q: { x: number; y: number }) => {
+      const [a, b] = p.x < q.x || (p.x === q.x && p.y < q.y) ? [p, q] : [q, p];
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
+      const bate = m.bolinhas.some((o) => {
+        if ((o.x === a.x && o.y === a.y) || (o.x === b.x && o.y === b.y)) return false;
+        const t = Math.max(0, Math.min(1, ((o.x - a.x) * dx + (o.y - a.y) * dy) / (d * d)));
+        return Math.hypot(a.x + dx * t - o.x, a.y + dy * t - o.y) < m.raio + 4;
+      });
+      const mx0 = (a.x + b.x) / 2, my0 = (a.y + b.y) / 2;
+      if (!bate) return { d: `M${a.x} ${a.y}L${b.x} ${b.y}`, mx: mx0, my: my0 };
+      const h = m.raio * 3.4; // altura do arco
+      const cx = mx0 + (dy / d) * h, cy = my0 - (dx / d) * h;
+      // a % fica um pouco além do topo do arco, longe dos nomes
+      return { d: `M${a.x} ${a.y}Q${cx} ${cy} ${b.x} ${b.y}`, mx: (mx0 + cx) / 2 + (dy / d) * 9, my: (my0 + cy) / 2 - (dx / d) * 9 };
+    };
     const rotulos = m.ligacoes.map((l) => {
         const a = ps.get(l.a.id)!, b = ps.get(l.b.id)!;
         const minha = sel && (l.a.id === sel || l.b.id === sel);
@@ -93,12 +110,7 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
         if (!cheia && !l.principal && !l.super && !minha) return null;
         const comPct = minha || (cheia && !sel); // em tela cheia, todas as ligações mostram a %
         const ic = l.principal ? '❤️' : l.nivel === 'raro' ? '💎' : l.super ? '⭐' : '';
-        // a % vai no meio da linha; se cair em cima de outra pessoa, escorrega pela linha até um espaço livre
-        const livre = (t: number) => m.bolinhas.every((o) => o === a || o === b || Math.hypot(a.x + (b.x - a.x) * t - o.x, a.y + (b.y - a.y) * t - o.y) > m.raio + 6);
-        const t = [0.5, 0.4, 0.6, 0.3, 0.7].find(livre);
-        // sem espaço na linha (ela passa por cima de alguém): a % vai logo ao lado da pessoa do meio
-        const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, lado = t === undefined ? m.raio + 13 : 0;
-        const mx = a.x + (b.x - a.x) * (t ?? 0.5) + ((b.y - a.y) / d) * lado, my = a.y + (b.y - a.y) * (t ?? 0.5) - ((b.x - a.x) / d) * lado;
+        const { mx, my } = curva(a, b);
         return (
           <g key={`r-${l.a.id}-${l.b.id}`} className="rotulo-ligacao" transform={`translate(${mx} ${my})`} pointerEvents="none">
             {comPct && cheia ? (
@@ -141,7 +153,7 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
           </text>
         </g>
       ))}
-      {m.filas.map((f, k) => (
+      {!cheia && m.filas.map((f, k) => ( /* tela cheia: só as ligações de voz, sem a linha da fila */
         <polyline
           key={`fila-${k}`}
           className="fila-palco"
@@ -153,12 +165,10 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
         const a = ps.get(l.a.id)!, b = ps.get(l.b.id)!;
         const apagada = sel && l.a.id !== sel && l.b.id !== sel;
         return (
-          <line
+          <path
             key={`${l.a.id}-${l.b.id}`}
-            x1={a.x}
-            y1={a.y}
-            x2={b.x}
-            y2={b.y}
+            d={curva(a, b).d}
+            fill="none"
             className={`ligacao ${l.principal ? 'principal' : l.nivel}`}
             opacity={apagada ? 0 : 1}
             {...(l.principal || l.nivel !== 'parecida' ? { pathLength: 1, style: { animationDelay: `${300 + i * 12}ms` } } : {})}
@@ -260,7 +270,7 @@ export default function Mapa({ membros, ir }: { membros: Membro[]; ir: (t: Tela)
             <li><strong>10%</strong> · o jeito de segurar a nota (reta ou com vibrato)</li>
             <li><strong>10%</strong> · a voz falada</li>
           </ul>
-          <p>Abaixo de 30%, as vozes são bem diferentes: só ficam lado a lado na fila, sem selo. A ❤️ Voz Gêmea precisa ser recíproca: se a sua voz mais parecida é a Maria, mas a da Maria é outra pessoa, vocês aparecem como 💎 Match Raro. No mapa aparecem as 2 ligações mais fortes de cada pessoa; toque numa bolinha para ver as %.</p>
+          <p>Abaixo de 30%, as vozes são bem diferentes: só ficam lado a lado na fila, sem selo. A ❤️ Voz Gêmea precisa ser recíproca: se a sua voz mais parecida é a Maria, mas a da Maria é outra pessoa, vocês aparecem como 💎 Match Raro. No mapa, cada pessoa tem uma linha só: até a voz mais parecida com a dela. Quem não combina com ninguém fica sem linha. Toque numa bolinha para ver as %.</p>
         </details>
         <p>
           <b className="traco fila" /> <strong>Fila:</strong> a ordem de quem fica do lado de quem no palco.
