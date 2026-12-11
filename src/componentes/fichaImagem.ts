@@ -4,6 +4,7 @@ import { ANTES_DE_CANTAR } from '../features/voz/cuidados';
 import { exercicioPorId } from '../features/voz/exercicios';
 import { matchesDe } from '../features/voz/matching';
 import { CONHECA, explicarVoz, fortesETreinar, fraseLugar, INSTRUMENTO, ondeCanta, selosSimples } from '../features/voz/simples';
+import { nomeDoCoralAberto } from '../lib/dados';
 
 const COR: Record<string, [string, string]> = {
   soprano: ['#e0457b', '#f59bb8'],
@@ -76,7 +77,7 @@ export async function gerarFichaImagem(m: Membro, todos: Membro[]): Promise<Blob
     c.fillStyle = '#fff';
     c.textAlign = 'left';
     c.font = `bold 44px ${F}`;
-    c.fillText('Coral Restaurar', M + 160, 105);
+    c.fillText(nomeDoCoralAberto(), M + 160, 105);
     c.font = `34px ${F}`;
     c.fillText('Ficha da voz', M + 160, 155);
     c.textAlign = 'center';

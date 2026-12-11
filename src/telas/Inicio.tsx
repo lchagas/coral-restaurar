@@ -5,8 +5,9 @@ import { Confirmar } from '../componentes/Confirmar';
 import { naipeDe, NAIPE_SINGULAR, type Membro } from '../features/voz/agrupar';
 import { NOME_TIPO } from '../features/voz/classificar';
 import { removerMembro } from '../lib/dados';
-import { ConvidarCoral } from '../componentes/Acessos';
+import { ConvidarCoral, GerenciarCorais } from '../componentes/Acessos';
 import { EditarDados } from '../componentes/EditarDados';
+import { nomeDoCoralAberto } from '../lib/dados';
 
 export default function Inicio({ membros, ir, aoSalvar, eu }: { membros: Membro[]; ir: (t: Tela) => void; aoSalvar: () => Promise<void>; eu?: Membro }) {
   const [busca, setBusca] = useState('');
@@ -25,7 +26,7 @@ export default function Inicio({ membros, ir, aoSalvar, eu }: { membros: Membro[
         <span className="nota-flutua n2" aria-hidden="true">♫</span>
         <span className="nota-flutua n3" aria-hidden="true">♩</span>
         <span className="nota-flutua n4" aria-hidden="true">♬</span>
-        <p className="hero-selo">✨ {eu ? `Olá, ${eu.nome.split(' ')[0]}! ${eu.genero === 'feminino' ? 'Bem-vinda' : 'Bem-vindo'} ao Coral Restaurar` : 'Bem-vindo ao Coral Restaurar'}</p>
+        <p className="hero-selo">✨ {eu ? `Olá, ${eu.nome.split(' ')[0]}! ${eu.genero === 'feminino' ? 'Bem-vinda' : 'Bem-vindo'} ao ${nomeDoCoralAberto()}` : `Bem-vindo ao ${nomeDoCoralAberto()}`}</p>
         <h2 className="hero-titulo">
           Descubra a sua <span className="destaque">voz</span>
         </h2>
@@ -45,6 +46,7 @@ export default function Inicio({ membros, ir, aoSalvar, eu }: { membros: Membro[
       </div>
 
       {eu ? null : <ConvidarCoral />}
+      {eu ? null : <GerenciarCorais />}
 
       {!eu && membros.length > 0 && (
         <ResumoVozes membros={membros} />

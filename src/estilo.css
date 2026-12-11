@@ -883,3 +883,15 @@ main section > .cartao:nth-of-type(2) { animation-delay: .05s; } main section > 
 .ao-elo.ao-super { color: #b07800; } .ao-elo.ao-match { color: #1f7a2e; }
 .ajustar-ordem .btn.grande { width: 100%; margin-top: 10px; position: sticky; bottom: 0; }
 .ajustar-ordem .btn.grande:disabled { opacity: 1; background: #c9d6ea; color: #fff; box-shadow: none; }
+/* 🎶 vários corais */
+.troca-coral { display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: #eef4fc; border-bottom: 1px solid var(--borda); font-weight: 700; color: var(--marinho); }
+.troca-coral select { flex: 1; font: inherit; font-weight: 800; color: var(--azul); border: 1.5px solid var(--azul); border-radius: 999px; padding: 6px 12px; background: #fff; }
+.lista-corais { display: grid; gap: 8px; margin: 10px 0; }
+.coral-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; border: 1.5px solid var(--borda); background: #fff; border-radius: 14px; padding: 10px 14px; font: inherit; }
+.coral-item small { color: var(--suave); }
+.coral-item.sel { border-color: var(--azul); background: #e6f0fb; }
+.novo-coral { display: flex; gap: 8px; }
+.novo-coral input { flex: 1; min-width: 0; }
+.escolher-coral { width: 100%; font: inherit; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--borda); background: #fff; }
+.grupo-cadastro { background: #e6f0fb; border-radius: 12px; padding: 8px 12px; margin: 6px 0 4px; color: var(--marinho); }
+.coral-item strong { flex: 1; } .coral-item small { white-space: nowrap; }

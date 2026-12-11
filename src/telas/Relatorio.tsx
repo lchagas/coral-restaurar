@@ -6,6 +6,7 @@ import { ANTES_DE_CANTAR, DICAS_TIPO, NO_DIA_A_DIA } from '../features/voz/cuida
 import { exercicioPorId } from '../features/voz/exercicios';
 import { nomeNota } from '../features/voz/pitch';
 import { Velocimetro } from '../componentes/Velocimetro';
+import { nomeDoCoralAberto } from '../lib/dados';
 
 const nivel = (n: number) => (n >= 80 ? 'bom' : n >= 55 ? 'medio' : 'atencao');
 
@@ -21,7 +22,7 @@ function textoRelatorio(m: Membro): string {
   const av = m.avaliacao!;
   const tipo = m.resultado?.tipo;
   const linhas = [
-    `🎶 Coral Restaurar · relatório de ${m.nome}`,
+    `🎶 ${nomeDoCoralAberto()} · relatório de ${m.nome}`,
     tipo ? `Voz: ${NOME_TIPO[tipo]}` : '',
     `Nota de afinação: ${av.notaAfinacao}/100`,
     '',

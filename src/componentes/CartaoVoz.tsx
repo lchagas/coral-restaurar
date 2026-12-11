@@ -4,6 +4,7 @@ import { naipeDe, NOME_NAIPE, type Membro } from '../features/voz/agrupar';
 import { NOME_TIPO, type TipoVoz as Naipe } from '../features/voz/classificar';
 import { matchesDe } from '../features/voz/matching';
 import { CONHECA, INSTRUMENTO, ondeCanta, selosSimples } from '../features/voz/simples';
+import { nomeDoCoralAberto } from '../lib/dados';
 
 const VISUAL: Record<Naipe, { icone: string; cor1: string; cor2: string }> = {
   soprano: { icone: '🎻', cor1: '#e0457b', cor2: '#f59bb8' },
@@ -75,7 +76,7 @@ async function gerarImagem(m: Membro, n: Naipe, todos: Membro[]): Promise<Blob |
   c.font = `bold 78px ${F}`;
   c.fillText(`🎉 Parabéns, ${primeiro}!`, W / 2, 135);
   c.font = `40px ${F}`;
-  c.fillText('Você descobriu a sua voz no Coral Restaurar', W / 2, 195);
+  c.fillText(`Você descobriu a sua voz no ${nomeDoCoralAberto()}`, W / 2, 195);
 
   const px = 56, py = 240, pw = W - 112;
   const esq = px + 70, larg = pw - 140;
@@ -291,8 +292,8 @@ export function CartaoVoz({ membro, todos = [] }: { membro: Membro; todos?: Memb
   const v = VISUAL[n];
   const primeiro = membro.nome.split(' ')[0];
   const TEXTO: Record<Tipo, string> = {
-    cartao: `🎉 ${primeiro}, você descobriu a sua voz: ${NOME_TIPO[membro.resultado.tipo]}! Que alegria ter você no Coral Restaurar. 🎶`,
-    ficha: `📄 ${primeiro}, aqui está a ficha completa da sua voz no Coral Restaurar. 🎶`,
+    cartao: `🎉 ${primeiro}, você descobriu a sua voz: ${NOME_TIPO[membro.resultado.tipo]}! Que alegria ter você no ${nomeDoCoralAberto()}. 🎶`,
+    ficha: `📄 ${primeiro}, aqui está a ficha completa da sua voz no ${nomeDoCoralAberto()}. 🎶`,
   };
 
   function baixar(arq: File) {

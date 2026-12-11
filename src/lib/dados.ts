@@ -16,11 +16,13 @@ interface Linha {
   criado_em?: string;
   usuario?: string | null;
   login?: string | null;
+  coral?: string | null;
 }
 // o que é só do app (acesso, login) não vai para dentro de "dados"
-const paraLinha = ({ id, nome, genero, temAcesso: _a, login: _l, ...dados }: Membro): Linha => ({ id, nome, genero, dados });
-const deLinha = (l: Linha): Membro => ({
-  ...l.dados,
+const paraLinha = ({ id, nome, genero, temAcesso: _a, login: _l, coral, ...dados }: Membro): Linha => ({ id, nome, genero, dados, coral });
+const deLinha = ({ dados: { coral: c, ...dados }, ...l }: Linha & { dados: { coral?: string } }): Membro => ({
+  ...dados,
+  coral: l.coral ?? c ?? undefined,
   id: l.id,
   nome: l.nome,
   genero: l.genero,
@@ -37,7 +39,9 @@ const gravarLocal = (ms: Membro[]) => localStorage.setItem(CHAVE, JSON.stringify
 
 export async function listarMembros(semAcessos = false): Promise<Membro[]> {
   if (!supabase) return lerLocal();
-  const { data, error } = await supabase.from('membros').select(semAcessos ? 'id,nome,genero,dados,criado_em' : 'id,nome,genero,dados,criado_em,usuario,login').order('nome');
+  // com vários corais (banco com a 0004), traz também o coral de cada pessoa
+  const colunas = `id,nome,genero,dados,criado_em${semAcessos ? '' : ',usuario,login'}${coraisAtivos ? ',coral' : ''}`;
+  const { data, error } = await supabase.from('membros').select(colunas).order('nome');
   if (error) throw error;
   return (data as unknown as Linha[]).map(deLinha);
 }
@@ -64,13 +68,13 @@ export async function descobrirAcesso(uid: string): Promise<Acesso> {
 /** Para o membro: a própria ficha completa + dos outros só o que o Mapa e o Match precisam. */
 export async function listarParaMembro(meuId: string): Promise<Membro[]> {
   const [eu, todos] = await Promise.all([
-    supabase!.from('membros').select('id,nome,genero,dados,criado_em,usuario,login').eq('id', meuId).single(),
+    supabase!.from('membros').select(`id,nome,genero,dados,criado_em,usuario,login${coraisAtivos ? ',coral' : ''}`).eq('id', meuId).single(),
     supabase!.rpc('coral_publico'),
   ]);
   if (eu.error) throw eu.error;
   if (todos.error) throw todos.error;
   const outros = (todos.data as Linha[]).filter((l) => l.id !== meuId).map((l) => deLinha({ ...l, dados: semNulos(l.dados) }));
-  return [deLinha(eu.data as Linha), ...outros].sort((a, b) => a.nome.localeCompare(b.nome));
+  return [deLinha(eu.data as unknown as Linha), ...outros].sort((a, b) => a.nome.localeCompare(b.nome));
 }
 
 const DOMINIO = (import.meta.env.VITE_USERNAME_EMAIL_DOMAIN as string | undefined) ?? 'coral-restaurar.local';
@@ -152,15 +156,17 @@ export const linkWhatsApp = (texto: string) => `https://wa.me/?text=${encodeURIC
 export async function salvarMembro(m: Membro): Promise<void> {
   if (!supabase) {
     const ms = lerLocal().filter((x) => x.id !== m.id);
-    gravarLocal([...ms, { ...m, criadoEm: m.criadoEm ?? new Date().toISOString() }]);
+    gravarLocal([...ms, { ...m, coral: m.coral ?? coralParaNovos.id, criadoEm: m.criadoEm ?? new Date().toISOString() }]);
     return;
   }
   // atualiza se já existe (regente ou o próprio membro); senão cria (só o regente pode)
-  const { id, nome, genero, dados } = paraLinha(m);
-  const up = await supabase.from('membros').update({ nome, genero, dados }).eq('id', id).select('id');
+  const { id, nome, genero, dados, coral } = paraLinha(m);
+  // o coral só vai junto quando o banco já tem corais (0004); quem é novo entra no coral escolhido no topo
+  const comCoral = coraisAtivos ? { coral: coral ?? coralParaNovos.id } : {};
+  const up = await supabase.from('membros').update({ nome, genero, dados, ...(coraisAtivos && coral ? { coral } : {}) }).eq('id', id).select('id');
   if (up.error) throw up.error;
   if (up.data.length) return;
-  const { error } = await supabase.from('membros').insert({ id, nome, genero, dados });
+  const { error } = await supabase.from('membros').insert({ id, nome, genero, dados, ...comCoral });
   if (error) throw error;
 }
 
@@ -171,3 +177,69 @@ export async function removerMembro(id: string): Promise<void> {
 }
 
 export const novoId = () => crypto.randomUUID();
+
+// ---------- Corais (vários corais no mesmo app; banco com a 0004) ----------
+
+export interface Coral {
+  id: string;
+  nome: string;
+  codigo?: string; // link de cadastro (só o regente vê)
+  pessoas?: number;
+}
+
+/** O banco já tem corais? Até rodar a 0004, o app segue com um coral só, como antes. */
+export let coraisAtivos = false;
+/** Coral em que entram as pessoas novas do "Novo teste" (o escolhido no topo). */
+export const coralParaNovos: { id?: string } = {};
+/** Nome do coral aberto (aparece nos cartões, fichas e mensagens). */
+export const nomeDoCoralAberto = () => coralAberto.nome ?? 'Coral Restaurar';
+export const coralAberto: { nome?: string } = {};
+
+const CHAVE_CORAIS = 'coral:corais';
+const coraisLocais = (): Coral[] => {
+  const c = JSON.parse(localStorage.getItem(CHAVE_CORAIS) ?? 'null') as Coral[] | null;
+  return c?.length ? c : [{ id: 'restaurar', nome: 'Coral Restaurar' }];
+};
+const semFuncao = (e: { code?: string } | null) => !!e && (e.code === 'PGRST202' || e.code === '42883' || e.code === 'PGRST204' || e.code === '42703');
+
+/** Regente: todos os corais. Membro: só o dele. null = banco ainda sem corais. */
+export async function listarCorais(regente: boolean): Promise<Coral[] | null> {
+  if (!supabase) {
+    coraisAtivos = true;
+    const cs = coraisLocais();
+    const ms = lerLocal();
+    return cs.map((c, i) => ({ ...c, pessoas: ms.filter((m) => (m.coral ?? cs[0]!.id) === c.id || (i === 0 && !m.coral)).length }));
+  }
+  const { data, error } = regente ? await supabase.rpc('corais_lista') : await supabase.rpc('meu_coral');
+  if (semFuncao(error)) {
+    coraisAtivos = false;
+    return null;
+  }
+  if (error) throw error;
+  coraisAtivos = true;
+  return (data as Coral[]).map((c) => ({ ...c, pessoas: c.pessoas === undefined ? undefined : Number(c.pessoas) }));
+}
+
+export async function criarCoral(nome: string): Promise<string> {
+  if (!supabase) {
+    const id = novoId();
+    localStorage.setItem(CHAVE_CORAIS, JSON.stringify([...coraisLocais(), { id, nome: nome.trim() }]));
+    return id;
+  }
+  const { data, error } = await supabase.rpc('criar_coral', { p_nome: nome });
+  if (error) throw /duplicate|unique/i.test(error.message) ? new Error('CORAL_EXISTE') : error;
+  return data as string;
+}
+
+export async function trocarLinkCoral(coral: string): Promise<string> {
+  const { data, error } = await supabase!.rpc('trocar_link_coral', { p_coral: coral });
+  if (error) throw error;
+  return data as string;
+}
+
+/** Nome do coral do link de cadastro (antes do login). */
+export async function nomeDoCoral(codigo: string): Promise<string | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.rpc('nome_do_coral', { p_codigo: codigo });
+  return error ? null : ((data as string | null) ?? null);
+}

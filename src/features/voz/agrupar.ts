@@ -12,6 +12,7 @@ export interface Membro {
   resultado?: Resultado;
   naipeConfirmado?: Naipe; // decisão do regente (vale mais que a sugestão)
   vozEscolhida?: Voz; // voz (das 6) corrigida pelo regente; vale até o próximo teste completo
+  coral?: string; // id do coral da pessoa (vários corais no mesmo app)
   posFila?: number; // lugar na fila do grupo, acertado pelo regente no ensaio (0 = mais à esquerda, vista da plateia)
   /** 0..100 vindo do teste de desempenho (afinação). Sem teste = indefinido. */
   notaAfinacao?: number;

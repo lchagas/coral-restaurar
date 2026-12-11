@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { criarAcesso, emailDoUsuario, normalizarUsuario, supabase, type Entrada } from '../lib/dados';
+import { useEffect, useState, type FormEvent } from 'react';
+import { criarAcesso, emailDoUsuario, nomeDoCoral, normalizarUsuario, supabase, type Entrada } from '../lib/dados';
 
 const ERROS: Record<string, string> = {
   USUARIO_EXISTE: 'Esse nome de usuário já existe. Tente outro, por exemplo com o sobrenome ou um número (maria.silva, maria2).',
@@ -23,6 +23,11 @@ export default function Login({ entrada }: { entrada: Entrada | null }) {
   const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [esqueci, setEsqueci] = useState(false);
+  // link de um coral: mostra o nome do coral em que a pessoa vai entrar
+  const [nomeCoral, setNomeCoral] = useState<string | null>(null);
+  useEffect(() => {
+    if (entrada?.tipo === 'coral') void nomeDoCoral(entrada.codigo).then(setNomeCoral);
+  }, [entrada]);
 
   async function entrar(e: FormEvent) {
     e.preventDefault();
@@ -59,7 +64,12 @@ export default function Login({ entrada }: { entrada: Entrada | null }) {
         <img className="login-logo" src="/logo.webp" alt="Coral Restaurar" />
         {modo === 'criar' && entrada ? (
           <>
-            <h2 className="login-titulo">{entrada.tipo === 'coral' ? 'Bem-vindo ao Coral Restaurar! 🎶' : 'Que bom ter você aqui! 🎶'}</h2>
+            <h2 className="login-titulo">{entrada.tipo === 'coral' ? `Bem-vindo ao ${nomeCoral ?? 'Coral Restaurar'}! 🎶` : 'Que bom ter você aqui! 🎶'}</h2>
+            {entrada.tipo === 'coral' && nomeCoral && (
+              <p className="grupo-cadastro">
+                🎶 Seu coral: <strong>{nomeCoral}</strong>
+              </p>
+            )}
             <p className="sub">
               {entrada.tipo === 'coral'
                 ? 'Crie seu acesso para descobrir a sua voz e ver o seu lugar no coral.'

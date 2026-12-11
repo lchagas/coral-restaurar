@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { naipe4, NAIPE_SINGULAR, type Membro, type Voz } from '../features/voz/agrupar';
 import { INSTRUMENTO } from '../features/voz/simples';
 import { salvarMembro } from '../lib/dados';
+import { useCoral } from '../lib/acesso';
 
 const VOZES: Record<Membro['genero'], Voz[]> = { feminino: ['soprano', 'mezzo', 'contralto'], masculino: ['tenor', 'baritono', 'baixo'] };
 
@@ -14,6 +15,8 @@ export function EditarDados({ membro, regente, aoFechar, aoSalvar }: { membro: M
   const [idade, setIdade] = useState(membro.idade?.toString() ?? '');
   const [genero, setGenero] = useState(membro.genero);
   const [voz, setVoz] = useState<Voz | undefined>(membro.resultado?.tipo);
+  const { corais, coral: coralAberto } = useCoral();
+  const [coral, setCoral] = useState(membro.coral ?? coralAberto?.id);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState('');
   const vozOk = !membro.resultado || (voz && VOZES[genero].includes(voz));
@@ -25,6 +28,11 @@ export function EditarDados({ membro, regente, aoFechar, aoSalvar }: { membro: M
     setErro('');
     const n = idade ? Number(idade) : undefined;
     const m: Membro = { ...membro, nome: nome.trim().replace(/\s+/g, ' '), idade: n && n > 0 ? n : undefined, genero };
+    // regente: trocar a pessoa de coral (a ordem da fila acertada no coral antigo não vale no novo)
+    if (regente && coral && coral !== (membro.coral ?? coralAberto?.id)) {
+      m.coral = coral;
+      m.posFila = undefined;
+    }
     if (regente && membro.resultado && voz && (voz !== membro.resultado.tipo || genero !== membro.genero)) {
       const n4 = naipe4(voz, membro.resultado.naipe);
       m.resultado = { ...membro.resultado, tipo: voz, naipe: n4, fronteira: null };
@@ -78,6 +86,19 @@ export function EditarDados({ membro, regente, aoFechar, aoSalvar }: { membro: M
                 {voz !== membro.resultado.tipo && vozOk && <p className="sub aviso-voz">A voz que você escolher passa a valer no Mapa, no Match e na ficha.</p>}
               </>
             )}
+          </>
+        )}
+        {regente && corais && corais.length > 1 && (
+          <>
+            <div className="rotulo">Coral</div>
+            <select className="escolher-coral" value={coral} onChange={(e) => setCoral(e.target.value)}>
+              {corais.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nome}
+                </option>
+              ))}
+            </select>
+            {coral !== (membro.coral ?? coralAberto?.id) && <p className="sub aviso-voz">{membro.nome.split(' ')[0]} vai para o {corais.find((c) => c.id === coral)?.nome}: some deste coral e passa a ver só as pessoas de lá.</p>}
           </>
         )}
         {erro && <p className="erro">{erro}</p>}

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import type { Membro } from './features/voz/agrupar';
-import { acessoPendente, descobrirAcesso, listarMembros, listarParaMembro, modoDemo, supabase, usarConvite, type Acesso, type Entrada } from './lib/dados';
+import { acessoPendente, coralAberto, coralParaNovos, descobrirAcesso, listarCorais, listarMembros, listarParaMembro, modoDemo, supabase, usarConvite, type Acesso, type Coral, type Entrada } from './lib/dados';
+import { CoralCtx } from './lib/acesso';
 import { AcessoCtx } from './lib/acesso';
 import Login from './telas/Login';
 import Inicio from './telas/Inicio';
@@ -49,6 +50,8 @@ export default function App() {
   const [tela, setTela] = useState<Tela>({ nome: 'inicio' });
   const [cartao, setCartao] = useState<string | null>(null);
   const [membros, setMembros] = useState<Membro[]>([]);
+  const [corais, setCorais] = useState<Coral[] | null>(null);
+  const [coralAtual, setCoralAtual] = useState<string | null>(() => localStorage.getItem('coral:atual'));
   const [erro, setErro] = useState('');
 
   useEffect(() => {
@@ -95,6 +98,8 @@ export default function App() {
   const recarregar = useCallback(async () => {
     if (!acesso) return;
     try {
+      // primeiro os corais (o app descobre se o banco já separa por coral), depois as pessoas
+      setCorais(acesso.semAcessos ? null : await listarCorais(acesso.regente).catch((e) => (console.error(e), null)));
       setMembros(acesso.regente ? await listarMembros(acesso.semAcessos) : acesso.meuId ? await listarParaMembro(acesso.meuId) : []);
       setErro('');
     } catch (e) {
@@ -135,17 +140,29 @@ export default function App() {
     );
 
   const regente = acesso.regente;
-  const eu = membros.find((m) => m.id === acesso.meuId);
+  // vários corais: o regente escolhe um no topo; o membro só tem o dele (o banco já só manda o coral dele)
+  const coral = corais?.length ? (corais.find((c) => c.id === coralAtual) ?? corais[0]!) : null;
+  coralParaNovos.id = coral?.id;
+  coralAberto.nome = coral?.nome;
+  const todos = membros;
+  const doCoral = coral ? todos.filter((m) => (m.coral ?? corais![0]!.id) === coral.id || (!regente && m.id === acesso.meuId)) : todos;
+  const trocarCoral = (id: string) => {
+    localStorage.setItem('coral:atual', id);
+    setCoralAtual(id);
+    setTela({ nome: 'inicio' });
+  };
+  const eu = todos.find((m) => m.id === acesso.meuId);
   // membro só abre a própria ficha
-  const membro = (id: string) => (regente || id === acesso.meuId ? membros.find((m) => m.id === id) : undefined);
+  const membro = (id: string) => (regente || id === acesso.meuId ? todos.find((m) => m.id === id) : undefined);
   const voltar = () => ir({ nome: 'inicio' });
 
   return (
     <AcessoCtx.Provider value={acesso}>
+    <CoralCtx.Provider value={{ corais, coral, trocarCoral, recarregar }}>
     <div className="app">
       <header className="topo">
         <button className="marca" onClick={voltar}>
-          <img src="/icons/simbolo-96.png" alt="" /> Coral Restaurar
+          <img src="/icons/simbolo-96.png" alt="" /> {coral?.nome ?? 'Coral Restaurar'}
         </button>
         {supabase && (
           <button className="link" onClick={sair}>
@@ -153,26 +170,38 @@ export default function App() {
           </button>
         )}
       </header>
+      {regente && corais && corais.length > 1 && (
+        <div className="troca-coral">
+          <span>🎶 Coral:</span>
+          <select value={coral!.id} onChange={(e) => trocarCoral(e.target.value)} aria-label="Escolher o coral">
+            {corais.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nome}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       {modoDemo && <div className="faixa">Modo demonstração: os dados ficam só neste aparelho.</div>}
       {erro && <div className="faixa erro">{erro}</div>}
       <main>
         {tela.nome === 'inicio' &&
           (regente ? (
-            <Inicio membros={membros} ir={ir} aoSalvar={recarregar} />
+            <Inicio membros={doCoral} ir={ir} aoSalvar={recarregar} />
           ) : eu?.resultado ? (
-            <FichaMembro membro={eu} todos={membros} ir={ir} aoSalvar={recarregar} />
+            <FichaMembro membro={eu} todos={doCoral} ir={ir} aoSalvar={recarregar} />
           ) : eu ? (
-            <Inicio membros={membros} ir={ir} aoSalvar={recarregar} eu={eu} />
+            <Inicio membros={doCoral} ir={ir} aoSalvar={recarregar} eu={eu} />
           ) : (
             <div className="centro">Carregando…</div>
           ))}
-        {tela.nome === 'novo' && (regente ? <TesteVoz ir={ir} aoSalvar={recarregar} todos={membros} /> : eu && <TesteVoz key={eu.id} ir={ir} aoSalvar={recarregar} todos={membros} existente={eu} />)}
+        {tela.nome === 'novo' && (regente ? <TesteVoz ir={ir} aoSalvar={recarregar} todos={doCoral} /> : eu && <TesteVoz key={eu.id} ir={ir} aoSalvar={recarregar} todos={doCoral} existente={eu} />)}
         {tela.nome === 'refazer' && (regente || tela.membro.id === acesso.meuId) && (
-          <TesteVoz key={`${tela.membro.id}-${tela.apenas ?? 'tudo'}`} ir={ir} aoSalvar={recarregar} todos={membros} existente={tela.membro} apenas={tela.apenas} />
+          <TesteVoz key={`${tela.membro.id}-${tela.apenas ?? 'tudo'}`} ir={ir} aoSalvar={recarregar} todos={doCoral} existente={tela.membro} apenas={tela.apenas} />
         )}
-        {tela.nome === 'ficha' && membro(tela.id) && <FichaMembro membro={membro(tela.id)!} todos={membros} ir={ir} aoSalvar={recarregar} />}
-        {tela.nome === 'divisao' && <Divisao membros={membros} ir={ir} aoSalvar={recarregar} />}
-        {tela.nome === 'mapa' && <Mapa membros={membros} ir={ir} aoSalvar={recarregar} />}
+        {tela.nome === 'ficha' && membro(tela.id) && <FichaMembro membro={membro(tela.id)!} todos={doCoral} ir={ir} aoSalvar={recarregar} />}
+        {tela.nome === 'divisao' && <Divisao membros={doCoral} ir={ir} aoSalvar={recarregar} />}
+        {tela.nome === 'mapa' && <Mapa membros={doCoral} ir={ir} aoSalvar={recarregar} />}
         {tela.nome === 'afinacao' && membro(tela.id) && <TesteAfinacao membro={membro(tela.id)!} ir={ir} aoSalvar={recarregar} />}
         {tela.nome === 'relatorio' && membro(tela.id) && (
           <section>
@@ -182,9 +211,9 @@ export default function App() {
             <Relatorio membro={membro(tela.id)!} ir={ir} />
           </section>
         )}
-        {tela.nome === 'pessoas' && <Pessoas membros={membros} eu={eu} aoTocar={(id) => ir({ nome: 'ficha', id })} />}
-        {cartao && membros.some((m) => m.id === cartao) && (
-          <CartaoPessoa pessoa={membros.find((m) => m.id === cartao)!} eu={eu} todos={membros} aoFechar={() => setCartao(null)} />
+        {tela.nome === 'pessoas' && <Pessoas membros={doCoral} eu={eu} aoTocar={(id) => ir({ nome: 'ficha', id })} />}
+        {cartao && doCoral.some((m) => m.id === cartao) && (
+          <CartaoPessoa pessoa={doCoral.find((m) => m.id === cartao)!} eu={eu} todos={doCoral} aoFechar={() => setCartao(null)} />
         )}
         {tela.nome === 'exercicios' && <Exercicios destaque={tela.destaque} voz={eu?.resultado?.tipo} />}
       </main>
@@ -219,6 +248,7 @@ export default function App() {
         </button>
       </nav>
     </div>
+    </CoralCtx.Provider>
     </AcessoCtx.Provider>
   );
 }
