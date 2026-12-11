@@ -243,3 +243,24 @@ export async function nomeDoCoral(codigo: string): Promise<string | null> {
   const { data, error } = await supabase.rpc('nome_do_coral', { p_codigo: codigo });
   return error ? null : ((data as string | null) ?? null);
 }
+
+export async function renomearCoral(coral: string, nome: string): Promise<void> {
+  if (!supabase) {
+    localStorage.setItem(CHAVE_CORAIS, JSON.stringify(coraisLocais().map((c) => (c.id === coral ? { ...c, nome: nome.trim() } : c))));
+    return;
+  }
+  const { error } = await supabase.rpc('renomear_coral', { p_coral: coral, p_nome: nome });
+  if (semFuncao(error)) throw new Error('SEM_SQL');
+  if (error) throw /duplicate|unique/i.test(error.message) ? new Error('CORAL_EXISTE') : error;
+}
+
+/** Só apaga coral vazio (e nunca o primeiro). */
+export async function apagarCoral(coral: string): Promise<void> {
+  if (!supabase) {
+    localStorage.setItem(CHAVE_CORAIS, JSON.stringify(coraisLocais().filter((c) => c.id !== coral)));
+    return;
+  }
+  const { error } = await supabase.rpc('apagar_coral', { p_coral: coral });
+  if (semFuncao(error)) throw new Error('SEM_SQL');
+  if (error) throw /pessoas/i.test(error.message) ? new Error('CORAL_COM_PESSOAS') : error;
+}

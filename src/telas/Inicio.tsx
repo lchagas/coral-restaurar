@@ -8,9 +8,11 @@ import { removerMembro } from '../lib/dados';
 import { ConvidarCoral, GerenciarCorais } from '../componentes/Acessos';
 import { EditarDados } from '../componentes/EditarDados';
 import { nomeDoCoralAberto } from '../lib/dados';
+import { useCoral } from '../lib/acesso';
 
 export default function Inicio({ membros, ir, aoSalvar, eu }: { membros: Membro[]; ir: (t: Tela) => void; aoSalvar: () => Promise<void>; eu?: Membro }) {
   const [busca, setBusca] = useState('');
+  const coraisDoApp = !!useCoral().corais;
   const [menu, setMenu] = useState<Membro | null>(null);
   const [excluir, setExcluir] = useState<Membro | null>(null);
   const [editar, setEditar] = useState<Membro | null>(null);
@@ -45,8 +47,8 @@ export default function Inicio({ membros, ir, aoSalvar, eu }: { membros: Membro[
         </button>
       </div>
 
-      {eu ? null : <ConvidarCoral />}
-      {eu ? null : <GerenciarCorais />}
+      {/* com vários corais, o convite fica dentro do cartão de corais (um link por coral) */}
+      {eu ? null : coraisDoApp ? <GerenciarCorais /> : <ConvidarCoral />}
 
       {!eu && membros.length > 0 && (
         <ResumoVozes membros={membros} />

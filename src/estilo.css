@@ -895,3 +895,14 @@ main section > .cartao:nth-of-type(2) { animation-delay: .05s; } main section > 
 .escolher-coral { width: 100%; font: inherit; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--borda); background: #fff; }
 .grupo-cadastro { background: #e6f0fb; border-radius: 12px; padding: 8px 12px; margin: 6px 0 4px; color: var(--marinho); }
 .coral-item strong { flex: 1; } .coral-item small { white-space: nowrap; }
+/* corais: cada coral com as suas ações */
+.coral-item { flex-direction: column; align-items: stretch; }
+.coral-abrir { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; border: 0; background: none; font: inherit; text-align: left; padding: 0; color: inherit; }
+.coral-acoes { display: flex; gap: 8px; margin-top: 8px; }
+.coral-acoes .btn { flex: 0 0 auto; width: auto; padding: 8px 12px; }
+.coral-acoes .btn.primario { flex: 1; }
+.coral-campo { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.coral-campo input { width: 100%; box-sizing: border-box; }
+.novo-coral { margin-top: 4px; }
+.novo-coral label { display: flex; flex-direction: column; gap: 4px; font-weight: 700; color: var(--marinho); }
+.novo-coral input { flex: none; }
