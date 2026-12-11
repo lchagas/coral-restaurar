@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Tela } from '../App';
-import { EscalaGuiada } from '../componentes/EscalaGuiada';
+import { GuiaSirene } from '../componentes/GuiaSirene';
 import { Medidor } from '../componentes/Medidor';
 import { useGravacao } from '../componentes/useGravacao';
 import { compactar, type Coleta, type Membro, naipe4 } from '../features/voz/agrupar';
-import { classificar, type Amostras, type Genero } from '../features/voz/classificar';
+import { classificar, extremoSustentado, type Amostras, type Genero } from '../features/voz/classificar';
 import { volumeTipico, type Gravacao } from '../features/voz/gravador';
-import { analisarFolego, detectarPassagem, type Folego } from '../features/voz/medidas';
-import { estaveis, midiParaHz, nomeNota, percentil, serieAlturas } from '../features/voz/pitch';
+import { analisarFolego, type Folego } from '../features/voz/medidas';
+import { estaveis, midiParaHz, percentil, serieAlturas } from '../features/voz/pitch';
 import { analisarTimbre } from '../features/voz/timbre';
 import { novoId, salvarMembro } from '../lib/dados';
 import { CartaoVoz } from '../componentes/CartaoVoz';
@@ -22,6 +22,12 @@ export const TEXTO_LEITURA =
 
 import { ETAPAS, type EtapaId, type Gravada, type Passo } from './etapas';
 
+
+/** A subida mal saiu do confortável (menos de 5 semitons acima): a pessoa provavelmente parou com medo da voz fininha. */
+function subiuPouco(notas: number[], inicio: number): boolean {
+  const topo = extremoSustentado(notas, 'agudo');
+  return topo === undefined || topo < inicio + 5;
+}
 
 export default function TesteVoz({
   ir,
@@ -47,7 +53,9 @@ export default function TesteVoz({
   );
   const [passagem, setPassagem] = useState<number | undefined>(anterior?.passagem ?? undefined);
   const [folego, setFolego] = useState<Folego | undefined>(anterior?.folego ?? undefined);
-  const [escalaUtil, setEscalaUtil] = useState<Amostras['escalaUtil'] | null | undefined>(apenas === 'escala' ? undefined : anterior?.escalaUtil);
+  // escala guiada antiga: não existe mais no teste, mas quem já fez continua com o dado (só aumenta a extensão)
+  const escalaUtil: Amostras['escalaUtil'] | null | undefined = anterior?.escalaUtil;
+  const [guiada, setGuiada] = useState<NonNullable<Coleta['guiada']>>(anterior?.guiada ?? {});
   const [volumeFala, setVolumeFala] = useState(apenas ? (existente?.volumeFala ?? 0) : 0);
   const [gravMusica, setGravMusica] = useState<Gravacao | null>(null);
   const [membro, setMembro] = useState<Membro | null>(null);
@@ -79,16 +87,15 @@ export default function TesteVoz({
     setColetas((c) => ({ ...c, [id]: estaveis(serie.midis) }));
     if (id === 'leitura') setVolumeFala(volumeTipico(g));
     if (id === 'musica') setGravMusica(g);
-    if (id === 'subir') setPassagem(detectarPassagem(serie));
     if (id === 'folego') setFolego(analisarFolego(serie));
   }
 
-  const qtd = (id: Gravada | 'escala') => (id === 'escala' ? (escalaUtil === undefined ? 0 : 99) : (coletas[id]?.length ?? 0));
+  const qtd = (id: Gravada | 'escala') => (id === 'escala' ? 99 : (coletas[id]?.length ?? 0));
   const pronto = (id: Gravada | 'escala') =>
     apenas === id && !refeita
       ? false
       : id === 'escala'
-        ? escalaUtil !== undefined
+        ? true
         : id === 'folego'
           ? !!folego
           : qtd(id) >= (id === 'leitura' ? 5 : 10);
@@ -96,6 +103,7 @@ export default function TesteVoz({
   const inicioEscala = Math.round(
     coletas.musica?.length ? percentil(coletas.musica, 0.5) : genero === 'masculino' ? 52 : 62,
   );
+  const ehEscada = etapa?.id === 'subir' || etapa?.id === 'descer';
 
   const ehSuperAlgum = (m: Membro) => matchesDe(m, [...todos.filter((x) => x.id !== m.id), m]).some((x) => ehSuper(x.pontos));
 
@@ -131,6 +139,7 @@ export default function TesteVoz({
       escalaUtil: escalaUtil ?? null,
       passagem: passagem ?? null,
       folego: folego ?? null,
+      guiada,
     };
     const m: Membro = {
       ...(existente ?? {}),
@@ -261,19 +270,30 @@ export default function TesteVoz({
       {rec.gravando && <Medidor aoVivo={rec.aoVivo} min={etapa.id === 'descer' ? extVis.min : undefined} max={etapa.id === 'subir' ? extVis.max : undefined} />}
       {rec.erro && <p className="msg-erro">{rec.erro}</p>}
 
-      {etapa.id === 'escala' ? (
-        escalaUtil === undefined ? (
-          <EscalaGuiada key={inicioEscala} inicio={inicioEscala} aoTerminar={(r) => {
-            setEscalaUtil(r);
-            setRefeita(true);
-          }} />
+      {ehEscada ? (
+        !pronto(etapa.id) || (apenas === etapa.id && !refeita) ? (
+          <GuiaSirene
+            key={`${etapa.id}-${inicioEscala}`}
+            inicio={inicioEscala}
+            direcao={etapa.id === 'subir' ? 1 : -1}
+            genero={genero || 'feminino'}
+            aoTerminar={(r) => {
+              const id = etapa.id as 'subir' | 'descer';
+              setColetas((c) => ({ ...c, [id]: r.notas }));
+              setGuiada((g) => ({ ...g, [id]: true }));
+              if (id === 'subir') setPassagem(r.virada);
+              setRefeita(true);
+            }}
+          />
         ) : (
           <>
-            <p className="ok">
-              {escalaUtil ? `✔ Cantou afinada de ${nomeNota(escalaUtil.grave)} até ${nomeNota(escalaUtil.agudo)}.` : 'Não deu para medir a escala.'}
-            </p>
-            <button className="btn" onClick={() => setEscalaUtil(undefined)}>
-              🔁 Fazer a escala de novo
+            {etapa.id === 'subir' && genero === 'feminino' && subiuPouco(coletas.subir ?? [], inicioEscala) && (
+              <p className="msg-erro">
+                Parece que a voz parou cedo. Que tal tentar de novo? Lá no alto a voz fica fininha, como voz de criança: é normal e é isso que queremos ouvir. 😊
+              </p>
+            )}
+            <button className="btn" onClick={() => setColetas((c) => ({ ...c, [etapa.id]: undefined }))}>
+              🔁 Fazer de novo
             </button>
           </>
         )
@@ -300,7 +320,7 @@ export default function TesteVoz({
           )}
         </>
       )}
-      {!rec.gravando && pronto(etapa.id) && etapa.id !== 'escala' && etapa.id !== 'folego' && <p className="ok">✔ Gravação boa!</p>}
+      {!rec.gravando && pronto(etapa.id) && !(apenas === etapa.id && !refeita) && etapa.id !== 'folego' && <p className="ok">✔ {ehEscada ? 'Pronto!' : 'Gravação boa!'}</p>}
       {erro && <p className="msg-erro">{erro}</p>}
 
       {!rec.gravando && apenas && pronto(etapa.id) && (

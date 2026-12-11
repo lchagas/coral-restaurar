@@ -9,6 +9,9 @@ import { ConvidarCoral, GerenciarCorais } from '../componentes/Acessos';
 import { EditarDados } from '../componentes/EditarDados';
 import { nomeDoCoralAberto } from '../lib/dados';
 import { useCoral } from '../lib/acesso';
+import { CalculoNovo } from '../componentes/CalculoNovo';
+import { RefazerEscada } from '../componentes/RefazerEscada';
+import { etapasARefazer } from '../features/voz/recalcular';
 
 export default function Inicio({ membros, ir, aoSalvar, eu }: { membros: Membro[]; ir: (t: Tela) => void; aoSalvar: () => Promise<void>; eu?: Membro }) {
   const [busca, setBusca] = useState('');
@@ -50,6 +53,9 @@ export default function Inicio({ membros, ir, aoSalvar, eu }: { membros: Membro[
       {/* com vários corais, o convite fica dentro do cartão de corais (um link por coral) */}
       {eu ? null : coraisDoApp ? <GerenciarCorais /> : <ConvidarCoral />}
 
+      {eu && <RefazerEscada membro={eu} ir={ir} />}
+      {!eu && <CalculoNovo membros={membros} aoSalvar={aoSalvar} />}
+
       {!eu && membros.length > 0 && (
         <ResumoVozes membros={membros} />
       )}
@@ -75,6 +81,9 @@ export default function Inicio({ membros, ir, aoSalvar, eu }: { membros: Membro[
                     <span className={m.resultado ? 'ok' : ''}>{m.resultado ? '✓' : '○'} Voz</span>
                     {m.resultado?.fronteira && !m.vozEscolhida && (
                       <span className="conferir" title="O teste ficou na dúvida entre duas vozes">🤔 {NAIPE_SINGULAR[m.resultado.tipo]} ou {NAIPE_SINGULAR[m.resultado.fronteira]}?</span>
+                    )}
+                    {m.resultado && etapasARefazer(m).length > 0 && (
+                      <span className="conferir" title="A subida ou a descida não foi até o fim da voz">🪜 Refazer escada</span>
                     )}
                     <span className={m.notaAfinacao !== undefined ? 'ok' : ''}>{m.notaAfinacao !== undefined ? `✓ Afinação ${m.notaAfinacao}/100` : '○ Afinação'}</span>
                   </span>

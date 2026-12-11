@@ -906,3 +906,14 @@ main section > .cartao:nth-of-type(2) { animation-delay: .05s; } main section > 
 .novo-coral { margin-top: 4px; }
 .novo-coral label { display: flex; flex-direction: column; gap: 4px; font-weight: 700; color: var(--marinho); }
 .novo-coral input { flex: none; }
+/* escada guiada (subir/descer do teste de voz) */
+.degraus { display: flex; align-items: flex-end; justify-content: center; gap: 4px; height: 96px; margin: 6px 0; }
+.degraus i { width: 14px; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, var(--ouro), var(--verde)); animation: degrau-entra 0.35s ease-out; }
+.degraus i.desce { background: linear-gradient(180deg, var(--azul), var(--marinho)); }
+@keyframes degrau-entra { from { transform: scaleY(0); transform-origin: bottom; } to { transform: scaleY(1); transform-origin: bottom; } }
+@media (prefers-reduced-motion: reduce) { .degraus i { animation: none; } }
+.refazer-escada { border: 2px solid var(--ouro); background: #fffaf0; }
+.calculo-novo { border: 2px solid var(--azul); }
+.tabela-calculo { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 0.9rem; }
+.tabela-calculo th, .tabela-calculo td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--borda); }
+.tabela-calculo tr.muda td { font-weight: 700; background: #fff6d6; }

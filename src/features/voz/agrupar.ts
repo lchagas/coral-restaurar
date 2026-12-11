@@ -45,6 +45,8 @@ export interface Coleta {
   escalaUtil?: { grave: number; agudo: number } | null;
   passagem?: number | null;
   folego?: import('./medidas').Folego | null;
+  /** Subida/descida feitas com a escada guiada (teste novo, dez/2026). Sem isso, foi a sirene livre antiga. */
+  guiada?: { subir?: boolean; descer?: boolean };
 }
 
 /** Arredonda as alturas para guardar pouco no banco (0,05 semitom = 5 cents, bem abaixo do que o ouvido percebe). */

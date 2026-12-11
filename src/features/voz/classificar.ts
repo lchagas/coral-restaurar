@@ -1,5 +1,5 @@
 import type { Folego } from './medidas';
-import { midiParaHz, percentil } from './pitch';
+import { limpar, midiParaHz, percentil } from './pitch';
 
 export type Genero = 'feminino' | 'masculino';
 export type TipoVoz = 'soprano' | 'mezzo' | 'contralto' | 'tenor' | 'baritono' | 'baixo';
@@ -57,18 +57,74 @@ export interface Medidas {
   util?: { grave: number; agudo: number; extensao: number }; // extensão útil (afinada, na escala guiada)
   passagem?: number;
   folego?: Folego;
+  versao?: number; // versão do cálculo (ver VERSAO_TESTE)
 }
 
-export function medir(a: Amostras): Medidas {
-  const todasCanto = [...a.musica, ...a.subir, ...a.descer];
+/** Notas possíveis no canto (MIDI). Fora disso é erro do celular (ronco, estalo, eco), nunca a voz. */
+export const FAIXA_POSSIVEL: Record<Genero, { min: number; max: number }> = {
+  feminino: { min: 50, max: 96 }, // Ré2 (D3) até Dó6 (C7)
+  masculino: { min: 35, max: 84 }, // Si0 (B1) até Dó5 (C6)
+};
+
+/** Versão do cálculo: 2 = extremos "sustentados", sem notas impossíveis, mais peso no agudo das mulheres. */
+export const VERSAO_TESTE = 2;
+
+/** Medianas de cada janela de `k` notas seguidas que ficaram firmes (variação de até 1,5 semitom). */
+function janelasFirmes(xs: number[], k: number): number[] {
+  const out: number[] = [];
+  for (let i = 0; i + k <= xs.length; i++) {
+    const j = xs.slice(i, i + k);
+    if (Math.max(...j) - Math.min(...j) <= 1.5) out.push(percentil(j, 0.5));
+  }
+  return out;
+}
+
+/**
+ * Nota mais aguda (ou mais grave) que a pessoa SEGUROU por um instante (~0,15 s).
+ * Antes usávamos o "97% de tudo que foi cantado": quem chega no agudo só um instante, no fim da sirene,
+ * ficava com o agudo cortado. E o "ronquinho" do fim da sirene descendo virava nota grave impossível.
+ */
+export function extremoSustentado(xs: number[], lado: 'agudo' | 'grave', k = 6): number | undefined {
+  const j = janelasFirmes(xs, k);
+  if (!j.length) return undefined;
+  return lado === 'agudo' ? Math.max(...j) : Math.min(...j);
+}
+
+export function medir(a: Amostras, genero?: Genero): Medidas {
+  const faixa = genero ? FAIXA_POSSIVEL[genero] : { min: 0, max: 200 };
+  // tira oitavas trocadas e estalos (as notas antigas foram guardadas sem essa limpeza) e o que é impossível
+  const ok = (xs: number[]) => (genero ? limpar(xs) : xs).filter((x) => x >= faixa.min && x <= faixa.max);
+  const musica = ok(a.musica), subir = ok(a.subir), descer = ok(a.descer);
+  const todasCanto = [...musica, ...subir, ...descer];
   // percentis em vez de mín/máx: ignoram um ou outro erro isolado
-  const grave = percentil(todasCanto, 0.03);
-  const agudo = percentil(todasCanto, 0.97);
-  const centro = a.musica.length >= 5 ? percentil(a.musica, 0.5) : (grave + agudo) / 2;
-  const tessitura = a.musica.length >= 5 ? { baixa: percentil(a.musica, 0.25), alta: percentil(a.musica, 0.75) } : { baixa: centro - 2, alta: centro + 2 };
+  const p03 = percentil(todasCanto, 0.03);
+  const p97 = percentil(todasCanto, 0.97);
+  let grave = p03, agudo = p97;
+  // "virada" para o falsete só faz sentido no homem e numa faixa possível (Lá#2 a Lá#3);
+  // fora disso foi um tropeço da voz no meio da sirene, não a virada
+  const passagem = genero === 'masculino' && a.passagem !== undefined && a.passagem >= 58 && a.passagem <= 70 ? a.passagem : genero ? undefined : a.passagem;
+  if (genero) {
+    // grave: a nota mais grave SEGURADA (o ronco do fim da sirene não segura nota, então sai da conta)
+    const gs = [extremoSustentado(descer, 'grave'), extremoSustentado(musica, 'grave'), extremoSustentado(subir, 'grave')].filter((x): x is number => x !== undefined);
+    if (gs.length) grave = Math.min(...gs);
+    if (genero === 'feminino') {
+      // agudo: a nota mais aguda segurada, mesmo que só um instante no fim da sirene ("voz fininha" vale)
+      const as = [extremoSustentado(subir, 'agudo'), extremoSustentado(musica, 'agudo')].filter((x): x is number => x !== undefined);
+      if (as.length) agudo = Math.max(...as);
+    } else if (passagem !== undefined) {
+      // homem: acima da "virada" é falsete, que não conta como voz do naipe
+      agudo = Math.min(p97, passagem + 2);
+    }
+  }
+  if (Number.isNaN(grave) || Number.isNaN(agudo)) {
+    grave = p03;
+    agudo = p97;
+  }
+  const centro = musica.length >= 5 ? percentil(musica, 0.5) : (grave + agudo) / 2;
+  const tessitura = musica.length >= 5 ? { baixa: percentil(musica, 0.25), alta: percentil(musica, 0.75) } : { baixa: centro - 2, alta: centro + 2 };
   const fala = a.fala.length >= 5 ? percentil(a.fala, 0.5) : NaN;
   const util = a.escalaUtil ? { ...a.escalaUtil, extensao: a.escalaUtil.agudo - a.escalaUtil.grave } : undefined;
-  return { grave, agudo, centro, tessitura, fala, falaHz: midiParaHz(fala), extensao: agudo - grave, util, passagem: a.passagem, folego: a.folego };
+  return { grave, agudo, centro, tessitura, fala, falaHz: midiParaHz(fala), extensao: agudo - grave, util, passagem, folego: a.folego, versao: genero ? VERSAO_TESTE : undefined };
 }
 
 export interface Resultado {
@@ -79,34 +135,69 @@ export interface Resultado {
   fronteira: TipoVoz | null; // tipo vizinho quando a voz está "no meio"
   ranking: { tipo: TipoVoz; prob: number }[];
   avisos: string[];
+  /**
+   * Etapas que não mediram o que deviam (ex.: na "sirene" a pessoa segurou uma nota só, sem subir).
+   * Sem elas a voz fica "no chute": o app pede para refazer só essas etapas.
+   */
+  refazer?: ('subir' | 'descer')[];
 }
 
+/**
+ * Extremos usados na classificação: o mais largo entre a sirene e a escala guiada.
+ * A escala só AUMENTA a extensão: quem não acertou as notas da escala (comum em quem não estudou canto)
+ * não pode ficar com a voz "encolhida" por isso. Ela pesa mais só quando foi bem feita (8+ semitons).
+ */
+export function extremos(m: Medidas): { grave: number; agudo: number; escalaBoa: boolean } {
+  const escalaBoa = !!m.util && m.util.extensao >= 8;
+  if (!m.util) return { grave: m.grave, agudo: m.agudo, escalaBoa };
+  if (m.versao === undefined) return { grave: m.util.grave, agudo: m.util.agudo, escalaBoa: true }; // cálculo antigo
+  return { grave: Math.min(m.grave, m.util.grave), agudo: Math.max(m.agudo, m.util.agudo), escalaBoa };
+}
+
+/** Pesos de cada medida (quanto maior, mais ela decide a voz). */
+const PESOS = {
+  // Homens: o canto confortável é confiável (homem canta o louvor na voz do próprio naipe).
+  masculino: { centro: 2.0, faltaAgudo: 0.4, passaAgudo: 1.0, faltaGrave: 0.4, passaGrave: 1.0, fala: 0.6 },
+  // Mulheres sem treino cantam no peito, então o canto confortável diz pouco; o que separa soprano
+  // de contralto é até onde a voz sobe (mesmo fininha) e se o grave é firme.
+  feminino: { centro: 1.0, faltaAgudo: 0.6, passaAgudo: 1.5, faltaGrave: 0.4, passaGrave: 0.5, fala: 0.5 },
+};
+
 function pontuar(m: Medidas, r: Referencia): number {
-  // A região confortável pesa mais. Extremos pesam menos e de forma assimétrica:
-  // quem não tem treino costuma não alcançar o agudo/grave do próprio naipe,
-  // então "faltar" extensão pune pouco; "passar" do esperado indica outro naipe.
-  // Com a escala guiada (notas afinadas de verdade), os extremos ficam mais confiáveis e pesam mais.
-  const g = m.util?.grave ?? m.grave;
-  const a = m.util?.agudo ?? m.agudo;
-  const peso = m.util ? 1.4 : 1;
+  // Extremos pesam de forma assimétrica: quem não tem treino costuma não alcançar o agudo/grave
+  // do próprio naipe, então "faltar" extensão pune pouco; "passar" do esperado indica outro naipe.
+  const w = m.versao === undefined ? PESOS.masculino : PESOS[r.genero];
+  const { grave: g, agudo: a, escalaBoa } = extremos(m);
+  const peso = escalaBoa ? 1.4 : 1;
   const dCentro = Math.abs(m.centro - r.centro);
   const faltaAgudo = Math.max(0, r.agudo - a);
   const passaAgudo = Math.max(0, a - r.agudo);
   const faltaGrave = Math.max(0, g - r.grave);
   const passaGrave = Math.max(0, r.grave - g);
-  let s = 2.0 * dCentro + peso * (0.4 * faltaAgudo + 1.0 * passaAgudo + 0.4 * faltaGrave + 1.0 * passaGrave);
-  if (!Number.isNaN(m.fala)) s += 0.6 * Math.abs(m.fala - r.fala);
+  let s = w.centro * dCentro + peso * (w.faltaAgudo * faltaAgudo + w.passaAgudo * passaAgudo + w.faltaGrave * faltaGrave + w.passaGrave * passaGrave);
+  if (!Number.isNaN(m.fala)) s += w.fala * Math.abs(m.fala - r.fala);
   if (m.passagem !== undefined && r.passagem !== undefined) s += 1.0 * Math.abs(m.passagem - r.passagem);
   return s;
 }
 
 export function classificar(a: Amostras, genero: Genero): Resultado {
-  const medidas = medir(a);
+  const medidas = medir(a, genero);
   const avisos: string[] = [];
+  const estranho = genero === 'feminino' ? medidas.centro < 52 : medidas.centro < 43;
+  if (estranho) avisos.push('O celular pode ter se confundido com esta voz (canto grave demais para ser real). Vale refazer o canto num lugar silencioso, com o celular mais perto.');
   const nCanto = a.musica.length + a.subir.length + a.descer.length;
   if (nCanto < 30) avisos.push('Pouco canto captado. Vale repetir num lugar mais silencioso.');
   if (medidas.extensao < 10) avisos.push('Extensão curta (menos de uma oitava). Pode ser timidez: tente de novo depois do aquecimento.');
   if (a.fala.length < 5) avisos.push('Não deu para medir a fala.');
+
+  // a subida tem que passar uns 5 semitons do canto confortável; a descida, uns 3 abaixo
+  const refazer: ('subir' | 'descer')[] = [];
+  const topo = extremoSustentado(limpar(a.subir), 'agudo');
+  const fundo = extremoSustentado(limpar(a.descer), 'grave');
+  if (topo === undefined || topo < medidas.centro + 5) refazer.push('subir');
+  if (fundo === undefined || fundo > medidas.centro - 3) refazer.push('descer');
+  if (refazer.length)
+    avisos.push(`A ${refazer.map((e) => (e === 'subir' ? 'subida' : 'descida')).join(' e a ')} não foi até o fim da voz: o resultado ainda é provisório. Refaça só ${refazer.length > 1 ? 'essas etapas' : 'essa etapa'}.`);
 
   const refs = REFERENCIAS.filter((r) => r.genero === genero);
   const T = 6; // "temperatura": quanto maior, mais espalhadas as probabilidades
@@ -126,6 +217,7 @@ export function classificar(a: Amostras, genero: Genero): Resultado {
     fronteira,
     ranking,
     avisos,
+    ...(refazer.length ? { refazer } : {}),
   };
 }
 

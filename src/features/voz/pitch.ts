@@ -81,13 +81,36 @@ export function serieAlturas(samples: Float32Array, sampleRate: number): Serie {
   // volume mínimo relativo ao trecho mais alto (ignora respiração/ruído de fundo)
   let pico = 0;
   for (let i = 0; i + tam <= samples.length; i += passo) pico = Math.max(pico, rms(samples.subarray(i, i + tam)));
-  const rmsMin = Math.max(0.008, pico * 0.12);
+  // limite baixo (5% do pico): a "voz fininha" do agudo sai bem mais fraca que a voz de peito
+  // e antes era jogada fora. O ruído continua de fora porque o YIN exige som periódico (nota de verdade).
+  const rmsMin = Math.max(0.004, pico * 0.05);
   const midis: number[] = [];
   for (let i = 0; i + tam <= samples.length; i += passo) {
     const f = detectarPitch(samples.subarray(i, i + tam), sampleRate, { rmsMin });
     midis.push(f && f.clareza > 0.8 ? hzParaMidi(f.freq) : NaN);
   }
-  return { midis, passo: passo / sampleRate };
+  return { midis: limpar(midis), passo: passo / sampleRate };
+}
+
+/**
+ * Conserta os erros típicos do celular numa série de alturas (na ordem em que foram cantadas):
+ * - "erro de oitava": um pedacinho lido 12 semitons acima/abaixo dos vizinhos volta para o lugar;
+ * - nota solta, longe de tudo em volta (estalo, ronco, ruído), vira buraco (NaN).
+ * A voz de verdade desliza devagar; ela nunca pula uma oitava e volta em menos de meio segundo.
+ */
+export function limpar(midis: number[], raio = 10): number[] {
+  return midis.map((m, i) => {
+    if (Number.isNaN(m)) return m;
+    const viz: number[] = [];
+    for (let k = Math.max(0, i - raio); k <= Math.min(midis.length - 1, i + raio); k++)
+      if (k !== i && !Number.isNaN(midis[k]!)) viz.push(midis[k]!);
+    if (viz.length < 4) return m; // pouco contexto: deixa como está
+    const med = percentil(viz, 0.5);
+    const d = m - med;
+    if (Math.abs(d) <= 4) return m;
+    if (Math.abs(Math.abs(d) - 12) <= 1.5) return m - Math.sign(d) * 12;
+    return NaN;
+  });
 }
 
 /** Analisa um áudio inteiro e devolve as alturas (em MIDI) dos trechos com voz estável. */

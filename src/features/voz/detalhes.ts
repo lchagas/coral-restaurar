@@ -1,5 +1,5 @@
 import type { Membro } from './agrupar';
-import { NOME_TIPO, REFERENCIAS } from './classificar';
+import { extremos, NOME_TIPO, REFERENCIAS } from './classificar';
 import { perfilDaVoz, type Info } from './perfil';
 import { nomeNota } from './pitch';
 
@@ -32,25 +32,25 @@ export function detalhesDoTeste(m: Membro): DetalheEtapa[] {
     feita: (c?.musica?.length ?? 1) > 0,
     itens: [
       ...pega('Região confortável'),
-      { rotulo: 'Nota central', valor: nomeNota(md.centro), explicacao: 'A nota do meio do canto confortável. É o dado que mais pesa na escolha do naipe.' },
+      { rotulo: 'Nota central', valor: nomeNota(md.centro), explicacao: m.genero === 'masculino' ? 'A nota do meio do canto confortável. É o dado que mais pesa na escolha do naipe.' : 'A nota do meio do canto confortável. Nas mulheres pesa menos: sem treino, quase toda mulher canta o louvor na voz de peito.' },
       ...(m.timbre ? [{ rotulo: 'Timbre', valor: m.timbre.descricao, explicacao: m.timbre.texto }] : []),
     ],
   });
   out.push({
-    titulo: '3. Sirene subindo',
+    titulo: c?.guiada?.subir ? '3. Subindo a escada' : '3. Sirene subindo (teste antigo)',
     feita: (c?.subir?.length ?? 1) > 0,
     itens: [
-      { rotulo: 'Nota mais aguda', valor: nomeNota(md.agudo), explicacao: 'O ponto mais agudo que a voz alcançou na sirene, mesmo sem afinação perfeita.' },
+      { rotulo: 'Nota mais aguda', valor: nomeNota(md.agudo), explicacao: 'A nota mais aguda que a voz SEGUROU (mesmo fininha), sem contar estalos.' },
       ...pega('Quebra de registro'),
     ],
   });
   out.push({
-    titulo: '4. Sirene descendo',
+    titulo: c?.guiada?.descer ? '4. Descendo a escada' : '4. Sirene descendo (teste antigo)',
     feita: (c?.descer?.length ?? 1) > 0,
-    itens: [{ rotulo: 'Nota mais grave', valor: nomeNota(md.grave), explicacao: 'O ponto mais grave que a voz alcançou.' }, ...pega('Extensão total')],
+    itens: [{ rotulo: 'Nota mais grave', valor: nomeNota(md.grave), explicacao: 'A nota mais grave que a voz SEGUROU, sem contar o "ronquinho" do fim.' }, ...pega('Extensão total')],
   });
-  out.push({ titulo: '5. Escala guiada', feita: !!md.util, itens: pega('Extensão útil') });
-  out.push({ titulo: '6. Fôlego', feita: !!md.folego, itens: [...pega('Fôlego'), ...pega('Estabilidade'), ...pega('Vibrato')] });
+  if (md.util) out.push({ titulo: 'Escala guiada (teste antigo)', feita: true, itens: pega('Extensão útil') });
+  out.push({ titulo: '5. Fôlego', feita: !!md.folego, itens: [...pega('Fôlego'), ...pega('Estabilidade'), ...pega('Vibrato')] });
   return out;
 }
 
@@ -62,7 +62,7 @@ export function porQue(m: Membro): string[] {
   const ref = REFERENCIAS.find((x) => x.tipo === r.tipo)!;
   const motivos = [
     `A região confortável (${nomeNota(md.centro).split(' ')[0]}) é ${Math.abs(md.centro - ref.centro) <= 2 ? 'típica' : 'próxima da típica'} de ${NOME_TIPO[r.tipo].toLowerCase()} (perto de ${nomeNota(ref.centro).split(' ')[0]}).`,
-    `A voz foi de ${nomeNota(md.util?.grave ?? md.grave).split(' ')[0]} a ${nomeNota(md.util?.agudo ?? md.agudo).split(' ')[0]}; a extensão típica de ${NOME_TIPO[r.tipo].toLowerCase()} num coro é de ${nomeNota(ref.grave).split(' ')[0]} a ${nomeNota(ref.agudo).split(' ')[0]}.`,
+    `A voz foi de ${nomeNota(extremos(md).grave).split(' ')[0]} a ${nomeNota(extremos(md).agudo).split(' ')[0]}; a extensão típica de ${NOME_TIPO[r.tipo].toLowerCase()} num coro é de ${nomeNota(ref.grave).split(' ')[0]} a ${nomeNota(ref.agudo).split(' ')[0]}.`,
   ];
   if (!Number.isNaN(md.fala)) motivos.push(`A voz falada (${nomeNota(md.fala).split(' ')[0]}) combina com essa classificação.`);
   if (md.passagem !== undefined && ref.passagem !== undefined)

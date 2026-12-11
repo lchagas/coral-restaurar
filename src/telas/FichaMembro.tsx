@@ -12,6 +12,7 @@ import { Confirmar } from '../componentes/Confirmar';
 import { Teclado } from '../componentes/Teclado';
 import { ReguaVozes } from '../componentes/ReguaVozes';
 import { ETAPAS } from './etapas';
+import { RefazerEscada } from '../componentes/RefazerEscada';
 import { removerMembro } from '../lib/dados';
 import { useAcesso } from '../lib/acesso';
 import { AcessoDaPessoa } from '../componentes/Acessos';
@@ -255,6 +256,7 @@ export default function FichaMembro({ membro, todos, ir, aoSalvar }: { membro: M
         </button>
       </div>
       {editando && <EditarDados membro={membro} regente={regente} aoFechar={() => setEditando(false)} aoSalvar={aoSalvar} />}
+      <RefazerEscada membro={membro} ir={ir} />
       <CartaoVoz membro={membro} todos={todos} />
       <CartaoResultado membro={membro} todos={todos} />
 
