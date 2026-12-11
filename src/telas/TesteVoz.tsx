@@ -23,6 +23,12 @@ export const TEXTO_LEITURA =
 import { ETAPAS, type EtapaId, type Gravada, type Passo } from './etapas';
 
 
+/**
+ * Mínimo de voz captada em cada etapa (pedaços de ~23 ms). Antes bastavam 10 pedaços (0,2 s), e houve
+ * louvor medido com meio segundo de voz. Leitura: 2 s de voz clara; louvor: 4 s de notas firmes.
+ */
+const MINIMO: Record<Gravada, number> = { leitura: 87, musica: 174, subir: 10, descer: 10, folego: 0 };
+
 /** A subida mal saiu do confortável (menos de 5 semitons acima): a pessoa provavelmente parou com medo da voz fininha. */
 function subiuPouco(notas: number[], inicio: number): boolean {
   const topo = extremoSustentado(notas, 'agudo');
@@ -84,7 +90,9 @@ export default function TesteVoz({
     if (!g) return;
     const serie = serieAlturas(g.samples, g.sampleRate);
     setRefeita(true);
-    setColetas((c) => ({ ...c, [id]: estaveis(serie.midis) }));
+    // fala varia de altura o tempo todo: "nota firme" jogava fora quase tudo (às vezes só 1 s de 30 s lidos).
+    // Para a leitura vale todo pedaço com voz clara (já sem oitava trocada e estalos).
+    setColetas((c) => ({ ...c, [id]: id === 'leitura' ? serie.midis.filter((x) => !Number.isNaN(x)) : estaveis(serie.midis) }));
     if (id === 'leitura') setVolumeFala(volumeTipico(g));
     if (id === 'musica') setGravMusica(g);
     if (id === 'folego') setFolego(analisarFolego(serie));
@@ -98,7 +106,7 @@ export default function TesteVoz({
         ? true
         : id === 'folego'
           ? !!folego
-          : qtd(id) >= (id === 'leitura' ? 5 : 10);
+          : qtd(id) >= MINIMO[id];
   const faltando = ETAPAS.filter((e) => !pronto(e.id));
   const inicioEscala = Math.round(
     coletas.musica?.length ? percentil(coletas.musica, 0.5) : genero === 'masculino' ? 52 : 62,
@@ -310,7 +318,7 @@ export default function TesteVoz({
           )}
 
           {!rec.gravando && qtd(etapa.id) > 0 && !pronto(etapa.id) && !(apenas && !refeita) && (
-            <p className="msg-erro">Captei pouca voz. Grave de novo um pouco mais perto do celular.</p>
+            <p className="msg-erro">Captei pouca voz. Grave de novo com o celular a um palmo da boca{etapa.id === "musica" ? ", cantando o trecho inteiro (uns 15 segundos)" : etapa.id === "leitura" ? ", lendo o texto inteiro" : ""}.</p>
           )}
           {!rec.gravando && etapa.id === 'folego' && folego && (
             <p className={apenas && !refeita ? 'sub' : 'ok'}>

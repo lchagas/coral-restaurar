@@ -43,7 +43,7 @@ export function CalculoNovo({ membros, aoSalvar }: { membros: Membro[]; aoSalvar
       <p>
         O cálculo das vozes melhorou (tira as notas que o celular errou e mede melhor o agudo). Veja como fica cada pessoa com as notas que já
         foram gravadas: <strong>{mudam.length ? `${mudam.length} ${mudam.length > 1 ? 'mudam' : 'muda'} de voz` : 'ninguém muda de voz'}</strong>
-        {provisorios.length ? `, e ${provisorios.length} ${provisorios.length > 1 ? 'precisam' : 'precisa'} refazer a escada para o resultado ficar firme.` : '.'}
+        {provisorios.length ? `, e ${provisorios.length} ${provisorios.length > 1 ? 'precisam' : 'precisa'} refazer uma parte do teste para o resultado ficar firme.` : '.'}
       </p>
       <button className="btn" onClick={() => setAberto((a) => !a)}>
         {aberto ? 'Esconder a lista' : '👀 Ver antes e depois'}

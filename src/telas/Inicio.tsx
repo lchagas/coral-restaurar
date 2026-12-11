@@ -83,7 +83,7 @@ export default function Inicio({ membros, ir, aoSalvar, eu }: { membros: Membro[
                       <span className="conferir" title="O teste ficou na dúvida entre duas vozes">🤔 {NAIPE_SINGULAR[m.resultado.tipo]} ou {NAIPE_SINGULAR[m.resultado.fronteira]}?</span>
                     )}
                     {m.resultado && etapasARefazer(m).length > 0 && (
-                      <span className="conferir" title="A subida ou a descida não foi até o fim da voz">🪜 Refazer escada</span>
+                      <span className="conferir" title="Uma parte do teste não mediu a voz inteira">🪜 Refazer parte</span>
                     )}
                     <span className={m.notaAfinacao !== undefined ? 'ok' : ''}>{m.notaAfinacao !== undefined ? `✓ Afinação ${m.notaAfinacao}/100` : '○ Afinação'}</span>
                   </span>

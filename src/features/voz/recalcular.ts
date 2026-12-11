@@ -23,7 +23,7 @@ export function recalcular(m: Membro): Resultado | undefined {
 export const calculoAntigo = (m: Membro) => !!m.resultado && (m.resultado.medidas.versao ?? 0) < VERSAO_TESTE;
 
 /** Etapas que a pessoa precisa refazer para a voz deixar de ser "no chute" (usa o cálculo atual). */
-export function etapasARefazer(m: Membro): ('subir' | 'descer')[] {
+export function etapasARefazer(m: Membro): ('musica' | 'subir' | 'descer')[] {
   const r = calculoAntigo(m) ? recalcular(m) : m.resultado;
   return r?.refazer ?? [];
 }

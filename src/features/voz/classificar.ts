@@ -139,7 +139,7 @@ export interface Resultado {
    * Etapas que não mediram o que deviam (ex.: na "sirene" a pessoa segurou uma nota só, sem subir).
    * Sem elas a voz fica "no chute": o app pede para refazer só essas etapas.
    */
-  refazer?: ('subir' | 'descer')[];
+  refazer?: ('musica' | 'subir' | 'descer')[];
 }
 
 /**
@@ -175,7 +175,8 @@ function pontuar(m: Medidas, r: Referencia): number {
   const faltaGrave = Math.max(0, g - r.grave);
   const passaGrave = Math.max(0, r.grave - g);
   let s = w.centro * dCentro + peso * (w.faltaAgudo * faltaAgudo + w.passaAgudo * passaAgudo + w.faltaGrave * faltaGrave + w.passaGrave * passaGrave);
-  if (!Number.isNaN(m.fala)) s += w.fala * Math.abs(m.fala - r.fala);
+  // fala bem acima do canto confortável é erro do celular (oitava acima), não a voz: fica de fora
+  if (!Number.isNaN(m.fala) && m.fala <= m.centro + 3) s += w.fala * Math.abs(m.fala - r.fala);
   if (m.passagem !== undefined && r.passagem !== undefined) s += 1.0 * Math.abs(m.passagem - r.passagem);
   return s;
 }
@@ -191,13 +192,15 @@ export function classificar(a: Amostras, genero: Genero): Resultado {
   if (a.fala.length < 5) avisos.push('Não deu para medir a fala.');
 
   // a subida tem que passar uns 5 semitons do canto confortável; a descida, uns 3 abaixo
-  const refazer: ('subir' | 'descer')[] = [];
+  const refazer: ('musica' | 'subir' | 'descer')[] = [];
+  // louvor com menos de ~4 s de notas firmes: o "canto confortável" foi medido em cima de quase nada
+  if (a.musica.length < 174) refazer.push('musica');
   const topo = extremoSustentado(limpar(a.subir), 'agudo');
   const fundo = extremoSustentado(limpar(a.descer), 'grave');
   if (topo === undefined || topo < medidas.centro + 5) refazer.push('subir');
   if (fundo === undefined || fundo > medidas.centro - 3) refazer.push('descer');
   if (refazer.length)
-    avisos.push(`A ${refazer.map((e) => (e === 'subir' ? 'subida' : 'descida')).join(' e a ')} não foi até o fim da voz: o resultado ainda é provisório. Refaça só ${refazer.length > 1 ? 'essas etapas' : 'essa etapa'}.`);
+    avisos.push(`Resultado provisório: ${refazer.map((e) => ({ musica: 'o louvor captou pouca voz', subir: 'a subida não foi até o fim da voz', descer: 'a descida não foi até o fim da voz' })[e]).join('; ')}. Refaça só ${refazer.length > 1 ? 'essas etapas' : 'essa etapa'}.`);
 
   const refs = REFERENCIAS.filter((r) => r.genero === genero);
   const T = 6; // "temperatura": quanto maior, mais espalhadas as probabilidades

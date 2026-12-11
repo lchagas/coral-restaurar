@@ -5,6 +5,7 @@ import type { Membro } from '../features/voz/agrupar';
 import { avaliar, type Extras, type Tentativa } from '../features/voz/avaliar';
 import { Gravador, volumesPorTrecho, type AoVivo, type Gravacao } from '../features/voz/gravador';
 import { segmentarNotas, tempoDeAtaque } from '../features/voz/medidas';
+import { extremos } from '../features/voz/classificar';
 import { estaveis, nomeNota, serieAlturas } from '../features/voz/pitch';
 import { tocarNota, tocarSequencia } from '../features/voz/som';
 import { salvarMembro } from '../lib/dados';
@@ -16,8 +17,13 @@ const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** Notas do teste, sempre dentro da região confortável da pessoa. */
 export function planoDoTeste(m: Membro) {
   const md = m.resultado!.medidas;
-  const lim = (n: number) => Math.max(Math.round(md.util?.grave ?? md.grave) + 1, Math.min(Math.round(md.util?.agudo ?? md.agudo) - 1, n));
-  const base = Math.round(md.centro) - 3;
+  // Só limita pelos extremos quando eles deixam espaço para o teste (do confortável -3 a +4).
+  // Antes usava a escala guiada antiga, que às vezes media 1 nota só: o teste inteiro virava a mesma nota.
+  const { grave, agudo } = extremos(md);
+  const cabe = agudo - grave >= 9;
+  const lim = (n: number) => (cabe ? Math.max(Math.round(grave) + 1, Math.min(Math.round(agudo) - 1, n)) : n);
+  // se o canto confortável foi mal medido (oitava abaixo, louvor curtinho), não toca notas fora da voz humana comum
+  const base = Math.max(m.genero === 'feminino' ? 53 : 41, Math.round(md.centro) - 3);
   return {
     notas: [0, 2, 4, 5, 7].map((d) => lim(base + d)),
     intervalos: [

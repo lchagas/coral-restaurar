@@ -14,14 +14,14 @@ export function RefazerEscada({ membro, ir, compacto }: { membro: Membro; ir: (t
       <h3>🪜 Falta só um pouquinho!</h3>
       {!compacto && (
         <p>
-          O teste ficou mais preciso: agora o celular <strong>guia a sua voz</strong> numa escada, nota por nota. Para o resultado ficar
+          O teste ficou mais preciso: agora o celular <strong>guia a sua voz</strong> nota por nota e confere se ouviu voz suficiente. Para o resultado ficar
           certinho, refaça só {etapas.length > 1 ? 'estas partes (1 minutinho cada)' : 'esta parte (1 minutinho)'}:
         </p>
       )}
       <div className="botoes">
         {etapas.map((e) => (
           <button key={e} className="btn primario" onClick={() => ir({ nome: 'refazer', membro, apenas: e })}>
-            {e === 'subir' ? '⬆ Subindo a escada' : '⬇ Descendo a escada'}
+            {{ musica: '🎵 Cantar o louvor', subir: '⬆ Subindo a escada', descer: '⬇ Descendo a escada' }[e]}
           </button>
         ))}
       </div>
