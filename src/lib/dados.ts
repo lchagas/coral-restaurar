@@ -192,7 +192,7 @@ export let coraisAtivos = false;
 /** Coral em que entram as pessoas novas do "Novo teste" (o escolhido no topo). */
 export const coralParaNovos: { id?: string } = {};
 /** Nome do coral aberto (aparece nos cartões, fichas e mensagens). */
-export const nomeDoCoralAberto = () => coralAberto.nome ?? 'Coral Restaurar';
+export const nomeDoCoralAberto = () => coralAberto.nome ?? 'Coral';
 export const coralAberto: { nome?: string } = {};
 
 const CHAVE_CORAIS = 'coral:corais';

@@ -2,8 +2,8 @@
 // - /assets/* (JS/CSS com hash no nome), ícones e logo: cache primeiro (não gasta internet nem o Netlify).
 // - Página (index.html, ~1 KB): rede primeiro para pegar atualizações; sem internet, usa a cópia guardada.
 // - Supabase (dados): sempre pela rede, nunca guardado aqui.
-const VERSAO = 'coral-v3';
-const ESSENCIAIS = ['/', '/manifest.webmanifest', '/favicon.png', '/logo.webp', '/icons/simbolo-96.png'];
+const VERSAO = 'coral-v4';
+const ESSENCIAIS = ['/', '/manifest.webmanifest', '/favicon.png', '/simbolo.webp', '/icons/simbolo-96.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(ESSENCIAIS)));

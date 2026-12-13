@@ -162,7 +162,7 @@ export default function App() {
     <div className="app">
       <header className="topo">
         <button className="marca" onClick={voltar}>
-          <img src="/icons/simbolo-96.png" alt="" /> {coral?.nome ?? 'Coral Restaurar'}
+          <img src="/icons/simbolo-96.png" alt="" /> {coral?.nome ?? 'Coral'}
         </button>
         {supabase && (
           <button className="link" onClick={sair}>

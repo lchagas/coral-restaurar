@@ -15,7 +15,7 @@ export function ConvidarCoral() {
   const { semAcessos } = useAcesso();
   const { coral } = useCoral();
   if (modoDemo || semAcessos) return null;
-  const nome = coral?.nome ?? 'Coral Restaurar';
+  const nome = coral?.nome ?? 'Coral';
 
   async function enviar(trocar: boolean) {
     setOcupado(true);
@@ -72,7 +72,7 @@ export function AcessoDaPessoa({ membro, aoSalvar }: { membro: Membro; aoSalvar:
     try {
       const c = await gerarConvite(membro.id);
       abrirWhatsApp(
-        `🎶 Olá, ${primeiro}! Seu teste de voz do ${coral?.nome ?? 'Coral Restaurar'} está guardado no app.\n\nToque no link e crie seu usuário e senha para ver a sua voz, o seu lugar no coral e os exercícios:\n${linkDoApp('convite', c)}\n\n(O link é só seu e vale uma vez.)`,
+        `🎶 Olá, ${primeiro}! Seu teste de voz do ${coral?.nome ?? 'Coral'} está guardado no app.\n\nToque no link e crie seu usuário e senha para ver a sua voz, o seu lugar no coral e os exercícios:\n${linkDoApp('convite', c)}\n\n(O link é só seu e vale uma vez.)`,
       );
       await aoSalvar();
     } catch (e) {

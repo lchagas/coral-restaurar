@@ -932,3 +932,7 @@ main section > .cartao:nth-of-type(2) { animation-delay: .05s; } main section > 
 .deixa.cante, .deixa.suaVez { background: #e9f7e6; color: #24801b; }
 .deixa.escute { background: #e8f1fb; color: var(--marinho); }
 .deixa.respire { background: var(--creme); color: var(--suave); }
+/* nome "Coral" escrito (o logo antigo tinha "Coral Restaurar" desenhado; agora são vários corais) */
+.login-logo { width: 62%; max-width: 240px; }
+.login-marca { text-align: center; font-size: 2.6rem; font-weight: 900; font-style: italic; color: var(--marinho); letter-spacing: -0.01em; line-height: 1; margin: 2px 0 14px; }
+.login-marca::after { content: ''; display: block; width: 120px; height: 5px; margin: 8px auto 0; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--ouro), transparent); }

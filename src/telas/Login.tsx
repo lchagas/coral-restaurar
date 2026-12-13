@@ -61,10 +61,11 @@ export default function Login({ entrada }: { entrada: Entrada | null }) {
   return (
     <div className="login">
       <div className="login-cartao">
-        <img className="login-logo" src="/logo.webp" alt="Coral Restaurar" />
+        <img className="login-logo" src="/simbolo.webp" alt="" />
+        <div className="login-marca">Coral</div>
         {modo === 'criar' && entrada ? (
           <>
-            <h2 className="login-titulo">{entrada.tipo === 'coral' ? `Bem-vindo ao ${nomeCoral ?? 'Coral Restaurar'}! 🎶` : 'Que bom ter você aqui! 🎶'}</h2>
+            <h2 className="login-titulo">{entrada.tipo === 'coral' ? `Bem-vindo ao ${nomeCoral ?? 'Coral'}! 🎶` : 'Que bom ter você aqui! 🎶'}</h2>
             {entrada.tipo === 'coral' && nomeCoral && (
               <p className="grupo-cadastro">
                 🎶 Seu coral: <strong>{nomeCoral}</strong>

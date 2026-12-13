@@ -238,7 +238,7 @@ async function gerarImagem(m: Membro, n: Naipe, todos: Membro[]): Promise<Blob |
 
   // logo pequeno no canto do painel
   const logo = new Image();
-  logo.src = '/logo.webp';
+  logo.src = '/simbolo.webp';
   await logo.decode().catch(() => undefined);
   if (logo.complete && logo.naturalWidth) c.drawImage(logo, px + 26, py + 26, 120, 120 * (logo.naturalHeight / logo.naturalWidth));
 

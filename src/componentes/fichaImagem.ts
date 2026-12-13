@@ -47,7 +47,7 @@ export async function gerarFichaImagem(m: Membro, todos: Membro[]): Promise<Blob
   const r = m.resultado;
   if (!r) return null;
   const logo = new Image();
-  logo.src = '/logo.webp';
+  logo.src = '/simbolo.webp';
   await logo.decode().catch(() => undefined);
 
   const desenhar = (c: CanvasRenderingContext2D, H: number): number => {
