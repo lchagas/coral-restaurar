@@ -148,31 +148,21 @@ export function montarMapa(membros: Membro[], formacao: Formacao = 'frente-tras'
   }
   const pos = ms.map((m) => posDe.get(m.id)!);
 
-  // ligações: cada pessoa liga só com a voz mais parecida com a dela (40%+); sem ninguém, fica sem linha
-  const lig = new Map<string, Ligacao>();
-  for (let i = 0; i < n; i++) {
-    const melhores = ms
-      .map((_, j) => j)
-      .filter((j) => j !== i && pts[i]![j]! >= PARECIDA)
-      .sort((a, b) => pts[i]![b]! - pts[i]![a]!)
-      .filter((_, k) => k < 1); // só a ligação mais forte de cada pessoa (com quem ela mais combina): mapa limpo
-    for (const j of melhores) {
-      const [a, b] = i < j ? [i, j] : [j, i];
-      const p = pts[a]![b]!;
-      lig.set(`${a}|${b}`, { a: ms[a]!, b: ms[b]!, pontos: p, super: p >= SUPER_MATCH, nivel: p >= SUPER_MATCH ? 'super' : 'match', principal: false });
-    }
-  }
-  // dupla principal de cada pessoa: sempre aparece, em vermelho
+  // ligações = quem canta GRUDADO em quem: só entre vizinhos de fila do mesmo grupo (40%+).
+  // Quem combina com as duas vizinhas fica no meio e tem uma linha para cada lado; nada de linha
+  // para alguém longe (que não dá para ficar do lado e confundia o mapa).
   const pr = principaisDoCoral(ms);
   const idx = new Map(ms.map((m, i) => [m.id, i]));
-  for (const [x, y] of pr) {
-    const i = idx.get(x)!, j = idx.get(y)!;
-    const [a, b] = i < j ? [i, j] : [j, i];
-    const p = Math.max(0, pts[a]![b]!);
-    const k = `${a}|${b}`;
-    const nivel: Ligacao['nivel'] = p >= SUPER_MATCH ? 'super' : 'match';
-    lig.set(k, { ...(lig.get(k) ?? { a: ms[a]!, b: ms[b]!, pontos: p, super: p >= SUPER_MATCH, nivel }), principal: ehPrincipal(pr, ms[a]!.id, ms[b]!.id) });
-  }
+  const lig = new Map<string, Ligacao>();
+  for (const g of filasDoCoral(ms).flat())
+    for (let k = 1; k < g.ordem.length; k++) {
+      const i = idx.get(g.ordem[k - 1]!.id)!, j = idx.get(g.ordem[k]!.id)!;
+      const [a, b] = i < j ? [i, j] : [j, i];
+      const p = pts[a]![b]!;
+      const principal = ehPrincipal(pr, ms[a]!.id, ms[b]!.id);
+      if (p < PARECIDA && !principal) continue;
+      lig.set(`${a}|${b}`, { a: ms[a]!, b: ms[b]!, pontos: p, super: p >= SUPER_MATCH, nivel: p >= SUPER_MATCH ? 'super' : 'match', principal });
+    }
 
   return {
     largura: W,
