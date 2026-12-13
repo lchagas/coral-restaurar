@@ -917,3 +917,13 @@ main section > .cartao:nth-of-type(2) { animation-delay: .05s; } main section > 
 .tabela-calculo { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 0.9rem; }
 .tabela-calculo th, .tabela-calculo td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--borda); }
 .tabela-calculo tr.muda td { font-weight: 700; background: #fff6d6; }
+/* sílaba para cantar: vermelho e negrito (pedido do Luciano) */
+.silaba { color: #d0342c; font-weight: 900; letter-spacing: 0.03em; }
+.bolha .silaba, .fase-afin.cantando .silaba { color: #fff; background: #d0342c; padding: 0 0.25em; border-radius: 0.3em; }
+/* "Imite o celular" (etapas 3 e 4): passos grandes e um exemplo animado */
+.passos-imitar { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; }
+.passos-imitar li { display: flex; align-items: center; gap: 12px; background: var(--creme); border-radius: 14px; padding: 12px 14px; font-size: 1.05rem; }
+.passos-imitar li span { font-size: 1.8rem; }
+.exemplo-imitar { text-align: center; font-size: 1.15rem; font-weight: 800; padding: 16px; border-radius: 14px; margin: 8px 0; animation: degrau-entra 0.3s ease-out; }
+.exemplo-imitar.celular { background: #e8f1fb; color: var(--marinho); }
+.exemplo-imitar.voce { background: #e9f7e6; color: #24801b; }

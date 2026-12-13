@@ -67,7 +67,7 @@ export function OucaSuaVoz({ membro }: { membro: Membro }) {
     <div className="cartao ouca">
       <div>
         <h3>🎧 Ouça onde a sua voz brilha</h3>
-        <p className="sub">Essas notas estão na altura em que você canta mais à vontade. Toque e cante junto com "lá"!</p>
+        <p className="sub">Essas notas estão na altura em que você canta mais à vontade. Toque e cante junto com <b className="silaba">LÁ</b>!</p>
       </div>
       <button className={`btn-tocar ${tocando ? 'tocando' : ''}`} onClick={() => void tocar()} disabled={tocando} aria-label="Tocar">
         {tocando ? '🎶' : '▶'}

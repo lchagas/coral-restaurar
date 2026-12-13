@@ -22,7 +22,8 @@ export function detectarPitch(
   sampleRate: number,
   opts: { limiar?: number; rmsMin?: number } = {},
 ): PitchFrame | null {
-  const limiar = opts.limiar ?? 0.12;
+  // 0,15: um pouco mais tolerante com voz rouca/soprosa e microfone de celular (0,12 perdia muito canto real)
+  const limiar = opts.limiar ?? 0.15;
   const rmsMin = opts.rmsMin ?? 0.01;
   const volume = rms(buf);
   if (volume < rmsMin) return null;
@@ -69,6 +70,27 @@ export function detectarPitch(
   return { freq, clareza: 1 - d[tau]!, rms: volume };
 }
 
+/**
+ * Filtro passa-baixa (Butterworth de 2ª ordem): tira o chiado de ar e o ruído agudo do ambiente,
+ * que não carregam a nota (a nota mais aguda de soprano fica abaixo de 1,4 kHz). Com ele, voz soprosa
+ * e microfone ruim de celular passam a ser medidos em vez de virarem "captei pouca voz".
+ */
+export function passaBaixa(x: Float32Array, sr: number, corte: number): Float32Array {
+  const w = Math.tan((Math.PI * corte) / sr);
+  const q = Math.SQRT1_2;
+  const n = 1 / (1 + w / q + w * w);
+  const b0 = w * w * n, b1 = 2 * b0, b2 = b0;
+  const a1 = 2 * (w * w - 1) * n, a2 = (1 - w / q + w * w) * n;
+  const y = new Float32Array(x.length);
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < x.length; i++) {
+    const v = b0 * x[i]! + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+    x2 = x1; x1 = x[i]!; y2 = y1; y1 = v;
+    y[i] = v;
+  }
+  return y;
+}
+
 /** Altura (MIDI) de cada pedaço do áudio, com NaN onde não há voz. `passo` = segundos entre pedaços. */
 export interface Serie {
   midis: number[];
@@ -76,6 +98,7 @@ export interface Serie {
 }
 
 export function serieAlturas(samples: Float32Array, sampleRate: number): Serie {
+  samples = passaBaixa(samples, sampleRate, 1800);
   const tam = Math.round(sampleRate * 0.046); // ~46 ms (cobre 2 períodos de ~43 Hz)
   const passo = Math.round(tam / 2);
   // volume mínimo relativo ao trecho mais alto (ignora respiração/ruído de fundo)
@@ -87,7 +110,7 @@ export function serieAlturas(samples: Float32Array, sampleRate: number): Serie {
   const midis: number[] = [];
   for (let i = 0; i + tam <= samples.length; i += passo) {
     const f = detectarPitch(samples.subarray(i, i + tam), sampleRate, { rmsMin });
-    midis.push(f && f.clareza > 0.8 ? hzParaMidi(f.freq) : NaN);
+    midis.push(f && f.clareza > 0.75 ? hzParaMidi(f.freq) : NaN);
   }
   return { midis: limpar(midis), passo: passo / sampleRate };
 }

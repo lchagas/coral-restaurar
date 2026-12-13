@@ -100,25 +100,58 @@ export function GuiaSirene({
   }
 
   const subindo = direcao > 0;
+  const [exemplo, setExemplo] = useState<'' | 'celular' | 'voce'>('');
+
+  /** Mostra como se faz: o celular toca, depois "você" repete (2 notas, a 2ª mais fina/grossa). */
+  async function verExemplo() {
+    for (const n of [inicio, inicio + direcao * PASSO]) {
+      setExemplo('celular');
+      await tocarNota(n, 1.1);
+      setExemplo('voce');
+      await espera(1300);
+    }
+    setExemplo('');
+  }
 
   if (fase === 'parado')
     return (
       <>
-        <div className="como-escala">
-          <div>
-            <span>👂</span>Ouça a nota
+        <ol className="passos-imitar">
+          <li>
+            <span>👂</span>
+            <div>
+              <b>Escute</b> a nota do celular
+            </div>
+          </li>
+          <li>
+            <span>🗣️</span>
+            <div>
+              <b>Imite</b> com <b className="silaba">UUU</b>, igualzinho
+            </div>
+          </li>
+          <li>
+            <span>{subindo ? '🐦' : '🐻'}</span>
+            <div>
+              A próxima nota vem um pouco mais <b>{subindo ? 'fina' : 'grossa'}</b>
+            </div>
+          </li>
+        </ol>
+        {exemplo ? (
+          <div className={`exemplo-imitar ${exemplo}`}>
+            {exemplo === 'celular' ? '📱 O celular canta…' : (
+              <>
+                🙂 Agora você imita: <b className="silaba">UUU</b>
+              </>
+            )}
           </div>
-          <div>
-            <span>🎤</span>Cante "uuu"
-          </div>
-          <div>
-            <span>{subindo ? '⬆' : '⬇'}</span>
-            {subindo ? 'Sobe sozinho' : 'Desce sozinho'}
-          </div>
-        </div>
-        <p className="dica">Deixe o volume do celular no máximo.</p>
+        ) : (
+          <button className="btn" onClick={() => void verExemplo()}>
+            👀 Ver um exemplo
+          </button>
+        )}
+        <p className="dica">Volume do celular no máximo. Não precisa acertar perfeito: só imite até onde a voz for.</p>
         {erro && <p className="msg-erro">{erro}</p>}
-        <button className="btn primario grande" onClick={() => void rodar()}>
+        <button className="btn primario grande" disabled={!!exemplo} onClick={() => void rodar()}>
           ▶ Começar
         </button>
       </>
@@ -129,11 +162,14 @@ export function GuiaSirene({
       <div className={`bolha ${fase}`}>
         {fase === 'ouvindo' ? (
           <>
-            <span>👂</span>OUÇA
+            <span>👂</span>ESCUTE
           </>
         ) : (
           <>
-            <span>🎤</span>CANTE &ldquo;UUU&rdquo;
+            <span>🗣️</span>
+            <div>
+              IMITE: <b className="silaba">UUU</b>
+            </div>
           </>
         )}
       </div>
@@ -144,21 +180,21 @@ export function GuiaSirene({
         ))}
       </div>
       <p className="alvo">
-        {subindo ? '⬆ subindo' : '⬇ descendo'} · degrau {degrau + 1}
-        {ultimoOk !== null && <span className={ultimoOk ? 'ult ok' : 'ult errou'}>{ultimoOk ? ' · acompanhou ✔' : ' · não pegou'}</span>}
+        Nota {degrau + 1} · cada vez mais {subindo ? 'fina 🐦' : 'grossa 🐻'}
+        {ultimoOk !== null && <span className={ultimoOk ? 'ult ok' : 'ult errou'}>{ultimoOk ? ' · muito bem! ✔' : ' · tudo bem, continue'}</span>}
       </p>
       {subindo && degrau >= 3 && (
         <p className="dica">
           {genero === 'feminino'
             ? 'Se a voz ficar fininha, como voz de criança, é normal: continue bem levinho! 🐦'
-            : 'Se a voz ficar fininha (falsete), toque em "Minha voz virou".'}
+            : 'Se a voz ficar fininha (falsete), toque em "Minha voz ficou fininha".'}
         </p>
       )}
-      {!subindo && degrau >= 3 && <p className="dica">Se a voz começar a roncar ou sumir, pode parar.</p>}
+      {!subindo && degrau >= 3 && <p className="dica">Se a voz começar a roncar ou sumir, toque em "Não dá mais".</p>}
       {fase === 'cantando' && <Medidor aoVivo={aoVivo} />}
       {subindo && genero === 'masculino' && (
         <button className="btn" onClick={() => (parar.current = 'virou')}>
-          🪶 Minha voz virou (ficou fininha)
+          🪶 Minha voz ficou fininha
         </button>
       )}
       <button className="btn" onClick={() => (parar.current = 'chega')}>

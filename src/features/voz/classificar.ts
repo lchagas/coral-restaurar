@@ -193,8 +193,8 @@ export function classificar(a: Amostras, genero: Genero): Resultado {
 
   // a subida tem que passar uns 5 semitons do canto confortável; a descida, uns 3 abaixo
   const refazer: ('musica' | 'subir' | 'descer')[] = [];
-  // louvor com menos de ~4 s de notas firmes: o "canto confortável" foi medido em cima de quase nada
-  if (a.musica.length < 174) refazer.push('musica');
+  // louvor com menos de ~1,5 s de notas firmes: o "canto confortável" foi medido em cima de quase nada
+  if (a.musica.length < 65) refazer.push('musica');
   const topo = extremoSustentado(limpar(a.subir), 'agudo');
   const fundo = extremoSustentado(limpar(a.descer), 'grave');
   if (topo === undefined || topo < medidas.centro + 5) refazer.push('subir');

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Silabas } from '../componentes/Silabas';
 import type { Tela } from '../App';
 import { GuiaSirene } from '../componentes/GuiaSirene';
 import { Medidor } from '../componentes/Medidor';
@@ -25,9 +26,12 @@ import { ETAPAS, type EtapaId, type Gravada, type Passo } from './etapas';
 
 /**
  * Mínimo de voz captada em cada etapa (pedaços de ~23 ms). Antes bastavam 10 pedaços (0,2 s), e houve
- * louvor medido com meio segundo de voz. Leitura: 2 s de voz clara; louvor: 4 s de notas firmes.
+ * louvor medido com meio segundo de voz. Leitura: 1 s de voz clara; louvor: 1,5 s de notas firmes
+ * (4 s pedia "refazer" toda hora com gente de verdade, dez/2026).
  */
-const MINIMO: Record<Gravada, number> = { leitura: 87, musica: 174, subir: 10, descer: 10, folego: 0 };
+const MINIMO: Record<Gravada, number> = { leitura: 45, musica: 65, subir: 10, descer: 10, folego: 0 };
+/** Depois de 2 tentativas, aceita o que tiver (com pelo menos isso) para a pessoa não desanimar. */
+const MINIMO_TOLERANTE = 20;
 
 /** A subida mal saiu do confortável (menos de 5 semitons acima): a pessoa provavelmente parou com medo da voz fininha. */
 function subiuPouco(notas: number[], inicio: number): boolean {
@@ -83,6 +87,7 @@ export default function TesteVoz({
     setExtVis({ ...e });
   }, [rec.aoVivo.midi]);
 
+  const [tentativas, setTentativas] = useState<Partial<Record<Gravada, number>>>({});
   async function gravar(id: Gravada) {
     ext.current = {};
     setExtVis({});
@@ -90,6 +95,7 @@ export default function TesteVoz({
     if (!g) return;
     const serie = serieAlturas(g.samples, g.sampleRate);
     setRefeita(true);
+    setTentativas((t) => ({ ...t, [id]: (t[id] ?? 0) + 1 }));
     // fala varia de altura o tempo todo: "nota firme" jogava fora quase tudo (às vezes só 1 s de 30 s lidos).
     // Para a leitura vale todo pedaço com voz clara (já sem oitava trocada e estalos).
     setColetas((c) => ({ ...c, [id]: id === 'leitura' ? serie.midis.filter((x) => !Number.isNaN(x)) : estaveis(serie.midis) }));
@@ -106,7 +112,7 @@ export default function TesteVoz({
         ? true
         : id === 'folego'
           ? !!folego
-          : qtd(id) >= MINIMO[id];
+          : qtd(id) >= MINIMO[id] || ((tentativas[id] ?? 0) >= 2 && qtd(id) >= MINIMO_TOLERANTE);
   const faltando = ETAPAS.filter((e) => !pronto(e.id));
   const inicioEscala = Math.round(
     coletas.musica?.length ? percentil(coletas.musica, 0.5) : genero === 'masculino' ? 52 : 62,
@@ -272,7 +278,9 @@ export default function TesteVoz({
         {apenas && ' · refazendo só esta etapa'}
       </p>
       <h2>{etapa.titulo}</h2>
-      <p>{etapa.instrucao}</p>
+      <p>
+        <Silabas texto={etapa.instrucao} />
+      </p>
       {etapa.id === 'leitura' && <blockquote className="texto-leitura">{TEXTO_LEITURA}</blockquote>}
 
       {rec.gravando && <Medidor aoVivo={rec.aoVivo} min={etapa.id === 'descer' ? extVis.min : undefined} max={etapa.id === 'subir' ? extVis.max : undefined} />}

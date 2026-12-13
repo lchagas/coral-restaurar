@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Silabas } from '../componentes/Silabas';
 import { NOME_NAIPE, ORDEM_PALCO } from '../features/voz/agrupar';
 import type { TipoVoz as Naipe } from '../features/voz/classificar';
 import { ANTES_DE_CANTAR, COMIDA_AMIGA, DIA_DA_APRESENTACAO, GRIPADO, MITOS, NO_DIA_A_DIA, type Cuidado } from '../features/voz/cuidados';
@@ -92,7 +93,9 @@ export default function Exercicios({ destaque, voz }: { destaque?: string; voz?:
       <p className="objetivo">🎯 {e.objetivo}</p>
       <ol className="passos">
         {e.passos.map((p) => (
-          <li key={p}>{p}</li>
+          <li key={p}>
+            <Silabas texto={p} />
+          </li>
         ))}
       </ol>
       <p className="certo">✅ Está dando certo quando {e.certo.charAt(0).toLowerCase() + e.certo.slice(1)}</p>
