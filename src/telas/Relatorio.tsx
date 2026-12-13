@@ -7,6 +7,22 @@ import { exercicioPorId } from '../features/voz/exercicios';
 import { nomeNota } from '../features/voz/pitch';
 import { Velocimetro } from '../componentes/Velocimetro';
 import { nomeDoCoralAberto } from '../lib/dados';
+import { useAcesso } from '../lib/acesso';
+
+/** Nome de cada parte em palavras do dia a dia (o nome técnico fica para o regente). */
+const PARTE_SIMPLES: Record<string, string> = {
+  'Notas isoladas': '🎯 Acertar a nota',
+  'Ataque (rapidez para achar a nota)': '⚡ Achar a nota rápido',
+  'Saltos (intervalos)': '🦘 Pular de uma nota para outra',
+  'Repetir melodia (ouvido)': '👂 Repetir a musiquinha',
+  'Firmeza da nota': '➖ Segurar a nota firme',
+  'Controle de volume': '🔊 Volume da voz',
+};
+const parteSimples = (r: string) => PARTE_SIMPLES[r] ?? r;
+const comentario = (n: number) => (n >= 80 ? 'Muito bem! 👏' : n >= 55 ? 'Quase lá 👍' : 'Vamos treinar 💪');
+/** Como ficou cada nota, sem números: "certinha", "um pouquinho baixa"... */
+const comoFicou = (x: { ok: boolean; desvio: number }) =>
+  x.ok ? 'certinha ✔' : Math.abs(x.desvio) > 150 ? 'saiu outra nota' : x.desvio < 0 ? 'um pouquinho baixa' : 'um pouquinho alta';
 
 const nivel = (n: number) => (n >= 80 ? 'bom' : n >= 55 ? 'medio' : 'atencao');
 
@@ -26,7 +42,7 @@ function textoRelatorio(m: Membro): string {
     tipo ? `Voz: ${NOME_TIPO[tipo]}` : '',
     `Nota de afinação: ${av.notaAfinacao}/100`,
     '',
-    ...(av.partes ?? []).map((p) => `• ${p.rotulo}: ${p.nota}/100 (${p.detalhe})`),
+    ...(av.partes ?? []).map((p) => `• ${parteSimples(p.rotulo)}: ${p.nota}/100 (${comentario(p.nota)})`),
     '',
     '💡 Dicas:',
     ...av.dicas.map((d) => `• ${d.titulo}: ${d.texto}`),
@@ -43,6 +59,7 @@ function textoRelatorio(m: Membro): string {
 
 export function Relatorio({ membro, ir }: { membro: Membro; ir: (t: Tela) => void }) {
   const [copiado, setCopiado] = useState(false);
+  const { regente } = useAcesso();
   const av = membro.avaliacao;
   if (!av) return null;
   const partes = av.partes ?? []; // testes antigos não tinham as partes
@@ -78,25 +95,27 @@ export function Relatorio({ membro, ir }: { membro: Membro; ir: (t: Tela) => voi
           {partes.map((p) => (
             <div key={p.rotulo} className="parte-linha">
               <div className="parte-topo">
-                <span>{p.rotulo}</span>
+                <span>{parteSimples(p.rotulo)}</span>
                 <strong>{p.nota}</strong>
               </div>
               <div className="rank-barra">
                 <div className={nivel(p.nota)} style={{ width: `${p.nota}%` }} />
               </div>
-              <small>{p.detalhe}</small>
+              <small>{regente ? `${comentario(p.nota)} · ${p.detalhe}` : comentario(p.nota)}</small>
             </div>
           ))}
         </div>
         <div className="notas-teste">
           {av.porNota.map((x, i) => (
             <div key={i} className={x.ok ? 'ok' : 'errou'}>
-              <strong>{nomeNota(x.alvo).split(' ')[0]}</strong>
-              <small>{x.ok ? '✔' : Math.abs(x.desvio) > 150 ? 'outra nota' : x.desvio < 0 ? `${Math.round(-x.desvio)}¢ abaixo` : `${Math.round(x.desvio)}¢ acima`}</small>
+              <strong>{regente ? nomeNota(x.alvo).split(' ')[0] : `Nota ${i + 1}`}</strong>
+              <small>{regente && !x.ok && Math.abs(x.desvio) <= 150 ? `${Math.round(Math.abs(x.desvio))}¢ ${x.desvio < 0 ? 'abaixo' : 'acima'}` : comoFicou(x)}</small>
             </div>
           ))}
         </div>
-        <p className="rodape-cartao">¢ = centésimos de semitom. Até 30¢ é considerado afinado.</p>
+        <p className="rodape-cartao">
+          {regente ? '¢ = centésimos de semitom. Até 30¢ é considerado afinado.' : '"Um pouquinho baixa" é o mais comum: pense a nota mais "em cima" e mantenha o ar firme.'}
+        </p>
       </div>
 
       <div className="cartao">

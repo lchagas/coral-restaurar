@@ -137,11 +137,11 @@ export function avaliar(tentativas: Tentativa[], volumeFala: number, clipados = 
   if (porNota.length < tentativas.length / 2)
     dicas.push({ titulo: 'Não deu para ouvir bem', texto: 'Muitas notas não foram captadas. Grave num lugar mais silencioso, com o celular a um palmo da boca.' });
   if (desvioMedio < -20)
-    dicas.push({ titulo: 'Você está cantando um pouco abaixo da nota (calante)', texto: 'É o mais comum. Pense a nota "em cima", sorria levemente por dentro e mantenha o ar firme até o fim da frase.', exercicio: 'sirene' });
+    dicas.push({ titulo: 'Você está cantando um pouquinho abaixo da nota', texto: 'É o mais comum. Pense a nota "em cima", sorria levemente por dentro e mantenha o ar firme até o fim da frase.', exercicio: 'sirene' });
   else if (desvioMedio > 20)
     dicas.push({ titulo: 'Você está cantando um pouco acima da nota', texto: 'Geralmente é tensão ou empurrar a voz. Solte o queixo, respire mais baixo (barriga) e cante mais leve.', exercicio: 'humming' });
   if (instabilidade > 60)
-    dicas.push({ titulo: 'A nota está balançando', texto: 'Falta apoio de ar. Treine segurar uma nota reta, sem vibrato, contando até 8.', exercicio: 'nota-longa' });
+    dicas.push({ titulo: 'A nota está balançando', texto: 'Falta apoio de ar. Treine segurar uma nota reta, sem tremer, contando até 8.', exercicio: 'nota-longa' });
   if (volume === 'gritando')
     dicas.push({ titulo: 'Você está gritando', texto: 'Diminua bastante a voz. No coro ninguém deve se destacar: você precisa ouvir quem está do seu lado.', exercicio: 'messa-di-voce' });
   else if (volume === 'alto')

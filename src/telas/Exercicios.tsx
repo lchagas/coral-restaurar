@@ -3,7 +3,7 @@ import { Silabas } from '../componentes/Silabas';
 import { NOME_NAIPE, ORDEM_PALCO } from '../features/voz/agrupar';
 import type { TipoVoz as Naipe } from '../features/voz/classificar';
 import { ANTES_DE_CANTAR, COMIDA_AMIGA, DIA_DA_APRESENTACAO, GRIPADO, MITOS, NO_DIA_A_DIA, type Cuidado } from '../features/voz/cuidados';
-import { AQUECIMENTO_RAPIDO, BASE_NAIPE, EXERCICIOS, exercicioPorId, GRUPOS, type Exercicio } from '../features/voz/exercicios';
+import { AQUECIMENTO_RAPIDO, BASE_NAIPE, CANTA_DEPOIS, EXERCICIOS, exercicioPorId, GRUPOS, SILABA, type Exercicio } from '../features/voz/exercicios';
 import { tocarAcorde, tocarSequencia } from '../features/voz/som';
 
 /** Um desenho para cada exercício: ajuda a achar e lembrar. */
@@ -42,6 +42,8 @@ export default function Exercicios({ destaque, voz }: { destaque?: string; voz?:
   const [naipe, setNaipe] = useState<Naipe>(voz ?? 'soprano');
   const [aba, setAba] = useState<'exercicios' | 'cuidados'>('exercicios');
   const [tocando, setTocando] = useState<string | null>(null);
+  /** O que a pessoa faz AGORA enquanto o app toca (para fazer sozinha, sem dúvida). */
+  const [deixa, setDeixa] = useState<'cante' | 'respire' | 'escute' | 'suaVez' | null>(null);
   const [aberto, setAberto] = useState<string | null>(destaque ?? null);
   const [filtro, setFiltro] = useState<string>('todos');
   const [guiado, setGuiado] = useState<number | null>(null);
@@ -79,12 +81,16 @@ export default function Exercicios({ destaque, voz }: { destaque?: string; voz?:
       }
     } else {
       const base = BASE_NAIPE[naipe];
+      const depois = CANTA_DEPOIS.has(e.id);
       for (let r = 0; r < e.repeticoes && !parar.current; r++) {
         const notas = e.padrao.map((d) => base + r + d);
+        setDeixa(depois ? 'escute' : 'cante');
         await tocarSequencia(notas, e.padrao.length === 1 ? 2.5 : 0.5);
-        await new Promise((res) => setTimeout(res, e.id === 'eco' ? 2200 : 900)); // respira (no eco, é a vez da pessoa)
+        setDeixa(depois ? 'suaVez' : 'respire');
+        await new Promise((res) => setTimeout(res, depois ? 2200 : 900)); // respira (no eco, é a vez da pessoa)
       }
     }
+    setDeixa(null);
     setTocando(null);
   }
 
@@ -101,9 +107,25 @@ export default function Exercicios({ destaque, voz }: { destaque?: string; voz?:
       <p className="certo">✅ Está dando certo quando {e.certo.charAt(0).toLowerCase() + e.certo.slice(1)}</p>
       {(e.padrao.length > 0 || e.id === 'acorde') &&
         (tocando === e.id ? (
-          <button className="btn gravando" onClick={() => (parar.current = true)}>
-            ⏹ Parar
-          </button>
+          <>
+            {deixa && (
+              <div className={`deixa ${deixa}`} aria-live="polite">
+                {deixa === 'cante' || deixa === 'suaVez' ? (
+                  <>
+                    {deixa === 'cante' ? '🎤 Cante junto: ' : '🎤 Sua vez: '}
+                    <b className="silaba">{(SILABA[e.id] ?? 'lá').toUpperCase()}</b>
+                  </>
+                ) : deixa === 'escute' ? (
+                  '👂 Escute…'
+                ) : (
+                  '😮‍💨 Respire…'
+                )}
+              </div>
+            )}
+            <button className="btn gravando" onClick={() => (parar.current = true)}>
+              ⏹ Parar
+            </button>
+          </>
         ) : (
           <button className="btn primario" disabled={!!tocando} onClick={() => void tocar(e)}>
             ▶ Tocar {e.id === 'acorde' ? 'os acordes' : `as notas (${e.repeticoes} vezes, cada vez um pouquinho mais alto)`}

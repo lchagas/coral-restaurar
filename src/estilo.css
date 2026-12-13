@@ -927,3 +927,8 @@ main section > .cartao:nth-of-type(2) { animation-delay: .05s; } main section > 
 .exemplo-imitar { text-align: center; font-size: 1.15rem; font-weight: 800; padding: 16px; border-radius: 14px; margin: 8px 0; animation: degrau-entra 0.3s ease-out; }
 .exemplo-imitar.celular { background: #e8f1fb; color: var(--marinho); }
 .exemplo-imitar.voce { background: #e9f7e6; color: #24801b; }
+/* deixa do exercício: o que fazer agora */
+.deixa { text-align: center; font-size: 1.3rem; font-weight: 800; padding: 14px 10px; border-radius: 14px; margin: 10px 0; transition: background 0.2s; }
+.deixa.cante, .deixa.suaVez { background: #e9f7e6; color: #24801b; }
+.deixa.escute { background: #e8f1fb; color: var(--marinho); }
+.deixa.respire { background: var(--creme); color: var(--suave); }
