@@ -119,6 +119,37 @@ describe('Voz Gêmea (dupla principal)', () => {
   });
 });
 
+describe('Voz Gêmea recíproca', () => {
+  it('a dupla mais parecida (75%+, uma é a melhor da outra) sempre ganha o ❤️, mesmo com vizinhas que também combinam', async () => {
+    const { principaisDoCoral, filasDoCoral } = await import('./palco');
+    const { compararVozes, VOZ_GEMEA } = await import('./matching');
+    const coro = [pessoa('Ana', 64, 3.0), pessoa('Bia', 64, 3.05), pessoa('Cris', 63, 3.2), pessoa('Duda', 65, 2.9)];
+    const pr = principaisDoCoral(coro);
+    const ordem = filasDoCoral(coro).flat()[0]!.ordem.map((m) => m.id);
+    for (const [a, b] of pr) {
+      expect(Math.abs(ordem.indexOf(a) - ordem.indexOf(b))).toBe(1);
+      expect(compararVozes(coro.find((m) => m.id === a)!, coro.find((m) => m.id === b)!)!.pontos).toBeGreaterThanOrEqual(VOZ_GEMEA);
+    }
+    // a dupla com a maior % do grupo é Voz Gêmea
+    let best = { a: '', b: '', p: -1 };
+    for (const x of coro) for (const y of coro) if (x.id < y.id) { const p = compararVozes(x, y)!.pontos; if (p > best.p) best = { a: x.id, b: y.id, p }; }
+    if (best.p >= VOZ_GEMEA) expect(pr.get(best.a)).toBe(best.b);
+  });
+});
+
+describe('ligações do mapa', () => {
+  it('só ligam vizinhos de fila (quem canta grudado), nunca alguém longe', async () => {
+    const { montarMapa } = await import('./mapa');
+    const { filasDoCoral } = await import('./palco');
+    const coro = coral40();
+    const mapa = montarMapa(coro);
+    const viz = new Set<string>();
+    for (const g of filasDoCoral(coro).flat()) for (let k = 1; k < g.ordem.length; k++) viz.add([g.ordem[k - 1]!.id, g.ordem[k]!.id].sort().join('|'));
+    expect(mapa.ligacoes.length).toBeGreaterThan(0);
+    for (const l of mapa.ligacoes) expect(viz.has([l.a.id, l.b.id].sort().join('|'))).toBe(true);
+  });
+});
+
 describe('escada de níveis e correção de voz', () => {
   it('3 níveis: abaixo de 40 nada, Combinam 40-59, Muito parecidas 60+', async () => {
     const { nivelMatch } = await import('./matching');

@@ -326,23 +326,30 @@ export function duplasPrincipais(ordem: Membro[]): Map<string, string> {
 /** Só vira ❤️ Voz Gêmea quem, além de ser a dupla principal, tem a voz muito parecida (Super Match ou mais). */
 export const VOZ_GEMEA_MIN = VOZ_GEMEA;
 
-/** Voz Gêmea: dupla principal, 80%+ e recíproca (um é a voz mais parecida do outro; empate vale). */
+/**
+ * ❤️ Voz Gêmea: 75%+ E recíproca (uma é a voz mais parecida da outra no coral inteiro; empate vale)
+ * E vizinhas de fila (a ordem do grupo já cola as duas). No máximo 1 por pessoa.
+ * Não depende de "duplas" escolhidas pela fila: a dupla mais forte nunca perde o ❤️
+ * só porque a vizinha do outro lado também combina.
+ */
 export function principaisDoCoral(membros: Membro[]): Map<string, string> {
   const out = new Map<string, string>();
-  const porId = new Map(membros.map((m) => [m.id, m]));
-  // recíproca: cada um tem que ser a voz mais parecida do outro no coral inteiro
-  const melhor = new Map<string, { id: string; p: number }>();
+  const melhor = new Map<string, number>();
   for (const x of membros)
     for (const y of membros) {
       if (x.id === y.id) continue;
       const p = compararVozes(x, y)?.pontos ?? 0;
-      if (p > (melhor.get(x.id)?.p ?? -1)) melhor.set(x.id, { id: y.id, p });
+      if (p > (melhor.get(x.id) ?? -1)) melhor.set(x.id, p);
     }
   for (const g of filasDoCoral(membros).flat())
-    for (const [a, b] of duplasPrincipais(g.ordem)) {
-      const p = compararVozes(porId.get(a)!, porId.get(b)!)?.pontos ?? 0;
-      const mutuo = (melhor.get(a)?.p ?? 0) <= p && (melhor.get(b)?.p ?? 0) <= p;
-      if (p >= VOZ_GEMEA_MIN && mutuo) out.set(a, b);
+    for (let i = 1; i < g.ordem.length; i++) {
+      const a = g.ordem[i - 1]!, b = g.ordem[i]!;
+      if (out.has(a.id) || out.has(b.id)) continue;
+      const p = compararVozes(a, b)?.pontos ?? 0;
+      if (p >= VOZ_GEMEA_MIN && (melhor.get(a.id) ?? 0) <= p && (melhor.get(b.id) ?? 0) <= p) {
+        out.set(a.id, b.id);
+        out.set(b.id, a.id);
+      }
     }
   return out;
 }
